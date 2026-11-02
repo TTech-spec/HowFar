@@ -1,0 +1,381 @@
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Bell,
+  CalendarCheck2,
+  CalendarClock,
+  ChevronsUpDown,
+  ClipboardCheck,
+  HandCoins,
+  LayoutDashboard,
+  LayoutGrid,
+  Megaphone,
+  Menu,
+  Moon,
+  Plus,
+  Search,
+  Settings,
+  Sun,
+  Video,
+  Wallet,
+  Layers,
+  Check,
+  LogOut,
+  ExternalLink,
+  Palette,
+  Sparkles,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { verticals, type Vertical } from "@/lib/verticals";
+import { useApp } from "@/components/providers";
+import { Logo } from "@/components/logo";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { AskHowFar } from "@/components/app/ask-howfar";
+import { NewActionSheet } from "@/components/app/new-action-sheet";
+
+type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }>; badge?: string };
+
+function useNav(): { main: NavItem[]; manage: NavItem[] } {
+  const { vertical } = useApp();
+  const t = verticals[vertical];
+  const moneyIcon = vertical === "church" ? HandCoins : Wallet;
+  return {
+    main: [
+      { href: "/dashboard", label: "Home", icon: LayoutDashboard },
+      { href: "/bookings", label: "Bookings", icon: CalendarCheck2, badge: "3" },
+      { href: "/meetings", label: t.meetings, icon: Video },
+      { href: "/attendance", label: "Attendance", icon: ClipboardCheck },
+      { href: "/giving", label: t.money, icon: moneyIcon },
+    ],
+    manage: [
+      { href: "/event-types", label: "Event types", icon: Layers },
+      { href: "/availability", label: "Availability", icon: CalendarClock },
+      { href: "/messages", label: "Messages", icon: Megaphone },
+      { href: "/settings", label: "Settings", icon: Settings },
+    ],
+  };
+}
+
+function isActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(href + "/");
+}
+
+function NavLink({ item, onClick }: { item: NavItem; onClick?: () => void }) {
+  const pathname = usePathname();
+  const active = isActive(pathname, item.href);
+  return (
+    <Link
+      href={item.href}
+      onClick={onClick}
+      className={cn(
+        "group relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground",
+        active && "text-foreground"
+      )}
+    >
+      {active && (
+        <motion.span
+          layoutId="sidebar-active"
+          className="absolute inset-0 rounded-lg bg-sidebar-accent"
+          transition={{ type: "spring", stiffness: 500, damping: 40 }}
+        />
+      )}
+      <item.icon className={cn("relative size-[18px]", active && "text-primary")} />
+      <span className="relative flex-1">{item.label}</span>
+      {item.badge && (
+        <span className="relative rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">{item.badge}</span>
+      )}
+    </Link>
+  );
+}
+
+function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
+  const { vertical, setVertical } = useApp();
+  const t = verticals[vertical];
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          className={cn(
+            "flex w-full items-center gap-2.5 rounded-xl border bg-card p-2 text-left shadow-xs transition-colors hover:bg-muted outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
+            compact && "w-auto border-0 bg-transparent p-1 shadow-none"
+          )}
+        >
+          <span className="grid size-8 place-items-center rounded-lg bg-accent text-accent-foreground">
+            <t.icon className="size-4" />
+          </span>
+          {!compact && (
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">{t.org}</span>
+              <span className="block truncate text-xs text-muted-foreground">{t.label} workspace</span>
+            </span>
+          )}
+          <ChevronsUpDown className="size-4 text-muted-foreground" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-64">
+        <DropdownMenuLabel>Preview the design as…</DropdownMenuLabel>
+        {(Object.keys(verticals) as Vertical[]).map((v) => {
+          const it = verticals[v];
+          return (
+            <DropdownMenuItem key={v} onSelect={() => setVertical(v)}>
+              <it.icon />
+              <span className="flex-1">
+                <span className="block text-foreground">{it.org}</span>
+                <span className="block text-xs text-muted-foreground">{it.label}</span>
+              </span>
+              {v === vertical && <Check className="!text-primary" />}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function UserMenu() {
+  const { vertical, theme, toggleTheme } = useApp();
+  const t = verticals[vertical];
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button className="rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40">
+          <Avatar className="size-9 ring-2 ring-background">
+            <AvatarFallback className="bg-primary text-primary-foreground">{t.person.split(" ").pop()?.[0]}</AvatarFallback>
+          </Avatar>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>
+          <span className="block text-sm text-foreground">{t.person}</span>
+          <span className="font-normal">howfar.app/{t.person.toLowerCase().replace(/\s/g, "")}</span>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/book/tunde">
+            <ExternalLink /> View booking page
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={toggleTheme}>
+          {theme === "dark" ? <Sun /> : <Moon />} {theme === "dark" ? "Light" : "Dark"} mode
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/design">
+            <Palette /> Design system
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/login">
+            <LogOut /> Sign out
+          </Link>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
+  const nav = useNav();
+  return (
+    <div className="flex h-full flex-col gap-4 p-3">
+      <div className="px-2 pt-2">
+        <Logo />
+      </div>
+      <WorkspaceSwitcher />
+      <nav className="flex flex-col gap-0.5">
+        {nav.main.map((i) => (
+          <NavLink key={i.href} item={i} onClick={onNavigate} />
+        ))}
+      </nav>
+      <div className="px-3 pt-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Manage</div>
+      <nav className="-mt-2 flex flex-col gap-0.5">
+        {nav.manage.map((i) => (
+          <NavLink key={i.href} item={i} onClick={onNavigate} />
+        ))}
+      </nav>
+      <div className="mt-auto rounded-xl border bg-card p-3">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-medium">WhatsApp/SMS credits</span>
+          <span className="text-muted-foreground">1,240 left</span>
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+          <div className="h-full w-[62%] rounded-full bg-accent" />
+        </div>
+        <Button variant="link" size="sm" className="mt-1 h-auto px-0 text-xs">
+          Top up in naira
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function MobileTabBar() {
+  const pathname = usePathname();
+  const nav = useNav();
+  const [moreOpen, setMoreOpen] = React.useState(false);
+  const tabs = [nav.main[0], nav.main[1], null, nav.main[2]] as (NavItem | null)[];
+  const moreActive = [...nav.main.slice(3), ...nav.manage].some((i) => isActive(pathname, i.href));
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/90 pb-safe backdrop-blur-lg lg:hidden" aria-label="Primary">
+      <div className="mx-auto grid max-w-md grid-cols-5 items-end px-2 pt-1.5">
+        {tabs.map((item, idx) =>
+          item ? (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "relative flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium text-muted-foreground",
+                isActive(pathname, item.href) && "text-primary"
+              )}
+            >
+              <item.icon className="size-[22px]" />
+              {item.label}
+              {item.badge && <span className="absolute top-0.5 right-[22%] size-2 rounded-full bg-destructive ring-2 ring-card" />}
+            </Link>
+          ) : (
+            <div key={idx} className="flex justify-center">
+              <NewActionSheet>
+                <button
+                  aria-label="Create new"
+                  className="-mt-5 grid size-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/30 ring-4 ring-background transition-transform active:scale-95"
+                >
+                  <Plus className="size-6" />
+                </button>
+              </NewActionSheet>
+            </div>
+          )
+        )}
+        <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+          <SheetTrigger asChild>
+            <button
+              className={cn(
+                "flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium text-muted-foreground",
+                moreActive && "text-primary"
+              )}
+            >
+              <LayoutGrid className="size-[22px]" />
+              More
+            </button>
+          </SheetTrigger>
+          <SheetContent side="bottom" className="p-4">
+            <SheetTitle className="px-1">More</SheetTitle>
+            <div className="grid grid-cols-3 gap-2">
+              {[...nav.main.slice(3), ...nav.manage].map((i) => (
+                <Link
+                  key={i.href}
+                  href={i.href}
+                  onClick={() => setMoreOpen(false)}
+                  className={cn(
+                    "flex flex-col items-center gap-2 rounded-xl border bg-card p-3 text-xs font-medium",
+                    isActive(pathname, i.href) && "border-primary bg-secondary"
+                  )}
+                >
+                  <span className="grid size-10 place-items-center rounded-xl bg-muted">
+                    <i.icon className="size-5" />
+                  </span>
+                  {i.label}
+                </Link>
+              ))}
+            </div>
+          </SheetContent>
+        </Sheet>
+      </div>
+    </nav>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const { theme, toggleTheme } = useApp();
+  const [drawer, setDrawer] = React.useState(false);
+
+  return (
+    <div className="min-h-dvh lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-dvh border-r bg-sidebar lg:block">
+        <SidebarBody />
+      </aside>
+
+      <div className="flex min-w-0 flex-col">
+        {/* Top bar */}
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur-lg sm:px-6 lg:h-16">
+          <Sheet open={drawer} onOpenChange={setDrawer}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="hidden sm:inline-flex lg:hidden" aria-label="Open navigation">
+                <Menu />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="bg-sidebar p-0">
+              <SheetTitle className="sr-only">Navigation</SheetTitle>
+              <SidebarBody onNavigate={() => setDrawer(false)} />
+            </SheetContent>
+          </Sheet>
+          <div className="flex items-center gap-1 sm:hidden">
+            <Logo withText={false} />
+            <WorkspaceSwitcher compact />
+          </div>
+
+          <button className="ml-auto flex h-10 items-center gap-2 rounded-lg border bg-card px-3 text-sm text-muted-foreground shadow-xs transition-colors hover:bg-muted sm:ml-0 sm:w-full sm:max-w-sm">
+            <Search className="size-4" />
+            <span className="hidden sm:inline">Search people, bookings, payments…</span>
+            <kbd className="ml-auto hidden rounded border bg-muted px-1.5 font-mono text-[10px] sm:inline">⌘K</kbd>
+          </button>
+
+          <div className="flex items-center gap-1 sm:ml-auto">
+            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme" className="hidden sm:inline-flex">
+              {theme === "dark" ? <Sun /> : <Moon />}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-primary lg:hidden"
+              aria-label="Ask HowFar"
+              onClick={() => window.dispatchEvent(new Event("howfar:ask"))}
+            >
+              <Sparkles />
+            </Button>
+            <Button variant="ghost" size="icon" className="relative" aria-label="Notifications">
+              <Bell />
+              <span className="absolute top-2 right-2.5 size-2 rounded-full bg-destructive ring-2 ring-background" />
+            </Button>
+            <NewActionSheet>
+              <Button className="hidden md:inline-flex">
+                <Plus /> New
+              </Button>
+            </NewActionSheet>
+            <UserMenu />
+          </div>
+        </header>
+
+        <AnimatePresence mode="wait">
+          <motion.main
+            key={pathname}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-24"
+          >
+            {children}
+          </motion.main>
+        </AnimatePresence>
+      </div>
+
+      <MobileTabBar />
+      <AskHowFar />
+    </div>
+  );
+}
