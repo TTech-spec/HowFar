@@ -1,194 +1,158 @@
 "use client";
+import * as React from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { ArrowRight, CalendarCheck2, ClipboardCheck, HandCoins, Headphones, MessageCircle, Sparkles, Video, WifiLow, Check } from "lucide-react";
-import { Logo } from "@/components/logo";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { verticals, type Vertical } from "@/lib/verticals";
-import { stagger, fadeUp } from "@/lib/motion";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { ArrowRight } from "lucide-react";
+import { MarketingShell } from "@/components/marketing/site-header";
+import { Float, Reveal } from "@/components/marketing/motion";
+import { PhoneTrio } from "@/components/marketing/phones";
+import { ease } from "@/lib/motion";
 
-const features = [
-  { icon: CalendarCheck2, title: "Booking pages", body: "Round-robin, group and panel scheduling. Set up in under 5 minutes from a template." },
-  { icon: Video, title: "Audio-first meetings", body: "Browser join, no app. Up to 500 per room with chat, Q&A, polls and reactions." },
-  { icon: HandCoins, title: "Local payments", body: "Card, bank transfer, USSD and mobile money. Settles straight to your account." },
-  { icon: ClipboardCheck, title: "Attendance in seconds", body: "Auto-capture, one-tap register, or QR check-in. Certificates included." },
-  { icon: MessageCircle, title: "WhatsApp & SMS reminders", body: "Fewer no-shows, with reminders sent where people actually read them." },
-  { icon: Sparkles, title: "AI that saves time", body: "Summaries, follow-ups and pastoral alerts. Drafted by AI, approved by you." },
+/* Photo placeholders: friends looking down into the lens. Swap for real photos when ready. */
+const people = [
+  { cls: "left-[2%] -top-10 w-[30vw] max-w-[260px] h-[300px] rounded-b-[140px]", bg: "from-[#b98a5e] to-[#6e4a31]", speed: -60 },
+  { cls: "left-[38%] -top-28 w-[24vw] max-w-[220px] h-[260px] rounded-b-[120px]", bg: "from-[#8a6248] to-[#3e2a1f]", speed: -90 },
+  { cls: "right-[2%] -top-8 w-[30vw] max-w-[280px] h-[320px] rounded-b-[150px]", bg: "from-[#a36b4a] to-[#4b2e20]", speed: -50 },
+  { cls: "left-[7%] bottom-0 w-[28vw] max-w-[240px] h-[300px] rounded-t-[130px]", bg: "from-[#e2a2b8] to-[#8b4a6a]", speed: 40 },
+  { cls: "left-1/2 -translate-x-1/2 bottom-0 w-[22vw] max-w-[200px] h-[260px] rounded-t-[110px]", bg: "from-[#c99b72] to-[#2f5d8a]", speed: 70 },
+  { cls: "right-[7%] bottom-0 w-[28vw] max-w-[250px] h-[330px] rounded-t-[130px]", bg: "from-[#d9b48c] to-[#e8d7bd]", speed: 30 },
 ];
 
+const stickers = [
+  { label: "Book", pos: "left-[18%] top-36", style: "bg-pink", rotate: 16 },
+  { label: "Meet", pos: "right-[18%] top-32", style: "bg-accent", rotate: -14 },
+  { label: "Get paid", pos: "left-[20%] bottom-40", style: "bg-violet text-white", rotate: -10 },
+  { label: "Show up", pos: "right-[20%] bottom-44", style: "bg-info text-white", rotate: 8 },
+];
+
+function Person({ p }: { p: (typeof people)[number] }) {
+  const { scrollY } = useScroll();
+  const y = useTransform(scrollY, [0, 700], [0, p.speed]);
+  return <motion.div style={{ y }} className={`absolute bg-gradient-to-b ${p.bg} ${p.cls}`} />;
+}
+
 export default function Landing() {
+  const reduce = useReducedMotion();
+  const [storeMsg, setStoreMsg] = React.useState<string | null>(null);
+
   return (
-    <div className="min-h-dvh overflow-x-hidden">
-      <header className="sticky top-0 z-30 border-b border-transparent bg-background/80 backdrop-blur-lg">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
-          <Logo />
-          <nav className="ml-6 hidden gap-6 text-sm text-muted-foreground md:flex">
-            <a href="#features" className="hover:text-foreground">
-              Features
-            </a>
-            <a href="#for" className="hover:text-foreground">
-              Who it&apos;s for
-            </a>
-            <Link href="/design" className="hover:text-foreground">
-              Design system
-            </Link>
-          </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <Button variant="ghost" asChild className="hidden sm:inline-flex">
-              <Link href="/login">Sign in</Link>
-            </Button>
-            <Button asChild>
-              <Link href="/onboarding">Get started</Link>
-            </Button>
-          </div>
+    <MarketingShell overHero>
+      {/* HERO */}
+      <section className="relative isolate flex min-h-[640px] items-center justify-center overflow-hidden bg-gradient-to-b from-[#8fc4f2] via-[#cfe6fb] to-[#f2f7fd] pt-20 sm:min-h-[760px]">
+        <div aria-hidden className="absolute inset-0 -z-10">
+          {people.map((p, i) => (
+            <Person key={i} p={p} />
+          ))}
+          <p className="absolute bottom-3 left-1/2 -translate-x-1/2 text-xs font-bold whitespace-nowrap text-white/90">[PHOTO: friends looking down into the camera]</p>
         </div>
-      </header>
 
-      <section className="relative">
-        <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_70%_10%,color-mix(in_oklch,var(--accent)_30%,transparent),transparent),radial-gradient(50%_50%_at_10%_30%,color-mix(in_oklch,var(--primary)_18%,transparent),transparent)]" />
-        <motion.div variants={stagger} initial="hidden" animate="show" className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-14 pb-20 sm:px-6 lg:grid-cols-2 lg:pt-24">
-          <div>
-            <motion.div variants={fadeUp}>
-              <Badge variant="accent" className="mb-5">
-                <WifiLow /> Built for low data · priced in naira
-              </Badge>
-            </motion.div>
-            <motion.h1 variants={fadeUp} className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-              Schedule, meet <span className="text-primary">&amp; get paid.</span> All in one place.
-            </motion.h1>
-            <motion.p variants={fadeUp} className="mt-5 max-w-lg text-lg text-muted-foreground">
-              HowFar replaces your calendar link, video tool and payment app with one platform built for churches, coaches, HR teams and companies.
-            </motion.p>
-            <motion.div variants={fadeUp} className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button size="lg" asChild>
-                <Link href="/onboarding">
-                  Start free <ArrowRight />
-                </Link>
-              </Button>
-              <Button size="lg" variant="outline" asChild>
-                <Link href="/dashboard">See the dashboard</Link>
-              </Button>
-            </motion.div>
-            <motion.ul variants={fadeUp} className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-              {["No card required", "Guests join without an account", "NDPA & GDPR ready"].map((t) => (
-                <li key={t} className="flex items-center gap-1.5">
-                  <Check className="size-4 text-primary" /> {t}
-                </li>
-              ))}
-            </motion.ul>
-          </div>
-
-          {/* Hero visual: phone + floating cards */}
-          <motion.div variants={fadeUp} className="relative mx-auto w-full max-w-sm lg:max-w-none">
-            <div className="relative mx-auto w-[280px] rounded-[2.5rem] border-[10px] border-foreground bg-stage p-3 text-white shadow-2xl">
-              <div className="mb-3 flex items-center justify-between text-[11px] text-white/60">
-                <span>Sunday Service</span>
-                <Badge variant="live" className="text-[10px]">
-                  LIVE
-                </Badge>
-              </div>
-              <div className="grid aspect-[4/5] place-items-center rounded-2xl bg-gradient-to-br from-emerald-800 to-stage-tile">
-                <motion.div
-                  animate={{ boxShadow: ["0 0 0 0 rgba(52,211,153,.5)", "0 0 0 16px rgba(52,211,153,0)"] }}
-                  transition={{ repeat: Infinity, duration: 1.8 }}
-                  className="grid size-20 place-items-center rounded-full bg-emerald-700 text-2xl font-semibold"
-                >
-                  PG
-                </motion.div>
-              </div>
-              <div className="mt-3 flex justify-center gap-2">
-                {["🙏", "🙌", "❤️"].map((e, i) => (
-                  <motion.span key={e} animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 2, delay: i * 0.3 }} className="grid size-10 place-items-center rounded-full bg-white/10 text-lg">
-                    {e}
-                  </motion.span>
-                ))}
-                <span className="grid size-10 place-items-center rounded-full bg-accent text-accent-foreground">
-                  <HandCoins className="size-4" />
-                </span>
-              </div>
-            </div>
-            <motion.div animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 5 }} className="absolute top-8 -left-2 sm:-left-10">
-              <Card className="flex items-center gap-3 p-3 shadow-xl">
-                <span className="grid size-9 place-items-center rounded-lg bg-success/15 text-success">
-                  <ClipboardCheck className="size-5" />
-                </span>
-                <div className="text-xs">
-                  <div className="font-semibold">Present 312 / 360</div>
-                  <div className="text-muted-foreground">Auto-captured</div>
-                </div>
-              </Card>
-            </motion.div>
-            <motion.div animate={{ y: [0, 8, 0] }} transition={{ repeat: Infinity, duration: 6 }} className="absolute -right-2 bottom-16 sm:-right-8">
-              <Card className="flex items-center gap-3 p-3 shadow-xl">
-                <span className="grid size-9 place-items-center rounded-lg bg-accent/30 text-accent-foreground">
-                  <HandCoins className="size-5" />
-                </span>
-                <div className="text-xs">
-                  <div className="font-semibold">₦50,000 tithe</div>
-                  <div className="text-muted-foreground">via USSD · just now</div>
-                </div>
-              </Card>
-            </motion.div>
-            <motion.div animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 4.5 }} className="absolute right-6 -top-4 hidden sm:block">
-              <Card className="flex items-center gap-2 p-2.5 shadow-xl">
-                <Headphones className="size-4 text-primary" />
-                <span className="text-xs font-medium">Worship mode</span>
-              </Card>
-            </motion.div>
+        {stickers.map((s, i) => (
+          <motion.div
+            key={s.label}
+            initial={reduce ? false : { opacity: 0, y: -80, scale: 0.6 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: "spring", stiffness: 260, damping: 14, delay: 0.35 + i * 0.12 }}
+            className={`absolute z-10 max-sm:hidden ${s.pos}`}
+          >
+            <Float rotate={s.rotate} amount={8} duration={4 + i}>
+              <motion.span
+                whileHover={{ scale: 1.12, rotate: s.rotate - 8 }}
+                className={`inline-block cursor-default rounded-full border-[3px] border-foreground px-5 py-2 text-xl font-extrabold shadow-[0_4px_0_var(--foreground)] ${s.style}`}
+              >
+                {s.label}
+              </motion.span>
+            </Float>
           </motion.div>
-        </motion.div>
-      </section>
+        ))}
 
-      <section id="for" className="border-y bg-muted/40 py-16">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className="text-center text-3xl font-semibold tracking-tight">One core, four ways to work</h2>
-          <p className="mx-auto mt-2 max-w-xl text-center text-muted-foreground">Pick your world at sign-up and we preload the right templates, words and dashboards.</p>
-          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {(Object.keys(verticals) as Vertical[]).map((v, i) => {
-              const it = verticals[v];
-              return (
-                <motion.div key={v} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.06 }}>
-                  <Card className="h-full p-5">
-                    <span className="grid size-11 place-items-center rounded-xl bg-primary text-primary-foreground">
-                      <it.icon className="size-5" />
-                    </span>
-                    <h3 className="mt-4 font-semibold">{it.label}</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">{it.tagline}</p>
-                    <div className="mt-4 flex gap-1 text-lg">{it.reactions.slice(0, 4).join(" ")}</div>
-                  </Card>
-                </motion.div>
-              );
-            })}
-          </div>
+        <div className="relative z-10 flex flex-col items-center px-4 text-center">
+          <motion.h1
+            initial={reduce ? false : { scale: 0.4, opacity: 0, rotate: -6 }}
+            animate={{ scale: 1, opacity: 1, rotate: 0 }}
+            transition={{ type: "spring", stiffness: 200, damping: 12, delay: 0.1 }}
+            className="text-outline text-[clamp(84px,17vw,220px)] leading-[0.85] font-extrabold tracking-[-0.045em] text-accent [text-shadow:0_8px_0_var(--foreground)]"
+          >
+            HowFar
+          </motion.h1>
+          <motion.p
+            initial={reduce ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.7, ease }}
+            className="mt-6 rounded-full bg-background/85 px-5 py-2 text-lg font-bold backdrop-blur"
+          >
+            book, meet &amp; get paid, from one link
+          </motion.p>
         </div>
       </section>
 
-      <section id="features" className="py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((f, i) => (
-              <motion.div key={f.title} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }}>
-                <f.icon className="size-6 text-primary" />
-                <h3 className="mt-3 font-semibold">{f.title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{f.body}</p>
-              </motion.div>
-            ))}
-          </div>
-          <Card className="relative mt-16 overflow-hidden border-0 bg-primary p-8 text-center text-primary-foreground sm:p-12">
-            <div className="pointer-events-none absolute -bottom-20 left-1/2 size-80 -translate-x-1/2 rounded-full bg-accent/30 blur-3xl" />
-            <h2 className="relative text-3xl font-semibold tracking-tight">How far? Let&apos;s get you set up.</h2>
-            <p className="relative mt-2 text-primary-foreground/80">Your booking page can be live before your tea gets cold.</p>
-            <Button size="lg" variant="accent" className="relative mt-6" asChild>
-              <Link href="/onboarding">
-                Get started free <ArrowRight />
-              </Link>
-            </Button>
-          </Card>
+      {/* MEET */}
+      <section className="relative overflow-hidden px-4 pt-24 text-center sm:px-8">
+        <Reveal>
+          <h2 className="mx-auto max-w-3xl text-[clamp(42px,6vw,78px)] leading-[0.98] font-extrabold tracking-[-0.035em] text-balance">Meet without the back-and-forth</h2>
+          <p className="mx-auto mt-5 max-w-xl text-lg text-muted-foreground">Share one link. People pick a time, pay in naira and join from any phone, even on 3G.</p>
+        </Reveal>
+        <Reveal delay={0.1} className="mt-8 flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={() => setStoreMsg("Google Play link goes here at launch")} className="pressable flex items-center gap-3 rounded-2xl bg-foreground px-5 py-3 text-left text-background">
+            <svg width="22" height="24" viewBox="0 0 24 26" aria-hidden>
+              <path d="M2 1l13 12L2 25Z" fill="#34a853" />
+              <path d="M2 1l17 9.5-4 2.5Z" fill="#4285f4" />
+              <path d="M2 25l17-9.5-4-2.5Z" fill="#ea4335" />
+              <path d="M19 10.5l4 2.5-4 2.5-4-2.5Z" fill="#fbbc05" />
+            </svg>
+            <span>
+              <span className="block text-[11px] opacity-80">GET IT ON</span>
+              <span className="block text-lg font-bold">Google Play</span>
+            </span>
+          </button>
+          <button type="button" onClick={() => setStoreMsg("App Store link goes here at launch")} className="pressable flex items-center gap-3 rounded-2xl bg-foreground px-5 py-3 text-left text-background">
+            <svg width="20" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+              <path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7a4.6 4.6 0 0 0-3.6-2c-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.2-.9-1.7 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4a10 10 0 0 0 1.3-2.8s-2.4-.9-2.4-3.7ZM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1 0 2.1-.6 2.8-1.4Z" />
+            </svg>
+            <span>
+              <span className="block text-[11px] opacity-80">Download on the</span>
+              <span className="block text-lg font-bold">App Store</span>
+            </span>
+          </button>
+          <Link href="/signup" className="pressable flex items-center gap-2 rounded-2xl bg-accent px-6 py-3 text-lg font-bold">
+            Use it on the web <ArrowRight className="size-5" />
+          </Link>
+        </Reveal>
+        <div className="h-8" role="status" aria-live="polite">
+          <AnimatePresence>
+            {storeMsg && (
+              <motion.p key={storeMsg} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-3 text-sm font-bold text-muted-foreground">
+                {storeMsg}
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </div>
+
+        <Float className="absolute top-80 left-[10%] text-5xl max-md:hidden" rotate={-14}>
+          <span aria-hidden>✌🏾</span>
+        </Float>
+        <Float className="absolute top-72 right-[11%] text-5xl max-md:hidden" rotate={10} delay={1}>
+          <span aria-hidden>👍🏾</span>
+        </Float>
+
+        <div className="mt-10">
+          <PhoneTrio />
         </div>
       </section>
-      <footer className="border-t py-8 text-center text-xs text-muted-foreground">© 2026 HowFar · Lagos · Accra · Nairobi</footer>
-    </div>
+
+      {/* Short hand-off to the rest of the story */}
+      <section className="bg-accent px-4 py-16 sm:px-8">
+        <Reveal className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-6">
+          <h2 className="text-[clamp(32px,4vw,52px)] leading-none font-extrabold tracking-[-0.03em]">How far? Let’s meet.</h2>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/about" className="pressable rounded-full border-[3px] border-foreground px-6 py-3 text-lg font-bold">
+              Our story
+            </Link>
+            <Link href="/signup" className="pressable rounded-full bg-foreground px-6 py-3 text-lg font-bold text-background">
+              Get HowFar free
+            </Link>
+          </div>
+        </Reveal>
+      </section>
+    </MarketingShell>
   );
 }

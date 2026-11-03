@@ -6,91 +6,97 @@
 /*
  * HowFar design tokens
  * -------------------------------------------------------------
- * Primary  — "Lagos green": trust, money, growth. Used for primary actions.
+ * Primary  — ink black for buttons; accent sunshine yellow; cream ground; sky blue for focus.
  * Accent   — "Marigold": warmth, celebration (giving, reactions, highlights).
  * Neutrals — warm stone, so the UI feels human rather than corporate-cold.
  * Semantic — success / warning / destructive / info map to attendance
  *            statuses (Present / Late / Absent / Excused) and payment states.
  */
 :root {
-  --radius: 0.875rem;
+  --radius: 1rem;
 
-  --background: oklch(0.987 0.004 95);
-  --foreground: oklch(0.21 0.015 160);
+  /* Landing palette: ink, sunshine yellow, cream, sky blue */
+  --background: oklch(0.977 0.02 86);
+  --foreground: oklch(0.215 0.008 90);
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
   --popover: oklch(1 0 0);
   --popover-foreground: var(--foreground);
 
-  --primary: oklch(0.47 0.115 163);
-  --primary-foreground: oklch(0.985 0.01 160);
-  --secondary: oklch(0.955 0.014 150);
-  --secondary-foreground: oklch(0.3 0.06 163);
-  --muted: oklch(0.96 0.006 95);
-  --muted-foreground: oklch(0.52 0.015 160);
-  --accent: oklch(0.83 0.15 78);
-  --accent-foreground: oklch(0.27 0.06 60);
+  --primary: oklch(0.215 0.008 90);
+  --primary-foreground: oklch(0.99 0.005 90);
+  --secondary: oklch(0.945 0.075 96);
+  --secondary-foreground: oklch(0.215 0.008 90);
+  --muted: oklch(0.945 0.022 88);
+  --muted-foreground: oklch(0.46 0.02 90);
+  --accent: oklch(0.875 0.175 98);
+  --accent-foreground: oklch(0.215 0.008 90);
 
-  --success: oklch(0.62 0.15 152);
+  --success: oklch(0.6 0.15 152);
   --success-foreground: oklch(0.99 0 0);
-  --warning: oklch(0.78 0.15 75);
-  --warning-foreground: oklch(0.28 0.06 60);
-  --destructive: oklch(0.58 0.21 27);
+  --warning: oklch(0.73 0.16 55);
+  --warning-foreground: oklch(0.22 0.04 55);
+  --destructive: oklch(0.62 0.21 22);
   --destructive-foreground: oklch(0.99 0 0);
-  --info: oklch(0.6 0.13 240);
+  --info: oklch(0.56 0.19 262);
   --info-foreground: oklch(0.99 0 0);
 
-  --border: oklch(0.915 0.008 120);
-  --input: oklch(0.9 0.01 120);
-  --ring: oklch(0.47 0.115 163);
+  --border: oklch(0.905 0.03 88);
+  --input: oklch(0.88 0.03 88);
+  --ring: oklch(0.56 0.19 262);
 
-  --sidebar: oklch(0.975 0.008 140);
+  --sidebar: oklch(0.965 0.03 90);
   --sidebar-foreground: var(--foreground);
-  --sidebar-accent: oklch(0.93 0.025 155);
+  --sidebar-accent: oklch(0.93 0.09 96);
 
-  /* Meeting room is always dark so faces/screens pop */
-  --stage: oklch(0.17 0.012 165);
-  --stage-tile: oklch(0.24 0.015 165);
+  --sky: oklch(0.8 0.09 240);
+  --pink: oklch(0.72 0.17 5);
+  --violet: oklch(0.62 0.18 290);
 
-  --chart-1: oklch(0.47 0.115 163);
-  --chart-2: oklch(0.78 0.15 75);
-  --chart-3: oklch(0.6 0.13 240);
-  --chart-4: oklch(0.65 0.17 20);
-  --chart-5: oklch(0.7 0.1 300);
+  --stage: oklch(0.17 0.008 90);
+  --stage-tile: oklch(0.24 0.01 90);
+
+  --chart-1: oklch(0.215 0.008 90);
+  --chart-2: oklch(0.875 0.175 98);
+  --chart-3: oklch(0.56 0.19 262);
+  --chart-4: oklch(0.72 0.17 5);
+  --chart-5: oklch(0.62 0.18 290);
 }
 
 .dark {
-  --background: oklch(0.165 0.01 165);
-  --foreground: oklch(0.96 0.006 140);
-  --card: oklch(0.205 0.012 165);
+  --background: oklch(0.165 0.006 90);
+  --foreground: oklch(0.965 0.012 90);
+  --card: oklch(0.205 0.008 90);
   --card-foreground: var(--foreground);
-  --popover: oklch(0.22 0.012 165);
+  --popover: oklch(0.22 0.008 90);
   --popover-foreground: var(--foreground);
 
-  --primary: oklch(0.72 0.14 163);
-  --primary-foreground: oklch(0.18 0.03 163);
-  --secondary: oklch(0.27 0.02 163);
-  --secondary-foreground: oklch(0.92 0.02 160);
-  --muted: oklch(0.25 0.01 165);
-  --muted-foreground: oklch(0.7 0.015 160);
-  --accent: oklch(0.8 0.14 78);
-  --accent-foreground: oklch(0.22 0.04 60);
+  --primary: oklch(0.875 0.175 98);
+  --primary-foreground: oklch(0.2 0.01 90);
+  --secondary: oklch(0.28 0.03 95);
+  --secondary-foreground: oklch(0.95 0.03 95);
+  --muted: oklch(0.25 0.008 90);
+  --muted-foreground: oklch(0.72 0.015 90);
+  --accent: oklch(0.875 0.175 98);
+  --accent-foreground: oklch(0.2 0.01 90);
 
   --success: oklch(0.7 0.15 152);
-  --warning: oklch(0.8 0.14 75);
-  --destructive: oklch(0.65 0.2 27);
-  --info: oklch(0.7 0.12 240);
+  --warning: oklch(0.78 0.15 60);
+  --destructive: oklch(0.68 0.2 22);
+  --info: oklch(0.7 0.15 255);
 
-  --border: oklch(0.3 0.012 165);
-  --input: oklch(0.32 0.012 165);
-  --ring: oklch(0.72 0.14 163);
+  --border: oklch(0.31 0.01 90);
+  --input: oklch(0.34 0.01 90);
+  --ring: oklch(0.7 0.15 255);
 
-  --sidebar: oklch(0.185 0.011 165);
-  --sidebar-accent: oklch(0.27 0.025 163);
+  --sidebar: oklch(0.185 0.007 90);
+  --sidebar-accent: oklch(0.29 0.03 95);
+
+  --chart-1: oklch(0.875 0.175 98);
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Bricolage Grotesque Variable", var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
   --color-background: var(--background);
@@ -122,6 +128,9 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
   --color-stage: var(--stage);
+  --color-sky: var(--sky);
+  --color-pink: var(--pink);
+  --color-violet: var(--violet);
   --color-stage-tile: var(--stage-tile);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -162,4 +171,18 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* Pressable: lift on hover, squish on press (used by marketing + auth buttons) */
+@utility pressable {
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, background-color 160ms ease;
+  &:hover { transform: translateY(-3px); box-shadow: 0 12px 24px -10px rgb(28 27 23 / 0.45); }
+  &:active { transform: translateY(0) scale(0.96); box-shadow: none; }
+  @media (prefers-reduced-motion: reduce) { &:hover, &:active { transform: none; } }
+}
+
+/* Chunky outlined display text, like the HowFar wordmark */
+@utility text-outline {
+  -webkit-text-stroke: 0.045em var(--foreground);
+  paint-order: stroke fill;
 }

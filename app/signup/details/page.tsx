@@ -1,0 +1,97 @@
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { AuthScene, FieldBox, PrimaryButton } from "@/components/auth/auth-scene";
+
+const codes = [
+  { code: "+234", flag: "🇳🇬", label: "Nigeria" },
+  { code: "+233", flag: "🇬🇭", label: "Ghana" },
+  { code: "+254", flag: "🇰🇪", label: "Kenya" },
+  { code: "+27", flag: "🇿🇦", label: "South Africa" },
+];
+
+const schema = z.object({
+  name: z.string().trim().min(2, "Enter your full name").refine((v) => v.includes(" "), "Add your first and last name"),
+  email: z.email("Enter a valid email address"),
+  dial: z.string(),
+  phone: z
+    .string()
+    .transform((v) => v.replace(/\s/g, ""))
+    .pipe(z.string().regex(/^0?\d{9,10}$/, "Enter a valid phone number, e.g. 803 123 4567")),
+  password: z.string().min(8, "Use at least 8 characters"),
+});
+type Values = z.input<typeof schema>;
+
+export default function SignUpDetailsPage() {
+  const router = useRouter();
+  const [show, setShow] = React.useState(false);
+  const { register, handleSubmit, formState, setValue } = useForm<Values>({
+    resolver: zodResolver(schema),
+    mode: "onTouched",
+    defaultValues: { name: "", email: "", dial: "+234", phone: "", password: "" },
+  });
+  React.useEffect(() => {
+    const e = new URLSearchParams(window.location.search).get("email");
+    if (e) setValue("email", e);
+  }, [setValue]);
+
+  return (
+    <AuthScene scene="dusk" pill={{ href: "/login", label: "Log in" }} step={2} steps={2} photoLabel="PHOTO: host holding phone, warm light">
+      <Link href="/signup" aria-label="Back" className="absolute top-4 left-4 grid size-10 place-items-center rounded-full transition-colors hover:bg-black/5">
+        <ArrowLeft className="size-5" />
+      </Link>
+      <h1 className="text-center text-[30px] font-extrabold tracking-[-0.02em]">Tell us about you</h1>
+      <p className="mb-5 text-center text-[15px] text-[#6b675c]">We use these for your bookings and reminders.</p>
+      <form
+        noValidate
+        className="grid gap-3"
+        onSubmit={handleSubmit(async () => {
+          await new Promise((r) => setTimeout(r, 700));
+          router.push("/onboarding");
+        })}
+      >
+        <FieldBox label="Full name" autoComplete="name" placeholder="Amina Bello" error={formState.errors.name?.message} {...register("name")} />
+        <FieldBox label="Email" type="email" autoComplete="email" inputMode="email" error={formState.errors.email?.message} {...register("email")} />
+        <FieldBox
+          label="Phone number (for WhatsApp & SMS)"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel-national"
+          placeholder="803 123 4567"
+          error={formState.errors.phone?.message}
+          leading={
+            <select aria-label="Country code" {...register("dial")} className="rounded-lg bg-[#f1ede2] px-2 py-1 text-[16px] font-bold outline-none">
+              {codes.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.flag} {c.code}
+                </option>
+              ))}
+            </select>
+          }
+          {...register("phone")}
+        />
+        <FieldBox
+          label="Create a password"
+          type={show ? "text" : "password"}
+          autoComplete="new-password"
+          error={formState.errors.password?.message ?? undefined}
+          trailing={
+            <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"} className="-my-1">
+              {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            </button>
+          }
+          {...register("password")}
+        />
+        <PrimaryButton type="submit" loading={formState.isSubmitting}>
+          Create account
+        </PrimaryButton>
+      </form>
+      <p className="mt-3 text-center text-[12.5px] leading-snug text-[#6b675c]">We’ll email you a code to confirm your address.</p>
+    </AuthScene>
+  );
+}

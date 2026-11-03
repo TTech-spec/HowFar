@@ -53,7 +53,7 @@ const panels: { id: Panel; label: string; icon: React.ComponentType<{ className?
 ];
 
 const tiles = [
-  { n: "Pastor Grace", cam: true, speaking: true, hue: "from-emerald-700 to-teal-900", role: "Host" },
+  { n: "Pastor Grace", cam: true, speaking: true, hue: "from-sky-600 to-indigo-900", role: "Host" },
   { n: "Ada Nnamdi", cam: true, hue: "from-amber-700 to-orange-900" },
   { n: "Kunle Afolabi", cam: false, hue: "" },
   { n: "Grace Eze", cam: true, hue: "from-sky-700 to-indigo-900", hand: true },
@@ -105,7 +105,7 @@ function Lobby({ onJoin }: { onJoin: (opts: { mic: boolean; cam: boolean; saver:
           {mic && (
             <div className="absolute top-4 left-4 flex items-end gap-0.5">
               {[0, 1, 2, 3, 4].map((i) => (
-                <motion.span key={i} className="w-1 rounded-full bg-emerald-400" animate={{ height: [3, 10 + i * 2, 4] }} transition={{ repeat: Infinity, duration: 0.8, delay: i * 0.1 }} />
+                <motion.span key={i} className="w-1 rounded-full bg-accent" animate={{ height: [3, 10 + i * 2, 4] }} transition={{ repeat: Infinity, duration: 0.8, delay: i * 0.1 }} />
               ))}
             </div>
           )}
@@ -125,7 +125,7 @@ function Lobby({ onJoin }: { onJoin: (opts: { mic: boolean; cam: boolean; saver:
           </div>
           <div className="space-y-3 rounded-2xl bg-white/5 p-4 ring-1 ring-white/10">
             <div className="flex items-center gap-3 text-sm">
-              <Wifi className="size-4 text-emerald-400" />
+              <Wifi className="size-4 text-accent" />
               <span className="flex-1">Network: good (3G/4G)</span>
               <span className="text-xs text-white/50">38 ms</span>
             </div>
@@ -344,7 +344,7 @@ export default function RoomPage() {
         {consent && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden px-3 sm:px-5">
             <div className="mb-2 flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2 text-xs ring-1 ring-white/10 sm:text-sm">
-              <ShieldCheck className="size-4 shrink-0 text-emerald-300" />
+              <ShieldCheck className="size-4 shrink-0 text-accent" />
               <span className="flex-1">This service is being recorded and transcribed. Music is excluded from the recording.</span>
               <Button size="sm" variant="stage" onClick={() => setConsent(false)}>
                 OK
@@ -359,18 +359,18 @@ export default function RoomPage() {
         <div className="relative flex min-w-0 flex-1 flex-col gap-3">
           {/* Speaker + screen share */}
           <div className="relative min-h-0 flex-1 overflow-hidden rounded-3xl bg-stage-tile ring-1 ring-white/5">
-            <div className="absolute inset-0 bg-gradient-to-br from-emerald-800/70 via-stage-tile to-stage-tile" />
+            <div className="absolute inset-0 bg-gradient-to-br from-sky-900/60 via-stage-tile to-stage-tile" />
             <div className="absolute inset-0 grid place-items-center">
               <motion.div
-                animate={{ boxShadow: ["0 0 0 0px rgba(52,211,153,.5)", "0 0 0 14px rgba(52,211,153,0)"] }}
+                animate={{ boxShadow: ["0 0 0 0px rgba(247,210,30,.55)", "0 0 0 14px rgba(247,210,30,0)"] }}
                 transition={{ repeat: Infinity, duration: 1.6 }}
-                className="grid size-28 place-items-center rounded-full bg-emerald-700 text-4xl font-semibold sm:size-36"
+                className="grid size-28 place-items-center rounded-full bg-accent text-4xl text-stage font-semibold sm:size-36"
               >
                 PG
               </motion.div>
             </div>
             <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-black/40 px-3 py-1.5 text-xs backdrop-blur">
-              <Volume2 className="size-3.5 text-emerald-300" /> Pastor Grace · Host
+              <Volume2 className="size-3.5 text-accent" /> Pastor Grace · Host
             </div>
             <div className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 text-xs backdrop-blur">
               <Captions className="size-3.5" /> &ldquo;…faith without works is dead, being alone.&rdquo;
@@ -450,7 +450,7 @@ export default function RoomPage() {
               </div>
             ))}
             {/* Self view */}
-            <div className="relative aspect-video h-20 shrink-0 overflow-hidden rounded-2xl bg-stage-tile ring-2 ring-emerald-400/60 sm:h-24">
+            <div className="relative aspect-video h-20 shrink-0 overflow-hidden rounded-2xl bg-stage-tile ring-2 ring-accent/70 sm:h-24">
               {cam && !saver ? <div className="absolute inset-0 bg-gradient-to-br from-sky-700 to-indigo-950" /> : <div className="absolute inset-0 grid place-items-center text-sm font-semibold">You</div>}
               {!mic && <MicOff className="absolute top-1.5 right-1.5 size-3.5 text-red-400" />}
               {hand && <span className="absolute top-1 left-1.5 text-sm">✋</span>}

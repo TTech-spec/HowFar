@@ -42,7 +42,7 @@ export default function SettingsPage() {
   const { vertical } = useApp();
   const t = verticals[vertical];
   const [active, setActive] = React.useState("org");
-  const [color, setColor] = React.useState("#16725a");
+  const [color, setColor] = React.useState("#1c1b17");
 
   return (
     <div>
@@ -121,7 +121,7 @@ export default function SettingsPage() {
               <div className="grid gap-3">
                 <Label>Brand colour</Label>
                 <div className="flex flex-wrap gap-2">
-                  {["#16725a", "#1d4ed8", "#7c3aed", "#b91c1c", "#c2410c", "#0f172a"].map((c) => (
+                  {["#1c1b17", "#1d4ed8", "#7c3aed", "#b91c1c", "#c2410c", "#0f172a"].map((c) => (
                     <button
                       key={c}
                       aria-label={`Use ${c}`}

@@ -1,16 +1,21 @@
 import { cn } from "@/lib/utils";
 
-/** HowFar mark: a speech bubble whose tail is a location pin — "how far?" = hello + distance. */
+/** HowFar mark: a yellow speech bubble with ink outline and "waving" lines — matches the landing page. */
 export function Logo({ className, withText = true }: { className?: string; withText?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-2 font-semibold tracking-tight", className)}>
-      <span className="relative grid size-8 place-items-center rounded-[10px] bg-primary text-primary-foreground shadow-sm">
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" aria-hidden>
-          <path d="M4 10.5C4 6.9 7.6 4 12 4s8 2.9 8 6.5S16.4 17 12 17c-.6 0-1.2 0-1.8-.1L7 20v-4.1C5.2 14.7 4 12.7 4 10.5Z" fill="currentColor" opacity=".95" />
-          <circle cx="12" cy="10.5" r="2.2" className="fill-accent" />
-        </svg>
-      </span>
-      {withText && <span className="text-lg">HowFar</span>}
+    <span className={cn("inline-flex items-center gap-2 font-extrabold tracking-tight", className)}>
+      <svg viewBox="0 0 52 52" className="size-9 shrink-0" aria-hidden>
+        <path
+          d="M11 24c0-8.3 7.2-14 16-14s16 5.7 16 14-7.2 14-16 14c-1.4 0-2.8-.1-4-.4L15 43v-8c-2.5-2.8-4-6.6-4-11Z"
+          fill="#f7d21e"
+          stroke="currentColor"
+          strokeWidth="2.8"
+          strokeLinejoin="round"
+        />
+        <circle cx="27" cy="24" r="4.2" fill="currentColor" />
+        <path d="M5 12l4 3M3 20h5M9 5l3 5" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" fill="none" />
+      </svg>
+      {withText && <span className="text-xl">HowFar</span>}
     </span>
   );
 }

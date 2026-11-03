@@ -20,8 +20,8 @@ import { attendanceStyles } from "@/components/app/status-badge";
 import { cn } from "@/lib/utils";
 
 const colors = [
-  { name: "primary", cls: "bg-primary", fg: "text-primary-foreground", note: "Lagos green: actions, links, focus" },
-  { name: "accent", cls: "bg-accent", fg: "text-accent-foreground", note: "Marigold: giving, highlights, celebration" },
+  { name: "primary", cls: "bg-primary", fg: "text-primary-foreground", note: "Ink: primary buttons and text" },
+  { name: "accent", cls: "bg-accent", fg: "text-accent-foreground", note: "Sunshine yellow: highlights, giving, stickers" },
   { name: "secondary", cls: "bg-secondary", fg: "text-secondary-foreground", note: "Selected / soft surfaces" },
   { name: "muted", cls: "bg-muted", fg: "text-muted-foreground", note: "Wells, inactive chips" },
   { name: "success", cls: "bg-success", fg: "text-success-foreground", note: "Present · paid · confirmed" },
