@@ -6,6 +6,7 @@ import { Banknote, MessageCircle, Plus, ShieldCheck, Users } from "lucide-react"
 import { MarketingShell } from "@/components/marketing/site-header";
 import { Float, Reveal } from "@/components/marketing/motion";
 import { cn } from "@/lib/utils";
+import { MeetSection, SkyHero } from "@/components/marketing/sky-hero";
 
 const points = [
   { icon: MessageCircle, title: "Built for how we meet", body: "Audio-first rooms that keep going on 3G. Guests join from the browser, with no app and no account.", tone: "bg-accent" },
@@ -64,9 +65,11 @@ function Faq() {
 
 export default function AboutPage() {
   return (
-    <MarketingShell>
+    <MarketingShell overHero>
+      <SkyHero tagline="the story behind your new favourite link" />
+
       {/* Story */}
-      <section className="mx-auto max-w-4xl px-4 pt-16 pb-16 sm:px-8 sm:pt-24">
+      <section className="mx-auto max-w-4xl px-4 pt-20 pb-6 sm:px-8 sm:pt-24">
         <Reveal>
           <p className="text-sm font-extrabold tracking-[0.14em] text-info uppercase">About HowFar</p>
           <h1 className="mt-4 text-[clamp(44px,6.5vw,84px)] leading-[0.96] font-extrabold tracking-[-0.04em] text-balance">
@@ -81,6 +84,8 @@ export default function AboutPage() {
           <p>So we built one place to book, meet and get paid. It works on a phone with low data, takes money in naira, and turns attendance into one tap.</p>
         </Reveal>
       </section>
+
+      <MeetSection />
 
       {/* Straight to the real meeting */}
       <section className="flex flex-wrap items-stretch bg-[#eceffa] dark:bg-[#1f2130]">
@@ -146,7 +151,7 @@ export default function AboutPage() {
       </section>
 
       {/* FAQ */}
-      <section className="mx-auto max-w-4xl px-4 py-20 sm:px-8">
+      <section id="faq" className="mx-auto max-w-4xl scroll-mt-24 px-4 py-20 sm:px-8">
         <Reveal>
           <h2 className="mb-8 text-[clamp(36px,4.5vw,56px)] font-extrabold tracking-[-0.03em]">Questions people ask</h2>
         </Reveal>

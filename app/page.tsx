@@ -1,158 +1,169 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { ArrowRight } from "lucide-react";
-import { MarketingShell } from "@/components/marketing/site-header";
-import { Float, Reveal } from "@/components/marketing/motion";
-import { PhoneTrio } from "@/components/marketing/phones";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { ArrowDown, Menu, X } from "lucide-react";
+import { Logo } from "@/components/logo";
 import { ease } from "@/lib/motion";
 
-/* Photo placeholders: friends looking down into the lens. Swap for real photos when ready. */
-const people = [
-  { cls: "left-[2%] -top-10 w-[30vw] max-w-[260px] h-[300px] rounded-b-[140px]", bg: "from-[#b98a5e] to-[#6e4a31]", speed: -60 },
-  { cls: "left-[38%] -top-28 w-[24vw] max-w-[220px] h-[260px] rounded-b-[120px]", bg: "from-[#8a6248] to-[#3e2a1f]", speed: -90 },
-  { cls: "right-[2%] -top-8 w-[30vw] max-w-[280px] h-[320px] rounded-b-[150px]", bg: "from-[#a36b4a] to-[#4b2e20]", speed: -50 },
-  { cls: "left-[7%] bottom-0 w-[28vw] max-w-[240px] h-[300px] rounded-t-[130px]", bg: "from-[#e2a2b8] to-[#8b4a6a]", speed: 40 },
-  { cls: "left-1/2 -translate-x-1/2 bottom-0 w-[22vw] max-w-[200px] h-[260px] rounded-t-[110px]", bg: "from-[#c99b72] to-[#2f5d8a]", speed: 70 },
-  { cls: "right-[7%] bottom-0 w-[28vw] max-w-[250px] h-[330px] rounded-t-[130px]", bg: "from-[#d9b48c] to-[#e8d7bd]", speed: 30 },
+/* Version 1 landing: cream, faces beside a giant headline, a wordmark screen, then the page turns yellow. */
+
+const faces = [
+  { initials: "PG", cls: "left-0 top-3 size-[104px] bg-[#1c1b17] text-[#f7d21e]" },
+  { initials: "TA", cls: "left-[112px] top-0 size-[112px] bg-[#f08a3c] text-[#1c1b17]" },
+  { initials: "NU", cls: "left-11 top-[118px] size-24 bg-[#2f6be0] text-white" },
+  { initials: "AB", cls: "left-[140px] top-[118px] size-[100px] bg-[#ff6b8b] text-[#1c1b17]" },
 ];
 
-const stickers = [
-  { label: "Book", pos: "left-[18%] top-36", style: "bg-pink", rotate: 16 },
-  { label: "Meet", pos: "right-[18%] top-32", style: "bg-accent", rotate: -14 },
-  { label: "Get paid", pos: "left-[20%] bottom-40", style: "bg-violet text-white", rotate: -10 },
-  { label: "Show up", pos: "right-[20%] bottom-44", style: "bg-info text-white", rotate: 8 },
+const links = [
+  { href: "/about", label: "about" },
+  { href: "/features", label: "features" },
+  { href: "/how-it-works", label: "how it works" },
 ];
 
-function Person({ p }: { p: (typeof people)[number] }) {
-  const { scrollY } = useScroll();
-  const y = useTransform(scrollY, [0, 700], [0, p.speed]);
-  return <motion.div style={{ y }} className={`absolute bg-gradient-to-b ${p.bg} ${p.cls}`} />;
+function Header({ bg }: { bg: MotionValue<string> }) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <motion.header style={{ backgroundColor: bg }} className="fixed inset-x-0 top-0 z-40">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-5 sm:px-10">
+        <Link href="/" aria-label="HowFar home" className="text-[#1c1b17]">
+          <motion.span whileHover={{ rotate: [0, -12, 10, -6, 0] }} transition={{ duration: 0.6 }} className="inline-block">
+            <Logo withText={false} className="[&_svg]:size-12" />
+          </motion.span>
+        </Link>
+        <nav aria-label="Main" className="flex items-center gap-2 sm:gap-6">
+          {links.map((l) => (
+            <Link key={l.href} href={l.href} className="hidden text-[17px] font-bold text-[#1c1b17] underline-offset-4 hover:underline md:inline">
+              {l.label}
+            </Link>
+          ))}
+          <Link href="/login" className="hidden text-[17px] font-bold text-[#1c1b17] underline-offset-4 hover:underline sm:inline">
+            log in
+          </Link>
+          <Link href="/signup" className="pressable rounded-full border-2 border-[#1c1b17] px-5 py-3 text-[16px] font-bold text-[#1c1b17]">
+            get howfar
+          </Link>
+          <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} className="grid size-11 place-items-center rounded-full text-[#1c1b17] md:hidden">
+            {open ? <X /> : <Menu />}
+          </button>
+        </nav>
+      </div>
+      <AnimatePresence>
+        {open && (
+          <motion.nav
+            aria-label="Mobile"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden border-t-2 border-[#1c1b17] md:hidden"
+          >
+            {[...links, { href: "/login", label: "log in" }].map((l) => (
+              <Link key={l.href} href={l.href} className="block px-5 py-4 text-2xl font-extrabold text-[#1c1b17]">
+                {l.label}
+              </Link>
+            ))}
+          </motion.nav>
+        )}
+      </AnimatePresence>
+    </motion.header>
+  );
 }
 
 export default function Landing() {
   const reduce = useReducedMotion();
-  const [storeMsg, setStoreMsg] = React.useState<string | null>(null);
+  const yellowRef = React.useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: yellowRef, offset: ["start end", "start 30%"] });
+  const bg = useTransform(scrollYProgress, [0, 1], ["#fdf6e7", "#f7d21e"]);
+
+  const wordRef = React.useRef<HTMLElement>(null);
+  const { scrollYProgress: wordP } = useScroll({ target: wordRef, offset: ["start end", "end start"] });
+  const wordScale = useTransform(wordP, [0, 0.5, 1], [0.85, 1, 1.08]);
 
   return (
-    <MarketingShell overHero>
-      {/* HERO */}
-      <section className="relative isolate flex min-h-[640px] items-center justify-center overflow-hidden bg-gradient-to-b from-[#8fc4f2] via-[#cfe6fb] to-[#f2f7fd] pt-20 sm:min-h-[760px]">
-        <div aria-hidden className="absolute inset-0 -z-10">
-          {people.map((p, i) => (
-            <Person key={i} p={p} />
-          ))}
-          <p className="absolute bottom-3 left-1/2 -translate-x-1/2 text-xs font-bold whitespace-nowrap text-white/90">[PHOTO: friends looking down into the camera]</p>
-        </div>
+    <motion.div style={{ backgroundColor: bg }} className="min-h-dvh text-[#1c1b17]">
+      <Header bg={bg} />
 
-        {stickers.map((s, i) => (
-          <motion.div
-            key={s.label}
-            initial={reduce ? false : { opacity: 0, y: -80, scale: 0.6 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ type: "spring", stiffness: 260, damping: 14, delay: 0.35 + i * 0.12 }}
-            className={`absolute z-10 max-sm:hidden ${s.pos}`}
-          >
-            <Float rotate={s.rotate} amount={8} duration={4 + i}>
+      {/* Hero */}
+      <section id="top" className="mx-auto flex min-h-dvh max-w-7xl flex-col justify-center gap-12 px-5 pt-24 pb-16 sm:px-10">
+        <div className="flex flex-wrap items-center justify-center gap-10 lg:gap-14">
+          <div aria-hidden className="relative h-[230px] w-[240px] shrink-0">
+            {faces.map((f, i) => (
               <motion.span
-                whileHover={{ scale: 1.12, rotate: s.rotate - 8 }}
-                className={`inline-block cursor-default rounded-full border-[3px] border-foreground px-5 py-2 text-xl font-extrabold shadow-[0_4px_0_var(--foreground)] ${s.style}`}
+                key={f.initials}
+                initial={reduce ? false : { scale: 0, rotate: -20 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: "spring", stiffness: 300, damping: 14, delay: 0.15 + i * 0.1 }}
+                whileHover={{ scale: 1.1, zIndex: 10 }}
+                className={`absolute grid place-items-center rounded-full border-[5px] border-[#fdf6e7] text-3xl font-extrabold ${f.cls}`}
               >
-                {s.label}
+                {f.initials}
               </motion.span>
-            </Float>
-          </motion.div>
-        ))}
-
-        <div className="relative z-10 flex flex-col items-center px-4 text-center">
-          <motion.h1
-            initial={reduce ? false : { scale: 0.4, opacity: 0, rotate: -6 }}
-            animate={{ scale: 1, opacity: 1, rotate: 0 }}
-            transition={{ type: "spring", stiffness: 200, damping: 12, delay: 0.1 }}
-            className="text-outline text-[clamp(84px,17vw,220px)] leading-[0.85] font-extrabold tracking-[-0.045em] text-accent [text-shadow:0_8px_0_var(--foreground)]"
-          >
-            HowFar
-          </motion.h1>
-          <motion.p
-            initial={reduce ? false : { opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.7, ease }}
-            className="mt-6 rounded-full bg-background/85 px-5 py-2 text-lg font-bold backdrop-blur"
-          >
-            book, meet &amp; get paid, from one link
-          </motion.p>
-        </div>
-      </section>
-
-      {/* MEET */}
-      <section className="relative overflow-hidden px-4 pt-24 text-center sm:px-8">
-        <Reveal>
-          <h2 className="mx-auto max-w-3xl text-[clamp(42px,6vw,78px)] leading-[0.98] font-extrabold tracking-[-0.035em] text-balance">Meet without the back-and-forth</h2>
-          <p className="mx-auto mt-5 max-w-xl text-lg text-muted-foreground">Share one link. People pick a time, pay in naira and join from any phone, even on 3G.</p>
-        </Reveal>
-        <Reveal delay={0.1} className="mt-8 flex flex-wrap justify-center gap-3">
-          <button type="button" onClick={() => setStoreMsg("Google Play link goes here at launch")} className="pressable flex items-center gap-3 rounded-2xl bg-foreground px-5 py-3 text-left text-background">
-            <svg width="22" height="24" viewBox="0 0 24 26" aria-hidden>
-              <path d="M2 1l13 12L2 25Z" fill="#34a853" />
-              <path d="M2 1l17 9.5-4 2.5Z" fill="#4285f4" />
-              <path d="M2 25l17-9.5-4-2.5Z" fill="#ea4335" />
-              <path d="M19 10.5l4 2.5-4 2.5-4-2.5Z" fill="#fbbc05" />
-            </svg>
-            <span>
-              <span className="block text-[11px] opacity-80">GET IT ON</span>
-              <span className="block text-lg font-bold">Google Play</span>
-            </span>
-          </button>
-          <button type="button" onClick={() => setStoreMsg("App Store link goes here at launch")} className="pressable flex items-center gap-3 rounded-2xl bg-foreground px-5 py-3 text-left text-background">
-            <svg width="20" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-              <path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7a4.6 4.6 0 0 0-3.6-2c-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.2-.9-1.7 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4a10 10 0 0 0 1.3-2.8s-2.4-.9-2.4-3.7ZM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1 0 2.1-.6 2.8-1.4Z" />
-            </svg>
-            <span>
-              <span className="block text-[11px] opacity-80">Download on the</span>
-              <span className="block text-lg font-bold">App Store</span>
-            </span>
-          </button>
-          <Link href="/signup" className="pressable flex items-center gap-2 rounded-2xl bg-accent px-6 py-3 text-lg font-bold">
-            Use it on the web <ArrowRight className="size-5" />
-          </Link>
-        </Reveal>
-        <div className="h-8" role="status" aria-live="polite">
-          <AnimatePresence>
-            {storeMsg && (
-              <motion.p key={storeMsg} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-3 text-sm font-bold text-muted-foreground">
-                {storeMsg}
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </div>
-
-        <Float className="absolute top-80 left-[10%] text-5xl max-md:hidden" rotate={-14}>
-          <span aria-hidden>✌🏾</span>
-        </Float>
-        <Float className="absolute top-72 right-[11%] text-5xl max-md:hidden" rotate={10} delay={1}>
-          <span aria-hidden>👍🏾</span>
-        </Float>
-
-        <div className="mt-10">
-          <PhoneTrio />
-        </div>
-      </section>
-
-      {/* Short hand-off to the rest of the story */}
-      <section className="bg-accent px-4 py-16 sm:px-8">
-        <Reveal className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-6">
-          <h2 className="text-[clamp(32px,4vw,52px)] leading-none font-extrabold tracking-[-0.03em]">How far? Let’s meet.</h2>
-          <div className="flex flex-wrap gap-3">
-            <Link href="/about" className="pressable rounded-full border-[3px] border-foreground px-6 py-3 text-lg font-bold">
-              Our story
-            </Link>
-            <Link href="/signup" className="pressable rounded-full bg-foreground px-6 py-3 text-lg font-bold text-background">
-              Get HowFar free
-            </Link>
+            ))}
           </div>
-        </Reveal>
+          <motion.h1
+            initial={reduce ? false : { opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease, delay: 0.1 }}
+            className="max-w-[820px] text-[clamp(52px,8vw,112px)] leading-[0.92] font-extrabold tracking-[-0.045em] max-lg:text-center"
+          >
+            book, meet &amp; get paid
+          </motion.h1>
+        </div>
+        <motion.div initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease, delay: 0.55 }} className="flex justify-center">
+          <Link href="/signup" className="pressable rounded-full bg-[#1c1b17] px-8 py-4 text-lg font-bold text-[#fdf6e7]">
+            start free
+          </Link>
+        </motion.div>
       </section>
-    </MarketingShell>
+
+      {/* Wordmark */}
+      <section ref={wordRef} aria-label="HowFar" className="flex min-h-[85dvh] flex-col items-center justify-center gap-8 overflow-hidden px-5 text-center">
+        <motion.p style={reduce ? undefined : { scale: wordScale }} className="text-[clamp(96px,19vw,290px)] leading-[0.82] font-extrabold tracking-[-0.055em]">
+          howfar
+        </motion.p>
+        <motion.span animate={reduce ? undefined : { y: [0, 10, 0] }} transition={{ repeat: Infinity, duration: 1.6, ease: "easeInOut" }} aria-hidden>
+          <ArrowDown className="size-10" strokeWidth={2.5} />
+        </motion.span>
+        <p className="max-w-lg text-lg font-medium text-[#4a4840]">booking pages, audio-first meetings and naira payments, for anyone who meets people</p>
+      </section>
+
+      {/* Yellow finish */}
+      <section ref={yellowRef} className="flex min-h-dvh flex-col">
+        <div className="flex flex-1 flex-col items-center justify-center gap-9 px-5 py-24 text-center">
+          <motion.h2
+            initial={reduce ? false : { opacity: 0, scale: 0.92 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true, margin: "-120px" }}
+            transition={{ type: "spring", stiffness: 160, damping: 18 }}
+            className="text-[clamp(48px,7vw,104px)] leading-[0.92] font-extrabold tracking-[-0.045em]"
+          >
+            how far? let’s meet.
+          </motion.h2>
+          <p className="max-w-xl text-xl font-medium">your booking page can be live before your tea gets cold. guests join from any phone, no app, no account.</p>
+          <Link href="/signup" className="pressable rounded-full bg-white px-8 py-4 text-lg font-bold">
+            get howfar
+          </Link>
+        </div>
+        <footer className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-[15px] font-bold sm:px-10">
+          <nav aria-label="Footer" className="flex flex-wrap items-center gap-6">
+            <Link href="/privacy">privacy</Link>
+            <Link href="/privacy?doc=terms">terms</Link>
+            <Link href="/about#faq">FAQs</Link>
+            <a href="#x" aria-label="HowFar on X" className="transition-transform hover:scale-110">
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
+                <path d="M4 4l16 16M20 4L4 20" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+              </svg>
+            </a>
+            <a href="#instagram" aria-label="HowFar on Instagram" className="transition-transform hover:scale-110">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" strokeWidth="2.2" />
+                <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2.2" />
+              </svg>
+            </a>
+          </nav>
+          <span className="font-medium">© 2026 HowFar · Lagos</span>
+        </footer>
+      </section>
+    </motion.div>
   );
 }
