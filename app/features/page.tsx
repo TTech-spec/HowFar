@@ -25,7 +25,7 @@ const tabs = [
   ["payments", "Payments"],
   ["ai", "AI"],
 ] as const;
-const tint: Record<string, string> = { booking: "bg-accent", meetings: "bg-sky", attendance: "bg-[#a6d98f]", payments: "bg-pink", ai: "bg-violet text-white" };
+const tint: Record<string, string> = { booking: "bg-accent", meetings: "bg-accent", attendance: "bg-accent", payments: "bg-accent", ai: "bg-accent" };
 
 export default function FeaturesPage() {
   const [tab, setTab] = React.useState<string>("all");
@@ -35,7 +35,7 @@ export default function FeaturesPage() {
     <MarketingShell>
       <section className="mx-auto max-w-5xl px-4 pt-16 pb-10 text-center sm:px-8 sm:pt-24">
         <Reveal>
-          <p className="text-sm font-extrabold tracking-[0.14em] text-info uppercase">Features</p>
+          <p className="text-sm font-extrabold tracking-[0.14em] text-muted-foreground uppercase">Features</p>
           <h1 className="mt-4 text-[clamp(44px,6.5vw,84px)] leading-[0.96] font-extrabold tracking-[-0.04em] text-balance">Everything between “can we meet?” and “thank you”</h1>
         </Reveal>
         <LayoutGroup>
@@ -67,7 +67,7 @@ export default function FeaturesPage() {
               exit={{ opacity: 0, scale: 0.92 }}
               transition={{ type: "spring", stiffness: 300, damping: 26 }}
               whileHover={{ y: -6 }}
-              className="flex min-h-56 flex-col gap-3 rounded-[2rem] border-[3px] border-foreground bg-card p-7"
+              className="flex min-h-56 flex-col gap-3 rounded-[2rem] border-2 border-border bg-card p-7 transition-colors hover:border-foreground"
             >
               <span className={cn("w-fit rounded-full border-2 border-foreground px-3 py-1 text-xs font-extrabold tracking-wider uppercase text-foreground", tint[c.g])}>{c.g === "ai" ? "AI" : c.g}</span>
               <h2 className="text-2xl leading-tight font-extrabold">{c.title}</h2>
@@ -77,12 +77,12 @@ export default function FeaturesPage() {
         </AnimatePresence>
       </motion.section>
 
-      <section className="bg-[#1c1b17] text-white">
+      <section className="bg-accent text-[#1c1b17]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-12 px-4 py-20 sm:px-8">
           <Reveal className="flex-[1_1_420px]">
-            <p className="text-sm font-extrabold tracking-[0.14em] text-accent uppercase">Pay your way</p>
+            <p className="text-sm font-extrabold tracking-[0.14em] uppercase">Pay your way</p>
             <h2 className="mt-3 text-[clamp(40px,5vw,60px)] leading-none font-extrabold tracking-[-0.03em]">Card, transfer, USSD or MoMo</h2>
-            <p className="mt-5 text-lg leading-relaxed text-white/70">People pay the way they already do. Money settles to your bank, receipts go out by email, and the booking confirms itself.</p>
+            <p className="mt-5 text-lg leading-relaxed">People pay the way they already do. Money settles to your bank, receipts go out by email, and the booking confirms itself.</p>
           </Reveal>
           <div className="grid flex-[1_1_360px] grid-cols-2 gap-3">
             {[
@@ -92,9 +92,9 @@ export default function FeaturesPage() {
               ["15 min", "slot held while they pay"],
             ].map(([a, b], i) => (
               <Reveal key={a} delay={i * 0.07}>
-                <motion.div whileHover={{ scale: 1.04 }} className={cn("rounded-3xl p-6", i === 3 ? "bg-accent text-[#1c1b17]" : "bg-white/10")}>
+                <motion.div whileHover={{ scale: 1.04 }} className={cn("rounded-3xl p-6", i === 3 ? "bg-[#1c1b17] text-white" : "bg-white")}>
                   <div className="text-3xl font-extrabold">{a}</div>
-                  <div className={cn("mt-1", i === 3 ? "" : "text-white/70")}>{b}</div>
+                  <div className={cn("mt-1", i === 3 ? "text-white/75" : "text-[#4a4840]")}>{b}</div>
                 </motion.div>
               </Reveal>
             ))}

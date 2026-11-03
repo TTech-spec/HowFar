@@ -61,9 +61,9 @@ export default function PrivacyPage() {
 
       <div className="mx-auto flex max-w-6xl flex-wrap items-start gap-10 px-4 pb-24 sm:px-8">
         <nav aria-label="On this page" className="w-full rounded-3xl border-[3px] border-foreground bg-card p-5 md:sticky md:top-24 md:w-72">
-          <p className="mb-2 text-xs font-extrabold tracking-[0.12em] text-info uppercase">On this page</p>
+          <p className="mb-2 text-xs font-extrabold tracking-[0.12em] text-muted-foreground uppercase">On this page</p>
           {d.sections.map((s) => (
-            <a key={s.id} href={`#${s.id}`} className="block border-t border-border py-2.5 font-bold transition-colors hover:text-info">
+            <a key={s.id} href={`#${s.id}`} className="block border-t border-border py-2.5 font-bold transition-colors hover:underline">
               {s.title}
             </a>
           ))}

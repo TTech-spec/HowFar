@@ -4,15 +4,14 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Banknote, MessageCircle, Plus, ShieldCheck, Users } from "lucide-react";
 import { MarketingShell } from "@/components/marketing/site-header";
-import { Float, Reveal } from "@/components/marketing/motion";
+import { Reveal } from "@/components/marketing/motion";
 import { cn } from "@/lib/utils";
-import { MeetSection, SkyHero } from "@/components/marketing/sky-hero";
 
 const points = [
   { icon: MessageCircle, title: "Built for how we meet", body: "Audio-first rooms that keep going on 3G. Guests join from the browser, with no app and no account.", tone: "bg-accent" },
-  { icon: Banknote, title: "Money in naira, not dollars", body: "Bookings, packages, tithes and offerings settle straight to your own account. We never hold your money.", tone: "bg-pink" },
-  { icon: Users, title: "For everybody", body: "Churches, coaches, HR teams, companies, tutors and friends. If you meet people, HowFar works for you.", tone: "bg-sky" },
-  { icon: ShieldCheck, title: "Private by default", body: "Sensitive meetings are never recorded unless you choose. AI drafts, and you decide what gets sent.", tone: "bg-violet text-white" },
+  { icon: Banknote, title: "Money in naira, not dollars", body: "Bookings, packages, tithes and offerings settle straight to your own account. We never hold your money.", tone: "bg-accent" },
+  { icon: Users, title: "For everybody", body: "Churches, coaches, HR teams, companies, tutors and friends. If you meet people, HowFar works for you.", tone: "bg-accent" },
+  { icon: ShieldCheck, title: "Private by default", body: "Sensitive meetings are never recorded unless you choose. AI drafts, and you decide what gets sent.", tone: "bg-accent" },
 ];
 
 const faqs = [
@@ -65,13 +64,12 @@ function Faq() {
 
 export default function AboutPage() {
   return (
-    <MarketingShell overHero>
-      <SkyHero tagline="the story behind your new favourite link" />
+    <MarketingShell>
 
       {/* Story */}
-      <section className="mx-auto max-w-4xl px-4 pt-20 pb-6 sm:px-8 sm:pt-24">
+      <section className="mx-auto max-w-4xl px-4 pt-16 pb-16 sm:px-8 sm:pt-24">
         <Reveal>
-          <p className="text-sm font-extrabold tracking-[0.14em] text-info uppercase">About HowFar</p>
+          <p className="text-sm font-extrabold tracking-[0.14em] text-muted-foreground uppercase">About HowFar</p>
           <h1 className="mt-4 text-[clamp(44px,6.5vw,84px)] leading-[0.96] font-extrabold tracking-[-0.04em] text-balance">
             Every meeting should end with <span className="rounded-2xl bg-accent px-3 box-decoration-clone">“see you next time.”</span>
           </h1>
@@ -85,32 +83,24 @@ export default function AboutPage() {
         </Reveal>
       </section>
 
-      <MeetSection />
-
       {/* Straight to the real meeting */}
-      <section className="flex flex-wrap items-stretch bg-[#eceffa] dark:bg-[#1f2130]">
-        <Reveal className="flex flex-[1_1_420px] flex-col justify-center px-6 py-20 sm:px-12">
-          <h2 className="text-[clamp(40px,5vw,68px)] leading-none font-extrabold tracking-[-0.035em]">Straight to the real meeting</h2>
-          <p className="mt-5 max-w-md text-lg leading-relaxed text-muted-foreground">No app to install, no account to make. Tap the link, say hi, and you’re in.</p>
-          <Link href="/signup" className="pressable mt-8 w-fit rounded-full bg-foreground px-7 py-4 text-lg font-bold text-background">
+      <section className="mx-auto max-w-6xl px-4 sm:px-8">
+        <Reveal className="flex flex-wrap items-center justify-between gap-8 border-y-[3px] border-foreground py-14">
+          <div className="max-w-xl">
+            <h2 className="text-[clamp(40px,5vw,68px)] leading-none font-extrabold tracking-[-0.035em]">Straight to the real meeting</h2>
+            <p className="mt-5 text-lg leading-relaxed text-muted-foreground">No app to install, no account to make. Tap the link, say hi, and you’re in.</p>
+          </div>
+          <Link href="/signup" className="pressable rounded-full bg-foreground px-7 py-4 text-lg font-bold text-background">
             Start free
           </Link>
         </Reveal>
-        <div aria-hidden className="relative min-h-[420px] flex-[1_1_520px] overflow-hidden bg-gradient-to-b from-[#c9d7f7] to-[#f5e9dc]">
-          <motion.div initial={{ y: 80 }} whileInView={{ y: 0 }} viewport={{ once: true }} transition={{ type: "spring", stiffness: 90, damping: 16 }} className="absolute bottom-0 left-[18%] h-[360px] w-[200px] rounded-t-[110px] bg-gradient-to-b from-[#b48ad6] to-[#6f4aa0]" />
-          <motion.div initial={{ y: 120 }} whileInView={{ y: 0 }} viewport={{ once: true }} transition={{ type: "spring", stiffness: 90, damping: 16, delay: 0.1 }} className="absolute bottom-0 left-[48%] h-[390px] w-[210px] rounded-t-[115px] bg-gradient-to-b from-[#a6d98f] to-[#d7ef9a]" />
-          <Float className="absolute top-12 right-10" rotate={-8}>
-            <span className="inline-block rounded-full border-[3px] border-foreground bg-accent px-4 py-1.5 text-lg font-extrabold text-foreground">You’re in ✓</span>
-          </Float>
-          <p className="absolute bottom-3 left-4 text-xs font-bold text-[#4a4840]">[PHOTO: two friends laughing at a phone]</p>
-        </div>
       </section>
 
       {/* Points */}
       <section className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 py-20 sm:grid-cols-2 sm:px-8">
         {points.map((p, i) => (
           <Reveal key={p.title} delay={i * 0.06}>
-            <motion.div whileHover={{ y: -6, rotate: i % 2 ? 0.6 : -0.6 }} transition={{ type: "spring", stiffness: 300, damping: 20 }} className="h-full rounded-[2rem] border-[3px] border-foreground bg-card p-8">
+            <motion.div whileHover={{ y: -6, rotate: i % 2 ? 0.6 : -0.6 }} transition={{ type: "spring", stiffness: 300, damping: 20 }} className="h-full rounded-[2rem] border-2 border-border bg-card p-8 transition-colors hover:border-foreground">
               <span className={cn("grid size-14 place-items-center rounded-2xl border-[3px] border-foreground", p.tone)}>
                 <p.icon className="size-6" />
               </span>

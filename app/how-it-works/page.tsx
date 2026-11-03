@@ -13,7 +13,7 @@ const steps: { n: string; mark: string; rest: string; body: string; cta: string;
     rest: "in under five minutes",
     body: "Add your name, pick a link and choose what people can book. We fill in sensible reminders for you.",
     cta: "Create my page",
-    tile: "bg-[#fbe9a8]",
+    tile: "bg-secondary",
     notes: [
       { title: "Your page is live", body: "howfar.app/aminabello", dot: "bg-success" },
       { title: "Discovery call added", body: "20 min · free", dot: "bg-accent" },
@@ -26,7 +26,7 @@ const steps: { n: string; mark: string; rest: string; body: string; cta: string;
     rest: "and people book and pay",
     body: "They choose a time in their own timezone and pay by card, transfer, USSD or mobile money. No account needed.",
     cta: "See a booking page",
-    tile: "bg-[#ffd3e2]",
+    tile: "bg-secondary",
     notes: [
       { title: "New booking: Chinedu", body: "Tue 4 Nov · 9:30 AM", dot: "bg-success" },
       { title: "₦25,000 received", body: "Bank transfer · settled", dot: "bg-accent" },
@@ -39,7 +39,7 @@ const steps: { n: string; mark: string; rest: string; body: string; cta: string;
     rest: "and attendance takes itself",
     body: "Audio-first rooms with chat, polls and a Give button. Afterwards you get the register and a summary to approve.",
     cta: "Start free",
-    tile: "bg-[#d6e6fb]",
+    tile: "bg-secondary",
     notes: [
       { title: "Present 42 / 60", body: "Midweek meetup", dot: "bg-success" },
       { title: "₦5,000 gift", body: "Given during the meeting", dot: "bg-accent" },
@@ -92,7 +92,7 @@ export default function HowItWorksPage() {
     <MarketingShell>
       <section className="mx-auto max-w-4xl px-4 pt-16 pb-8 text-center sm:px-8 sm:pt-24">
         <Reveal>
-          <p className="text-sm font-extrabold tracking-[0.14em] text-info uppercase">How it works</p>
+          <p className="text-sm font-extrabold tracking-[0.14em] text-muted-foreground uppercase">How it works</p>
           <h1 className="mt-4 text-[clamp(44px,6.5vw,84px)] leading-[0.96] font-extrabold tracking-[-0.04em] text-balance">Three steps to a full calendar</h1>
         </Reveal>
       </section>
@@ -101,7 +101,7 @@ export default function HowItWorksPage() {
         {steps.map((s, i) => (
           <section key={s.n} className={`flex flex-wrap items-center gap-10 border-t-[3px] border-foreground py-14 ${i % 2 ? "flex-row-reverse" : ""}`}>
             <Reveal className="min-w-0 flex-[1_1_420px]">
-              <span className="text-lg font-extrabold text-info">{s.n}</span>
+              <span className="text-lg font-extrabold text-muted-foreground">{s.n}</span>
               <h2 className="mt-2 text-[clamp(36px,4.5vw,56px)] leading-[1.02] font-extrabold tracking-[-0.03em]">
                 <motion.span
                   initial={{ backgroundSize: "0% 100%" }}

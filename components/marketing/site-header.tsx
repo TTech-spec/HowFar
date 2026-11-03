@@ -35,7 +35,7 @@ export function SiteHeader({ overHero = false }: { overHero?: boolean }) {
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="pressable grid size-12 place-items-center rounded-full bg-foreground text-accent md:hidden"
+          className="grid size-11 place-items-center rounded-full md:hidden"
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.span key={open ? "x" : "m"} initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.18 }}>
@@ -43,7 +43,7 @@ export function SiteHeader({ overHero = false }: { overHero?: boolean }) {
             </motion.span>
           </AnimatePresence>
         </button>
-        <Link href="/" className="max-md:hidden" aria-label="HowFar home">
+        <Link href="/" className="max-md:order-first" aria-label="HowFar home">
           <Logo />
         </Link>
 
@@ -63,8 +63,8 @@ export function SiteHeader({ overHero = false }: { overHero?: boolean }) {
           <Link href="/login" className="hidden rounded-full px-4 py-2 text-[15px] font-bold hover:bg-muted sm:block">
             Log in
           </Link>
-          <Link href="/signup" className="pressable rounded-full bg-foreground px-5 py-3 text-[15px] font-bold text-background">
-            Get HowFar
+          <Link href="/signup" className="rounded-full border-[1.5px] border-current px-4 py-2 text-[15px] font-bold transition-opacity hover:opacity-80 md:px-5 md:py-2.5">
+            get howfar
           </Link>
         </div>
       </div>
@@ -95,15 +95,16 @@ export function SiteHeader({ overHero = false }: { overHero?: boolean }) {
 
 export function SiteFooter() {
   return (
-    <footer className="bg-foreground text-background">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-7 gap-y-3 px-4 py-10 text-[15px] font-bold sm:px-8">
-        <Logo className="text-background" />
-        {[...marketingLinks, { href: "/privacy", label: "Privacy" }, { href: "/privacy?doc=terms", label: "Terms" }].map((l) => (
-          <Link key={l.label} href={l.href} className="opacity-80 transition-opacity hover:opacity-100">
-            {l.label}
-          </Link>
-        ))}
-        <span className="ml-auto font-medium opacity-70">© 2026 HowFar · Lagos</span>
+    <footer className="border-t border-border">
+      <div className="mx-auto flex max-w-7xl flex-col-reverse items-center gap-3 px-4 py-8 text-[13px] sm:flex-row sm:justify-between sm:px-8">
+        <p className="opacity-70">© {new Date().getFullYear()} HowFar</p>
+        <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-6 gap-y-1 font-bold">
+          {[...marketingLinks, { href: "/about#faq", label: "FAQs" }, { href: "/privacy", label: "Privacy" }].map((l) => (
+            <Link key={l.label} href={l.href} className="hover:underline">
+              {l.label}
+            </Link>
+          ))}
+        </nav>
       </div>
     </footer>
   );
