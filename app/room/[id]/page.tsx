@@ -42,6 +42,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Logo } from "@/components/logo";
 import { ChatPanel, MusicPanel, PeoplePanel, PollCard, QAPanel } from "@/components/room/panels";
+import { LiveRoom } from "@/components/room/live-room";
+import { useParams } from "next/navigation";
 
 type Panel = "chat" | "qa" | "polls" | "people" | "music";
 const panels: { id: Panel; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }[] = [
@@ -67,7 +69,7 @@ type Floater = { id: number; emoji: string; x: number };
 
 /* ---------------------------------- Lobby --------------------------------- */
 
-function Lobby({ onJoin }: { onJoin: (opts: { mic: boolean; cam: boolean; saver: boolean }) => void }) {
+function Lobby({ onJoin, joining = false }: { onJoin: (opts: { mic: boolean; cam: boolean; saver: boolean; name: string }) => void; joining?: boolean }) {
   const [mic, setMic] = React.useState(true);
   const [cam, setCam] = React.useState(false);
   const [saver, setSaver] = React.useState(true);
@@ -138,7 +140,7 @@ function Lobby({ onJoin }: { onJoin: (opts: { mic: boolean; cam: boolean; saver:
               <Switch checked={saver} onCheckedChange={setSaver} />
             </label>
           </div>
-          <Button size="lg" variant="accent" className="w-full" onClick={() => onJoin({ mic, cam, saver })}>
+          <Button size="lg" variant="accent" className="w-full" disabled={joining || !name.trim()} onClick={() => onJoin({ mic, cam, saver, name: name.trim() })}>
             Join now
           </Button>
           <p className="text-center text-xs text-white/50">
@@ -252,7 +254,12 @@ function ToolButton({
 
 /* ---------------------------------- Room ---------------------------------- */
 
+const liveKitConfigured = Boolean(process.env.NEXT_PUBLIC_LIVEKIT_URL);
+
 export default function RoomPage() {
+  const { id: roomId } = useParams<{ id: string }>();
+  const [live, setLive] = React.useState<{ token: string; url: string; mic: boolean; cam: boolean; saver: boolean } | null>(null);
+  const [joining, setJoining] = React.useState(false);
   const [joined, setJoined] = React.useState(false);
   const [mic, setMic] = React.useState(true);
   const [cam, setCam] = React.useState(false);
@@ -289,10 +296,28 @@ export default function RoomPage() {
     setTimeout(() => setFloaters((fs) => fs.filter((x) => x.id !== f.id)), 2600);
   }
 
+  if (live) return <LiveRoom token={live.token} serverUrl={live.url} roomName={roomId} title="HowFar meeting" mic={live.mic} cam={live.cam} saver={live.saver} />;
+
   if (!joined)
     return (
       <Lobby
-        onJoin={(o) => {
+        joining={joining}
+        onJoin={async (o) => {
+          if (liveKitConfigured) {
+            setJoining(true);
+            try {
+              const res = await fetch(`/api/livekit/token?room=${encodeURIComponent(roomId)}&name=${encodeURIComponent(o.name)}`);
+              const body = await res.json();
+              if (!res.ok) throw new Error(body?.error?.message ?? "Could not join");
+              setLive({ token: body.token, url: body.url, mic: o.mic, cam: o.cam, saver: o.saver });
+              return;
+            } catch (e) {
+              toast.error("Couldn’t join the call", { description: (e as Error).message });
+            } finally {
+              setJoining(false);
+            }
+            return;
+          }
           setMic(o.mic);
           setCam(o.cam);
           setSaver(o.saver);

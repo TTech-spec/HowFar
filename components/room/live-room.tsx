@@ -1,0 +1,341 @@
+"use client";
+/**
+ * Real call room on LiveKit. Media goes browser ↔ LiveKit directly; our server only
+ * issues the room token (spec §5). Chat, reactions and raised hands use LiveKit data
+ * messages, so they need no extra backend.
+ */
+import * as React from "react";
+import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  LiveKitRoom,
+  RoomAudioRenderer,
+  VideoTrack,
+  isTrackReference,
+  useChat,
+  useConnectionState,
+  useDataChannel,
+  useLocalParticipant,
+  useParticipants,
+  useRemoteParticipants,
+  useTracks,
+  type TrackReferenceOrPlaceholder,
+} from "@livekit/components-react";
+import { ConnectionState, Track } from "livekit-client";
+import { Copy, Hand, Loader2, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Send, SmilePlus, Users, Video, VideoOff, WifiLow, X } from "lucide-react";
+import { toast } from "sonner";
+import { cn, initials } from "@/lib/utils";
+import { Logo } from "@/components/logo";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
+const reactionSet = ["🙏", "🙌", "❤️", "🔥", "👏", "😂"];
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver }: { token: string; serverUrl: string; roomName: string; title: string; mic: boolean; cam: boolean; saver: boolean }) {
+  return (
+    <LiveKitRoom
+      token={token}
+      serverUrl={serverUrl}
+      connect
+      audio={mic}
+      video={cam && !saver}
+      options={{ adaptiveStream: true, dynacast: true }}
+      onDisconnected={() => {
+        window.location.href = "/";
+      }}
+      onError={(e) => toast.error("Call problem", { description: e.message })}
+      className="flex h-dvh flex-col overflow-hidden bg-stage text-white"
+    >
+      <RoomAudioRenderer />
+      <Stage roomName={roomName} title={title} initialSaver={saver} />
+    </LiveKitRoom>
+  );
+}
+
+type Floater = { id: number; emoji: string; x: number };
+
+function Tile({ trackRef, raised, saver }: { trackRef: TrackReferenceOrPlaceholder; raised: boolean; saver: boolean }) {
+  const p = trackRef.participant;
+  const name = p.name || p.identity;
+  const isScreen = trackRef.source === Track.Source.ScreenShare;
+  const showVideo = isTrackReference(trackRef) && !trackRef.publication.isMuted && (!saver || isScreen || p.isLocal);
+  return (
+    <div className={cn("relative overflow-hidden rounded-3xl bg-stage-tile ring-2 transition-shadow", p.isSpeaking ? "ring-accent shadow-[0_0_0_4px_rgb(247_210_30/0.25)]" : "ring-white/5", isScreen && "col-span-full")}>
+      {showVideo ? (
+        <VideoTrack trackRef={trackRef} className={cn("size-full object-cover", isScreen && "object-contain", p.isLocal && !isScreen && "-scale-x-100")} />
+      ) : (
+        <div className="grid size-full min-h-40 place-items-center">
+          <motion.span
+            animate={p.isSpeaking ? { scale: [1, 1.06, 1] } : { scale: 1 }}
+            transition={{ repeat: p.isSpeaking ? Infinity : 0, duration: 1 }}
+            className="grid size-20 place-items-center rounded-full bg-accent text-2xl font-extrabold text-stage"
+          >
+            {initials(name)}
+          </motion.span>
+        </div>
+      )}
+      <span className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-1 text-xs backdrop-blur">
+        {!p.isMicrophoneEnabled && <MicOff className="size-3 text-red-400" />}
+        {isScreen ? `${name} is presenting` : p.isLocal ? `${name} (you)` : name}
+      </span>
+      {raised && <span className="absolute top-2 right-2 text-xl">✋</span>}
+    </div>
+  );
+}
+
+function Stage({ roomName, title, initialSaver }: { roomName: string; title: string; initialSaver: boolean }) {
+  const state = useConnectionState();
+  const participants = useParticipants();
+  const remotes = useRemoteParticipants();
+  const { localParticipant, isMicrophoneEnabled, isCameraEnabled, isScreenShareEnabled } = useLocalParticipant();
+  const tracks = useTracks(
+    [
+      { source: Track.Source.Camera, withPlaceholder: true },
+      { source: Track.Source.ScreenShare, withPlaceholder: false },
+    ],
+    { onlySubscribed: false }
+  );
+  const { chatMessages, send: sendChat } = useChat();
+  const [panel, setPanel] = React.useState<"chat" | "people" | null>(null);
+  const [draft, setDraft] = React.useState("");
+  const [saver, setSaver] = React.useState(initialSaver);
+  const [hands, setHands] = React.useState<Record<string, boolean>>({});
+  const [floaters, setFloaters] = React.useState<Floater[]>([]);
+  const [unread, setUnread] = React.useState(0);
+  const seen = React.useRef(0);
+
+  const spawn = React.useCallback((emoji: string) => {
+    const f = { id: Date.now() + Math.random(), emoji, x: 10 + Math.random() * 75 };
+    setFloaters((fs) => [...fs.slice(-24), f]);
+    setTimeout(() => setFloaters((fs) => fs.filter((x) => x.id !== f.id)), 2600);
+  }, []);
+
+  const { send: sendReaction } = useDataChannel("reaction", (msg) => spawn(decoder.decode(msg.payload)));
+  const { send: sendHand } = useDataChannel("hand", (msg) => {
+    const { up } = JSON.parse(decoder.decode(msg.payload)) as { up: boolean };
+    const id = msg.from?.identity;
+    if (!id) return;
+    setHands((h) => ({ ...h, [id]: up }));
+    if (up) toast(`${msg.from?.name || "Someone"} raised a hand ✋`);
+  });
+
+  // Data saver: stop downloading other people's camera video; voice keeps flowing.
+  React.useEffect(() => {
+    remotes.forEach((p) => p.trackPublications.forEach((pub) => pub.source === Track.Source.Camera && "setSubscribed" in pub && (pub as { setSubscribed: (v: boolean) => void }).setSubscribed(!saver)));
+  }, [saver, remotes]);
+
+  React.useEffect(() => {
+    if (panel === "chat") {
+      seen.current = chatMessages.length;
+      setUnread(0);
+    } else setUnread(chatMessages.length - seen.current);
+  }, [chatMessages.length, panel]);
+
+  const me = localParticipant.identity;
+  const myHand = !!hands[me];
+
+  async function toggle(kind: "mic" | "cam" | "screen") {
+    try {
+      if (kind === "mic") await localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled);
+      if (kind === "cam") await localParticipant.setCameraEnabled(!isCameraEnabled);
+      if (kind === "screen") await localParticipant.setScreenShareEnabled(!isScreenShareEnabled);
+    } catch (e) {
+      toast.error(kind === "screen" ? "Couldn’t share your screen" : "Couldn’t reach your microphone or camera", { description: (e as Error).message });
+    }
+  }
+
+  const btn = (active: boolean, danger = false) =>
+    cn("relative grid size-12 place-items-center rounded-2xl transition-colors [&_svg]:size-5", danger ? "bg-destructive hover:bg-destructive/90" : active ? "bg-white text-stage" : "bg-white/10 hover:bg-white/20");
+
+  if (state === ConnectionState.Connecting)
+    return (
+      <div className="grid flex-1 place-items-center text-white/70">
+        <span className="flex items-center gap-2">
+          <Loader2 className="size-5 animate-spin" /> Joining {title}…
+        </span>
+      </div>
+    );
+
+  const cols = tracks.length <= 1 ? "grid-cols-1" : tracks.length <= 4 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2 lg:grid-cols-3";
+
+  return (
+    <>
+      <header className="flex items-center gap-3 px-3 py-2.5 sm:px-5">
+        <Link href="/" className="hidden sm:block">
+          <Logo withText={false} className="text-white" />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-sm font-bold sm:text-base">{title}</h1>
+          <div className="flex items-center gap-1.5 text-xs text-white/55">
+            <span className={cn("size-2 rounded-full", state === ConnectionState.Connected ? "bg-success" : "bg-warning")} />
+            {state === ConnectionState.Reconnecting ? "Reconnecting…" : `${participants.length} in the room`}
+          </div>
+        </div>
+        <button onClick={() => setSaver((s) => !s)} className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs", saver ? "bg-accent/20 text-accent" : "bg-white/10")}>
+          <WifiLow className="size-3.5" /> Data saver {saver ? "on" : "off"}
+        </button>
+        <button
+          onClick={() => {
+            navigator.clipboard?.writeText(window.location.href).catch(() => {});
+            toast.success("Invite link copied");
+          }}
+          className="hidden items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs sm:flex"
+        >
+          <Copy className="size-3.5" /> Invite
+        </button>
+      </header>
+
+      <div className="flex min-h-0 flex-1 gap-3 px-3 pb-3 sm:px-5">
+        <div className="relative min-w-0 flex-1 overflow-y-auto">
+          <div className={cn("grid auto-rows-[minmax(180px,1fr)] gap-3", cols, tracks.length <= 2 && "h-full")}>
+            {tracks.map((t) => (
+              <Tile key={`${t.participant.identity}-${t.source}`} trackRef={t} raised={!!hands[t.participant.identity]} saver={saver} />
+            ))}
+          </div>
+          {participants.length === 1 && (
+            <p className="pointer-events-none absolute inset-x-0 top-4 mx-auto w-fit rounded-full bg-black/40 px-4 py-2 text-sm text-white/80 backdrop-blur">You’re the first one here. Share the invite link.</p>
+          )}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+            <AnimatePresence>
+              {floaters.map((f) => (
+                <motion.span
+                  key={f.id}
+                  initial={{ y: 0, opacity: 0, scale: 0.6 }}
+                  animate={{ y: -320, opacity: [0, 1, 1, 0], scale: [0.6, 1.2, 1, 1] }}
+                  transition={{ duration: 2.5, ease: "easeOut" }}
+                  className="absolute bottom-4 text-4xl"
+                  style={{ left: `${f.x}%` }}
+                >
+                  {f.emoji}
+                </motion.span>
+              ))}
+            </AnimatePresence>
+          </div>
+        </div>
+
+        <AnimatePresence initial={false}>
+          {panel && (
+            <motion.aside
+              initial={{ opacity: 0, x: 30 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 30 }}
+              transition={{ type: "spring", stiffness: 380, damping: 34 }}
+              className="fixed inset-x-0 bottom-0 z-30 flex h-[70dvh] flex-col rounded-t-3xl bg-card text-card-foreground lg:static lg:h-auto lg:w-[360px] lg:rounded-3xl"
+            >
+              <div className="flex items-center gap-2 border-b p-3">
+                <span className="font-bold">{panel === "chat" ? "Chat" : `People · ${participants.length}`}</span>
+                <button onClick={() => setPanel(null)} aria-label="Close panel" className="ml-auto grid size-8 place-items-center rounded-full hover:bg-muted">
+                  <X className="size-4" />
+                </button>
+              </div>
+              {panel === "chat" ? (
+                <>
+                  <div className="flex-1 space-y-3 overflow-y-auto p-3">
+                    {chatMessages.length === 0 && <p className="text-sm text-muted-foreground">No messages yet. Say hi 👋🏾</p>}
+                    {chatMessages.map((m) => (
+                      <div key={m.id ?? m.timestamp} className="text-sm">
+                        <span className="font-bold">{m.from?.isLocal ? "You" : m.from?.name || "Guest"}</span>{" "}
+                        <span className="text-xs text-muted-foreground">{new Date(m.timestamp).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit", hour12: true })}</span>
+                        <p className="break-words">{m.message}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <form
+                    className="flex gap-2 border-t p-3"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!draft.trim()) return;
+                      await sendChat(draft.trim());
+                      setDraft("");
+                    }}
+                  >
+                    <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Message everyone" aria-label="Chat message" className="min-w-0 flex-1 rounded-full border bg-background px-4 py-2 text-base outline-none focus:border-foreground md:text-sm" />
+                    <button type="submit" aria-label="Send" className="grid size-10 place-items-center rounded-full bg-foreground text-background">
+                      <Send className="size-4" />
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <ul className="flex-1 overflow-y-auto p-2">
+                  {participants.map((p) => (
+                    <li key={p.identity} className="flex items-center gap-3 rounded-xl px-2 py-2">
+                      <span className="grid size-9 place-items-center rounded-full bg-accent text-xs font-extrabold text-[#1c1b17]">{initials(p.name || p.identity)}</span>
+                      <span className="flex-1 text-sm">
+                        {p.name || p.identity}
+                        {p.isLocal && " (you)"}
+                      </span>
+                      {hands[p.identity] && <span>✋</span>}
+                      {p.isMicrophoneEnabled ? <Mic className="size-4 text-muted-foreground" /> : <MicOff className="size-4 text-destructive" />}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </motion.aside>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <footer className="border-t border-white/5 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] sm:px-5">
+        <div className="flex items-center justify-center gap-2">
+          <motion.button whileTap={{ scale: 0.9 }} onClick={() => toggle("mic")} aria-label={isMicrophoneEnabled ? "Mute" : "Unmute"} className={btn(false, !isMicrophoneEnabled)}>
+            {isMicrophoneEnabled ? <Mic /> : <MicOff />}
+          </motion.button>
+          <motion.button whileTap={{ scale: 0.9 }} onClick={() => toggle("cam")} aria-label={isCameraEnabled ? "Turn camera off" : "Turn camera on"} className={btn(false, !isCameraEnabled)}>
+            {isCameraEnabled ? <Video /> : <VideoOff />}
+          </motion.button>
+          <Popover>
+            <PopoverTrigger asChild>
+              <motion.button whileTap={{ scale: 0.9 }} aria-label="Reactions" className={btn(false)}>
+                <SmilePlus />
+              </motion.button>
+            </PopoverTrigger>
+            <PopoverContent side="top" className="flex w-auto gap-1 rounded-full p-1.5">
+              {reactionSet.map((e) => (
+                <motion.button
+                  key={e}
+                  whileHover={{ scale: 1.25, y: -4 }}
+                  whileTap={{ scale: 0.9 }}
+                  onClick={() => {
+                    spawn(e);
+                    sendReaction(encoder.encode(e), { reliable: false });
+                  }}
+                  className="grid size-10 place-items-center rounded-full text-2xl hover:bg-muted"
+                  aria-label={`React ${e}`}
+                >
+                  {e}
+                </motion.button>
+              ))}
+            </PopoverContent>
+          </Popover>
+          <motion.button
+            whileTap={{ scale: 0.9 }}
+            aria-label={myHand ? "Lower hand" : "Raise hand"}
+            aria-pressed={myHand}
+            onClick={() => {
+              setHands((h) => ({ ...h, [me]: !myHand }));
+              sendHand(encoder.encode(JSON.stringify({ up: !myHand })), { reliable: true });
+            }}
+            className={btn(myHand)}
+          >
+            <Hand />
+          </motion.button>
+          <motion.button whileTap={{ scale: 0.9 }} onClick={() => toggle("screen")} aria-label="Share screen" aria-pressed={isScreenShareEnabled} className={cn(btn(isScreenShareEnabled), "max-md:hidden")}>
+            <MonitorUp />
+          </motion.button>
+          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "chat" ? null : "chat")} aria-label="Chat" className={btn(panel === "chat")}>
+            <MessageSquare />
+            {unread > 0 && <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-accent text-[10px] font-bold text-stage">{unread}</span>}
+          </motion.button>
+          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "people" ? null : "people")} aria-label="People" className={btn(panel === "people")}>
+            <Users />
+          </motion.button>
+          <Link href="/" aria-label="Leave" className="grid h-12 w-14 place-items-center rounded-2xl bg-destructive hover:bg-destructive/90 [&_svg]:size-5">
+            <PhoneOff />
+          </Link>
+        </div>
+        <p className="mt-1 text-center text-[11px] text-white/40">Room {roomName}</p>
+      </footer>
+    </>
+  );
+}

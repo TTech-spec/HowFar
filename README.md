@@ -28,6 +28,26 @@ Full design write-up: **[docs/DESIGN.md](docs/DESIGN.md)**. Screenshots are in [
 
 Every screen is designed at 375 px first and then expanded to desktop. Resize your browser (or use device mode in DevTools) to see each layout.
 
+## Environment variables
+
+| Name | Where to get it | Secret? |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Project Settings → API → Project URL | No |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Project Settings → API → `anon` `public` key | No (row-level security protects data) |
+| `NEXT_PUBLIC_LIVEKIT_URL` | LiveKit Cloud → your project → `wss://….livekit.cloud` | No |
+| `LIVEKIT_API_KEY` | LiveKit Cloud → Settings → Keys | **Yes** |
+| `LIVEKIT_API_SECRET` | LiveKit Cloud → Settings → Keys | **Yes** |
+
+Never put the Supabase `service_role` key in a `NEXT_PUBLIC_` variable. After changing any `NEXT_PUBLIC_` value in Vercel, redeploy, because those values are baked in at build time.
+
+## Calls (LiveKit)
+
+1. Sign up at [cloud.livekit.io](https://cloud.livekit.io) (free tier) and create a project.
+2. Copy the WebSocket URL, API key and API secret into the three LiveKit variables above.
+3. Open any `/room/<id>` link, e.g. the "Join the call" link on a booking confirmation. Everyone who opens the same link joins the same room. Mic, camera, screen share, chat, reactions, raise hand and data saver are live.
+
+Without these variables the room runs as a design demo.
+
 ## Deploy to Vercel
 
 1. Go to [vercel.com/new](https://vercel.com/new) and import `TTech-spec/HowFar`. Vercel detects Next.js; keep the default build settings.

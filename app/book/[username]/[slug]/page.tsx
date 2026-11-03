@@ -98,6 +98,7 @@ export default function BookingFlowPage() {
   });
   viewerTz = tz;
   const [saving, setSaving] = React.useState(false);
+  const [bookingId, setBookingId] = React.useState<string | null>(null);
   const [method, setMethod] = React.useState("transfer");
   const [paying, setPaying] = React.useState(false);
 
@@ -113,7 +114,8 @@ export default function BookingFlowPage() {
     const v = form.getValues();
     setSaving(true);
     try {
-      await createBooking({ eventTypeId: event.id, start: new Date(time), name: v.name, email: v.email, phone: v.phone || undefined, answers: { focus: v.focus }, method: paymentMethod, live: host.live });
+      const res = await createBooking({ eventTypeId: event.id, start: new Date(time), name: v.name, email: v.email, phone: v.phone || undefined, answers: { focus: v.focus }, method: paymentMethod, live: host.live });
+      setBookingId(res.id === "demo" ? "live-demo" : res.id);
       return true;
     } catch (e) {
       toast.error("Couldn’t book this time", { description: (e as Error).message });
@@ -474,6 +476,11 @@ export default function BookingFlowPage() {
                       <CalendarPlus /> Download .ics
                     </Button>
                   </div>
+                  {bookingId && (
+                    <Link href={`/room/${bookingId}`} className="pressable mt-3 w-full rounded-full bg-foreground py-3 text-center font-bold text-background">
+                      Join the call at {time && to12(time)}
+                    </Link>
+                  )}
                   <p className="mt-6 text-sm text-muted-foreground">
                     Confirmation sent to your email{form.getValues("whatsapp") ? " and WhatsApp" : ""}.
                   </p>
