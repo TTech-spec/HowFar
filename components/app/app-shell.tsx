@@ -45,6 +45,9 @@ import {
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { AskHowFar } from "@/components/app/ask-howfar";
 import { NewActionSheet } from "@/components/app/new-action-sheet";
+import { useSession } from "@/lib/data";
+import { getSupabase } from "@/lib/supabase/client";
+import { useRouter } from "next/navigation";
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }>; badge?: string };
 
@@ -148,23 +151,27 @@ function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
 function UserMenu() {
   const { vertical, theme, toggleTheme } = useApp();
   const t = verticals[vertical];
+  const router = useRouter();
+  const { profile, live } = useSession();
+  const name = live ? (profile?.full_name ?? "You") : t.person;
+  const handle = live ? (profile?.username ?? "") : t.person.toLowerCase().replace(/\s/g, "");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button className="rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40">
           <Avatar className="size-9 ring-2 ring-background">
-            <AvatarFallback className="bg-primary text-primary-foreground">{t.person.split(" ").pop()?.[0]}</AvatarFallback>
+            <AvatarFallback className="bg-accent font-bold text-accent-foreground">{name.split(" ").map((p) => p[0]).slice(0, 2).join("")}</AvatarFallback>
           </Avatar>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>
-          <span className="block text-sm text-foreground">{t.person}</span>
-          <span className="font-normal">howfar.app/{t.person.toLowerCase().replace(/\s/g, "")}</span>
+          <span className="block text-sm text-foreground">{name}</span>
+          <span className="font-normal">howfar.app/{handle}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/book/tunde">
+          <Link href={`/book/${handle || "tunde"}`}>
             <ExternalLink /> View booking page
           </Link>
         </DropdownMenuItem>
@@ -178,7 +185,17 @@ function UserMenu() {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/login">
+          <Link
+            href="/login"
+            onClick={async (e) => {
+              const supabase = getSupabase();
+              if (!supabase) return;
+              e.preventDefault();
+              await supabase.auth.signOut();
+              router.push("/login");
+              router.refresh();
+            }}
+          >
             <LogOut /> Sign out
           </Link>
         </DropdownMenuItem>

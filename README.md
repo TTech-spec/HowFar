@@ -37,9 +37,9 @@ Every screen is designed at 375 px first and then expanded to desktop. Resize yo
 ## Connect Supabase
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. **SQL Editor** → paste and run [`supabase/migrations/0001_profiles.sql`](supabase/migrations/0001_profiles.sql). It creates the `profiles` table, row-level security, a link-availability check and a trigger that creates a profile on sign-up.
+2. **SQL Editor** → paste and run [`supabase/migrations/0001_profiles.sql`](supabase/migrations/0001_profiles.sql), then [`0002_scheduling.sql`](supabase/migrations/0002_scheduling.sql). They create profiles, event types, availability and bookings, with row-level security, a no-double-booking rule and the functions guests use to book.
 3. **Project Settings → API**: copy the Project URL and the `anon` public key into `.env.local` (copy `.env.example`) and into Vercel.
 4. **Authentication → URL Configuration**: set the Site URL to your Vercel domain and add `https://<your-domain>/auth/callback` (and `http://localhost:3000/auth/callback`) to Redirect URLs.
 5. Optional: **Authentication → Providers** → turn on Google and Apple for the social sign-in buttons.
 
-What is wired up: sign up (name, email, phone, password) → email confirmation → onboarding saves link, language, country, currency, timezone, reminder channels and payout bank (last 4 digits only) to `profiles`; log in with email and password; Google/Apple sign-in. The dashboard and the rest of the host app still use sample data.
+What is wired up: sign up → email confirmation → onboarding (saved to `profiles`); log in and sign out; Google/Apple sign-in; event types (create, pause); weekly availability (save); public booking page `/book/<your-link>` with real open slots; guests book without an account (paid bookings start as awaiting payment); bookings list with approve, decline, no-show and cancel; dashboard greeting and upcoming bookings. Host pages require login once Supabase is set. Meetings, attendance, giving and messages still use sample data, and no payment provider is connected yet.

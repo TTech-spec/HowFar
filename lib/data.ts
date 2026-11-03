@@ -1,0 +1,363 @@
+"use client";
+/**
+ * Data hooks for the host app and public booking pages.
+ * Signed in with Supabase configured → real rows. Otherwise → the sample data, so the
+ * design still works as a demo.
+ */
+import * as React from "react";
+import type { User } from "@supabase/supabase-js";
+import { getSupabase } from "@/lib/supabase/client";
+import { bookings as sampleBookings, eventTypes as sampleEventTypes, type BookingStatus } from "@/lib/mock-data";
+
+export type EventTypeRow = {
+  id: string;
+  slug: string;
+  title: string;
+  description?: string | null;
+  duration: number;
+  location: string;
+  kind: string;
+  capacity?: number | null;
+  price: number; // minor units
+  currency: string;
+  active: boolean;
+  bookings?: number;
+  color?: string;
+};
+
+export type BookingRow = {
+  id: string;
+  name: string;
+  email: string;
+  event: string;
+  start: string;
+  status: BookingStatus;
+  amount: number;
+  method?: string;
+  noShowRisk?: "low" | "medium" | "high";
+};
+
+export type Profile = { id: string; full_name: string | null; username: string | null; timezone: string | null };
+export type WeeklyHours = Record<string, { from: string; to: string }[]>;
+
+const colors = ["bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5", "bg-chart-1"];
+
+type DbEventType = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  duration_min: number;
+  location: string;
+  kind: string;
+  capacity: number | null;
+  price_minor: number;
+  currency: string;
+  is_active: boolean;
+};
+const fromDbEvent = (e: DbEventType, i: number): EventTypeRow => ({
+  id: e.id,
+  slug: e.slug,
+  title: e.title,
+  description: e.description,
+  duration: e.duration_min,
+  location: e.location,
+  kind: e.kind,
+  capacity: e.capacity,
+  price: Number(e.price_minor),
+  currency: e.currency,
+  active: e.is_active,
+  color: colors[i % colors.length],
+});
+const sampleEvents = (): EventTypeRow[] =>
+  sampleEventTypes.map((e) => ({ ...e, currency: "NGN", capacity: "capacity" in e ? e.capacity : null }));
+
+/** Current user + profile. `live` is true when real data is in use. */
+export function useSession() {
+  const [state, setState] = React.useState<{ user: User | null; profile: Profile | null; loading: boolean }>({ user: null, profile: null, loading: true });
+  React.useEffect(() => {
+    const supabase = getSupabase();
+    if (!supabase) return setState({ user: null, profile: null, loading: false });
+    let alive = true;
+    supabase.auth.getUser().then(async ({ data }) => {
+      const user = data.user;
+      let profile: Profile | null = null;
+      if (user) {
+        const res = await supabase.from("profiles").select("id, full_name, username, timezone").eq("id", user.id).maybeSingle();
+        profile = (res.data as Profile | null) ?? null;
+      }
+      if (alive) setState({ user, profile, loading: false });
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return { ...state, live: !!state.user };
+}
+
+export function useEventTypes() {
+  const { user, loading: sessionLoading } = useSession();
+  const [rows, setRows] = React.useState<EventTypeRow[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const live = !!user;
+
+  React.useEffect(() => {
+    if (sessionLoading) return;
+    const supabase = getSupabase();
+    if (!supabase || !user) {
+      setRows(sampleEvents());
+      setLoading(false);
+      return;
+    }
+    supabase
+      .from("event_types")
+      .select("*")
+      .eq("owner_id", user.id)
+      .order("created_at")
+      .then(({ data }) => {
+        setRows(((data as DbEventType[]) ?? []).map(fromDbEvent));
+        setLoading(false);
+      });
+  }, [sessionLoading, user]);
+
+  const setActive = React.useCallback(
+    async (id: string, active: boolean) => {
+      setRows((r) => r.map((e) => (e.id === id ? { ...e, active } : e)));
+      const supabase = getSupabase();
+      if (live && supabase) {
+        const { error } = await supabase.from("event_types").update({ is_active: active }).eq("id", id);
+        if (error) throw error;
+      }
+    },
+    [live]
+  );
+  return { rows, loading, live, setActive };
+}
+
+export async function createEventType(values: {
+  title: string;
+  slug: string;
+  description?: string;
+  duration: number;
+  location: string;
+  kind: string;
+  capacity?: number;
+  paid: boolean;
+  price?: number;
+  currency: string;
+  requiresApproval: boolean;
+  bufferBefore: number;
+  bufferAfter: number;
+  minNoticeHours: number;
+  questions: unknown[];
+  settings: Record<string, unknown>;
+}): Promise<{ live: boolean }> {
+  const supabase = getSupabase();
+  const user = supabase ? (await supabase.auth.getUser()).data.user : null;
+  if (!supabase || !user) return { live: false };
+  const { error } = await supabase.from("event_types").insert({
+    owner_id: user.id,
+    slug: values.slug,
+    title: values.title,
+    description: values.description,
+    duration_min: values.duration,
+    location: values.location,
+    kind: values.kind,
+    capacity: values.kind === "group" ? values.capacity : null,
+    price_minor: values.paid ? Math.round((values.price ?? 0) * 100) : 0,
+    currency: values.currency,
+    requires_approval: values.requiresApproval,
+    buffer_before: values.bufferBefore,
+    buffer_after: values.bufferAfter,
+    min_notice_hours: values.minNoticeHours,
+    questions: values.questions,
+    settings: values.settings,
+  });
+  if (error) throw new Error(error.code === "23505" ? "You already have an event with this link. Change the link." : error.message);
+  return { live: true };
+}
+
+export function useBookings() {
+  const { user, loading: sessionLoading } = useSession();
+  const [rows, setRows] = React.useState<BookingRow[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const live = !!user;
+
+  React.useEffect(() => {
+    if (sessionLoading) return;
+    const supabase = getSupabase();
+    if (!supabase || !user) {
+      setRows(sampleBookings);
+      setLoading(false);
+      return;
+    }
+    supabase
+      .from("bookings")
+      .select("id, invitee_name, invitee_email, start_at, status, amount_minor, payment_method, event_types(title)")
+      .eq("host_id", user.id)
+      .order("start_at")
+      .then(({ data }) => {
+        type Row = { id: string; invitee_name: string; invitee_email: string; start_at: string; status: BookingStatus; amount_minor: number; payment_method: string | null; event_types: { title: string } | { title: string }[] | null };
+        setRows(
+          ((data as Row[]) ?? []).map((b) => ({
+            id: b.id,
+            name: b.invitee_name,
+            email: b.invitee_email,
+            event: (Array.isArray(b.event_types) ? b.event_types[0]?.title : b.event_types?.title) ?? "Booking",
+            start: b.start_at,
+            status: b.status,
+            amount: Number(b.amount_minor),
+            method: b.payment_method ?? undefined,
+          }))
+        );
+        setLoading(false);
+      });
+  }, [sessionLoading, user]);
+
+  const setStatus = React.useCallback(
+    async (id: string, status: BookingStatus) => {
+      const before = rows;
+      setRows((r) => r.map((b) => (b.id === id ? { ...b, status } : b)));
+      const supabase = getSupabase();
+      if (live && supabase) {
+        const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
+        if (error) {
+          setRows(before);
+          throw error;
+        }
+      }
+    },
+    [live, rows]
+  );
+  return { rows, loading, live, setStatus };
+}
+
+export const defaultWeekly: WeeklyHours = {
+  Monday: [{ from: "09:00", to: "12:00" }, { from: "14:00", to: "17:00" }],
+  Tuesday: [{ from: "09:00", to: "17:00" }],
+  Wednesday: [{ from: "09:00", to: "17:00" }],
+  Thursday: [{ from: "09:00", to: "13:00" }],
+  Friday: [{ from: "10:00", to: "16:00" }],
+  Saturday: [],
+  Sunday: [],
+};
+
+export function useAvailability() {
+  const { user, loading: sessionLoading } = useSession();
+  const [weekly, setWeekly] = React.useState<WeeklyHours>(defaultWeekly);
+  const [timezone, setTimezone] = React.useState("Africa/Lagos");
+  const live = !!user;
+  React.useEffect(() => {
+    if (sessionLoading || !user) return;
+    getSupabase()
+      ?.from("availability")
+      .select("weekly, timezone")
+      .eq("owner_id", user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) {
+          setWeekly(data.weekly as WeeklyHours);
+          setTimezone(data.timezone);
+        }
+      });
+  }, [sessionLoading, user]);
+  const save = React.useCallback(async () => {
+    const supabase = getSupabase();
+    if (!live || !supabase || !user) return { live: false };
+    const { error } = await supabase.from("availability").upsert({ owner_id: user.id, weekly, timezone, updated_at: new Date().toISOString() });
+    if (error) throw error;
+    return { live: true };
+  }, [live, user, weekly, timezone]);
+  return { weekly, setWeekly, timezone, setTimezone, save, live };
+}
+
+/* ---------- Public booking pages ---------- */
+
+export type PublicHost = { id: string | null; name: string; username: string; timezone: string; events: EventTypeRow[]; weekly: WeeklyHours; live: boolean };
+
+export async function loadPublicHost(username: string): Promise<PublicHost | null> {
+  const supabase = getSupabase();
+  if (supabase) {
+    const { data } = await supabase.rpc("public_profile", { name: username });
+    const p = (data as Profile[] | null)?.[0];
+    if (p) {
+      const [{ data: ev }, { data: av }] = await Promise.all([
+        supabase.from("event_types").select("*").eq("owner_id", p.id).eq("is_active", true).order("created_at"),
+        supabase.from("availability").select("weekly, timezone").eq("owner_id", p.id).maybeSingle(),
+      ]);
+      return {
+        id: p.id,
+        name: p.full_name ?? p.username ?? username,
+        username: p.username ?? username,
+        timezone: av?.timezone ?? p.timezone ?? "Africa/Lagos",
+        events: ((ev as DbEventType[]) ?? []).map(fromDbEvent),
+        weekly: (av?.weekly as WeeklyHours) ?? defaultWeekly,
+        live: true,
+      };
+    }
+  }
+  if (username === "tunde") {
+    return { id: null, name: "Tunde Adebayo", username, timezone: "Africa/Lagos", events: sampleEvents().filter((e) => e.active), weekly: defaultWeekly, live: false };
+  }
+  return null;
+}
+
+export async function loadBusy(hostId: string | null, from: Date, to: Date): Promise<{ start: number; end: number }[]> {
+  const supabase = getSupabase();
+  if (!supabase || !hostId) return [];
+  const { data } = await supabase.rpc("busy_slots", { host: hostId, from_ts: from.toISOString(), to_ts: to.toISOString() });
+  return ((data as { start_at: string; end_at: string }[]) ?? []).map((b) => ({ start: Date.parse(b.start_at), end: Date.parse(b.end_at) }));
+}
+
+const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/**
+ * Open slots for one calendar day. Times are interpreted in the host's timezone
+ * (the app uses Africa/Lagos, UTC+1, by default; other offsets come from Intl).
+ */
+export function slotsForDay(date: Date, weekly: WeeklyHours, duration: number, busy: { start: number; end: number }[], hostTz: string): Date[] {
+  const ranges = weekly[dayNames[date.getDay()]] ?? [];
+  const offsetMin = tzOffsetMinutes(hostTz, date);
+  const out: Date[] = [];
+  const now = Date.now();
+  for (const r of ranges) {
+    const [fh, fm] = r.from.split(":").map(Number);
+    const [th, tm] = r.to.split(":").map(Number);
+    for (let m = fh * 60 + fm; m + duration <= th * 60 + tm; m += 30) {
+      const utc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 0, m) - offsetMin * 60000;
+      const end = utc + duration * 60000;
+      if (utc < now + 60 * 60000) continue;
+      if (busy.some((b) => utc < b.end && end > b.start)) continue;
+      out.push(new Date(utc));
+    }
+  }
+  return out;
+}
+
+function tzOffsetMinutes(tz: string, at: Date) {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "shortOffset" }).formatToParts(at);
+    const name = parts.find((p) => p.type === "timeZoneName")?.value ?? "GMT+1";
+    const m = name.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
+    if (!m) return 0;
+    return (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] ?? 0));
+  } catch {
+    return 60;
+  }
+}
+
+export async function createBooking(input: { eventTypeId: string; start: Date; name: string; email: string; phone?: string; answers?: Record<string, string>; method?: string; live: boolean }) {
+  const supabase = getSupabase();
+  if (!input.live || !supabase) return { id: "demo", live: false };
+  const { data, error } = await supabase.rpc("create_booking", {
+    p_event_type: input.eventTypeId,
+    p_start: input.start.toISOString(),
+    p_name: input.name,
+    p_email: input.email,
+    p_phone: input.phone ?? null,
+    p_answers: input.answers ?? {},
+    p_method: input.method ?? null,
+  });
+  if (error) throw new Error(error.message);
+  return { id: data as string, live: true };
+}

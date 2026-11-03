@@ -36,6 +36,7 @@ import { Switch } from "@/components/ui/switch";
 import { RadioCard, RadioGroup } from "@/components/ui/radio-group";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatMoney } from "@/lib/utils";
+import { createEventType } from "@/lib/data";
 
 /** Zod schema mirrors EventType + EventQuestion in the data model (§9). */
 const schema = z
@@ -145,10 +146,19 @@ export default function NewEventTypePage() {
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "questions" });
   const v = useWatch({ control: form.control });
 
-  function onSubmit(values: Values) {
-    const parsed = schema.parse(values);
-    toast.success(`"${parsed.title}" is live`, { description: `howfar.app/tunde/${parsed.slug}` });
-    router.push("/event-types");
+  async function onSubmit(values: Values) {
+    const p = schema.parse(values);
+    try {
+      const { live } = await createEventType({
+        ...p,
+        questions: p.questions,
+        settings: { chat: p.chat, reactions: p.reactions, qa: p.qa, polls: p.polls, music: p.music, recording: p.recording, attendance: p.attendance },
+      });
+      toast.success(`"${p.title}" is live`, { description: live ? "Share the link from your event types." : "Demo mode: log in to save it for real." });
+      router.push("/event-types");
+    } catch (e) {
+      toast.error("Couldn’t save the event type", { description: (e as Error).message });
+    }
   }
 
   return (

@@ -35,7 +35,8 @@ export default function LoginPage() {
           } else {
             await new Promise((r) => setTimeout(r, 500));
           }
-          router.push("/dashboard");
+          const next = new URLSearchParams(window.location.search).get("next");
+          router.push(next?.startsWith("/") ? next : "/dashboard");
         })}
       >
         <FieldBox label="Email" type="email" autoComplete="email" inputMode="email" placeholder="you@example.com" error={formState.errors.email?.message} {...register("email")} />

@@ -25,7 +25,8 @@ import {
 import { toast } from "sonner";
 import { useApp } from "@/components/providers";
 import { verticals, type Vertical } from "@/lib/verticals";
-import { bookings, weekly } from "@/lib/mock-data";
+import { weekly } from "@/lib/mock-data";
+import { useBookings, useSession } from "@/lib/data";
 import { formatMoney, initials } from "@/lib/utils";
 import { stagger, fadeUp } from "@/lib/motion";
 import { StatCard } from "@/components/app/stat-card";
@@ -95,7 +96,13 @@ function greeting() {
 export default function DashboardPage() {
   const { vertical } = useApp();
   const t = verticals[vertical];
-  const upcoming = bookings.filter((b) => ["confirmed", "pending_payment", "pending_approval"].includes(b.status));
+  const { profile, live } = useSession();
+  const { rows: bookings } = useBookings();
+  const firstName = live ? (profile?.full_name?.split(" ")[0] ?? "there") : t.person.split(" ").pop();
+  const handle = live ? (profile?.username ?? "") : t.person.toLowerCase().split(" ").pop();
+  const upcoming = bookings
+    .filter((b) => ["confirmed", "pending_payment", "pending_approval"].includes(b.status) && (!live || Date.parse(b.start) > Date.now() - 3600000))
+    .slice(0, 6);
   const chart = vertical === "coach" || vertical === "corporate" ? weekly.revenue : weekly.attendance;
   const insight = aiInsight[vertical];
 
@@ -106,7 +113,7 @@ export default function DashboardPage() {
           {new Date().toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long" })}
         </p>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          {greeting()}, {t.person.split(" ").pop()} 👋🏾
+          {greeting()}, {firstName} 👋🏾
         </h1>
       </motion.div>
 
@@ -201,16 +208,16 @@ export default function DashboardPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base">Your booking page</CardTitle>
-              <CardDescription>howfar.app/{t.person.toLowerCase().split(" ").pop()}</CardDescription>
+              <CardDescription>howfar.app/{handle}</CardDescription>
             </CardHeader>
             <CardContent className="flex items-center gap-4">
-              <FakeQR seed={vertical} className="size-24 border" />
+              <FakeQR seed={handle || vertical} className="size-24 border" />
               <div className="flex flex-1 flex-col gap-2">
                 <Button size="sm" variant="outline" onClick={() => toast.success("Link copied")}>
                   <Copy /> Copy link
                 </Button>
                 <Button size="sm" variant="outline" asChild>
-                  <Link href="/book/tunde">
+                  <Link href={`/book/${live ? handle : "tunde"}`}>
                     <Share2 /> Preview
                   </Link>
                 </Button>
@@ -234,6 +241,7 @@ export default function DashboardPage() {
             </Button>
           </CardHeader>
           <CardContent className="px-2 sm:px-5">
+            {upcoming.length === 0 && <p className="px-3 py-6 text-sm text-muted-foreground">No upcoming bookings yet. Share your link to get your first one.</p>}
             <ul className="divide-y">
               {upcoming.map((b) => {
                 const d = new Date(b.start);

@@ -3,7 +3,8 @@ import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Download, Filter, MoreHorizontal, RefreshCcw, Search, Sparkles, UserX, X, CalendarClock } from "lucide-react";
 import { toast } from "sonner";
-import { bookings as seed, type BookingStatus } from "@/lib/mock-data";
+import { type BookingStatus } from "@/lib/mock-data";
+import { useBookings } from "@/lib/data";
 import { formatMoney, initials } from "@/lib/utils";
 import { PageHeader } from "@/components/app/page-header";
 import { BookingStatusBadge } from "@/components/app/status-badge";
@@ -25,14 +26,15 @@ const groups: Record<string, BookingStatus[]> = {
 export default function BookingsPage() {
   const [tab, setTab] = React.useState("upcoming");
   const [q, setQ] = React.useState("");
-  const [rows, setRows] = React.useState(seed);
+  const { rows, setStatus: saveStatus, live, loading } = useBookings();
 
   const filtered = rows.filter((b) => groups[tab].includes(b.status) && b.name.toLowerCase().includes(q.toLowerCase()));
   const count = (k: string) => rows.filter((b) => groups[k].includes(b.status)).length;
 
   function setStatus(id: string, status: BookingStatus, msg: string) {
-    setRows((r) => r.map((b) => (b.id === id ? { ...b, status } : b)));
-    toast.success(msg);
+    saveStatus(id, status)
+      .then(() => toast.success(msg))
+      .catch((e: Error) => toast.error("Couldn’t update the booking", { description: e.message }));
   }
 
   function Actions({ id, status }: { id: string; status: BookingStatus }) {
@@ -77,7 +79,7 @@ export default function BookingsPage() {
     <div>
       <PageHeader
         title="Bookings"
-        description="Every booking from your pages, with payment status."
+        description={live ? "Every booking from your pages, with payment status." : "Sample bookings. Log in to see your real ones."}
         actions={
           <>
             <Button variant="outline" size="sm">
@@ -231,7 +233,7 @@ function Empty() {
       <div className="grid size-12 place-items-center rounded-2xl bg-muted">
         <CalendarClock className="size-6 text-muted-foreground" />
       </div>
-      <p className="font-medium">Nothing here yet</p>
+      <p className="font-medium">{"Nothing here yet"}</p>
       <p className="max-w-xs text-sm text-muted-foreground">Share your booking page and new bookings will show up here.</p>
     </div>
   );

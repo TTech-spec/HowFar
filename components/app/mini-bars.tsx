@@ -7,7 +7,7 @@ export function MiniBars({
   data,
   labels,
   className,
-  barClassName = "bg-primary",
+  barClassName = "bg-accent",
   highlightLast = true,
 }: {
   data: number[];
@@ -25,7 +25,7 @@ export function MiniBars({
             initial={{ height: 0 }}
             animate={{ height: `${(v / max) * 100}%` }}
             transition={{ duration: 0.6, delay: i * 0.03, ease: [0.22, 1, 0.36, 1] }}
-            className={cn("w-full rounded-t-md rounded-b-sm", barClassName, highlightLast && i !== data.length - 1 && "opacity-35")}
+            className={cn("w-full rounded-t-md rounded-b-sm", highlightLast && i === data.length - 1 ? "bg-foreground" : barClassName)}
           />
           {labels && <span className="text-[10px] text-muted-foreground">{labels[i]}</span>}
         </div>

@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAvailability } from "@/lib/data";
 
 type Range = { from: string; to: string };
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -46,16 +47,34 @@ function TimeSelect({ value, onChange }: { value: string; onChange: (v: string) 
 }
 
 export default function AvailabilityPage() {
-  const [hours, setHours] = React.useState(initial);
+  const { weekly: hours, setWeekly: setHours, timezone, setTimezone, save, live } = useAvailability();
+  const [saving, setSaving] = React.useState(false);
 
-  const update = (day: string, fn: (r: Range[]) => Range[]) => setHours((h) => ({ ...h, [day]: fn(h[day]) }));
+  const update = (day: string, fn: (r: Range[]) => Range[]) => setHours((h) => ({ ...h, [day]: fn(h[day] ?? []) }));
 
   return (
     <div>
       <PageHeader
         title="Availability"
         description="When people can book you. Slots are shown in each invitee's own timezone."
-        actions={<Button onClick={() => toast.success("Availability saved")}>Save changes</Button>}
+        actions={
+          <Button
+            disabled={saving}
+            onClick={async () => {
+              setSaving(true);
+              try {
+                const r = await save();
+                toast.success("Availability saved", { description: r.live ? "People can book these times now." : "Demo mode: log in to save for real." });
+              } catch (e) {
+                toast.error("Couldn’t save", { description: (e as Error).message });
+              } finally {
+                setSaving(false);
+              }
+            }}
+          >
+            {saving ? "Saving…" : "Save changes"}
+          </Button>
+        }
       />
 
       <Tabs defaultValue="working" className="mb-4">
@@ -75,7 +94,7 @@ export default function AvailabilityPage() {
               <CardTitle>Weekly hours</CardTitle>
               <CardDescription>Add more than one range per day for breaks.</CardDescription>
             </div>
-            <Select defaultValue="Africa/Lagos">
+            <Select value={timezone} onValueChange={setTimezone}>
               <SelectTrigger className="sm:w-60">
                 <Globe className="size-4 text-muted-foreground" />
                 <SelectValue />

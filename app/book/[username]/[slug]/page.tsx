@@ -25,7 +25,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { eventTypes } from "@/lib/mock-data";
+import { createBooking, loadBusy, loadPublicHost, slotsForDay, type PublicHost } from "@/lib/data";
 import { cn, formatMoney } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -52,12 +52,14 @@ const detailsSchema = z.object({
 });
 type Details = z.infer<typeof detailsSchema>;
 
-const slotsFor = (d: number) =>
-  d % 7 === 0 || d % 7 === 6 ? [] : ["09:00", "09:30", "10:30", "11:00", "13:30", "14:00", "15:30", "16:00", "17:30"].filter((_, i) => (i + d) % 3 !== 0);
-
-function to12(t: string) {
-  const [h, m] = t.split(":").map(Number);
-  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+let viewerTz = "Africa/Lagos";
+/** Formats an ISO slot in the invitee's chosen timezone. */
+function to12(iso: string) {
+  try {
+    return new Date(iso).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: viewerTz });
+  } catch {
+    return new Date(iso).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit", hour12: true });
+  }
 }
 
 const methods = [
@@ -70,15 +72,32 @@ const methods = [
 const stepIndex: Record<Step, number> = { slot: 0, details: 1, pay: 2, done: 3 };
 
 export default function BookingFlowPage() {
-  const { slug } = useParams<{ slug: string }>();
-  const event = eventTypes.find((e) => e.slug === slug) ?? eventTypes[1];
-  const paid = event.price > 0;
+  const { slug, username } = useParams<{ slug: string; username: string }>();
+  const [host, setHost] = React.useState<PublicHost | null | undefined>(undefined);
+  const [busy, setBusy] = React.useState<{ start: number; end: number }[]>([]);
+  const now = React.useMemo(() => new Date(), []);
+  React.useEffect(() => {
+    loadPublicHost(username).then(async (h) => {
+      setHost(h);
+      if (h?.live) setBusy(await loadBusy(h.id, new Date(), new Date(Date.now() + 70 * 86400000)));
+    });
+  }, [username]);
+  const event = host?.events.find((e) => e.slug === slug) ?? (host && !host.live ? host.events[1] ?? host.events[0] : undefined);
+  const paid = (event?.price ?? 0) > 0;
 
   const [step, setStep] = React.useState<Step>("slot");
-  const [month, setMonth] = React.useState(10); // November (0-indexed)
-  const [day, setDay] = React.useState<number | null>(4);
+  const [month, setMonth] = React.useState(now.getMonth());
+  const [day, setDay] = React.useState<number | null>(null);
   const [time, setTime] = React.useState<string | null>(null);
-  const [tz, setTz] = React.useState("Africa/Lagos");
+  const [tz, setTz] = React.useState(() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Lagos";
+    } catch {
+      return "Africa/Lagos";
+    }
+  });
+  viewerTz = tz;
+  const [saving, setSaving] = React.useState(false);
   const [method, setMethod] = React.useState("transfer");
   const [paying, setPaying] = React.useState(false);
 
@@ -89,15 +108,53 @@ export default function BookingFlowPage() {
   });
 
   // Called from the sticky action bar (outside the <form>), so it works even mid step-transition.
-  const submitDetails = form.handleSubmit(() => setStep(paid ? "pay" : "done"));
+  async function book(paymentMethod?: string) {
+    if (!event || !time || !host) return false;
+    const v = form.getValues();
+    setSaving(true);
+    try {
+      await createBooking({ eventTypeId: event.id, start: new Date(time), name: v.name, email: v.email, phone: v.phone || undefined, answers: { focus: v.focus }, method: paymentMethod, live: host.live });
+      return true;
+    } catch (e) {
+      toast.error("Couldn’t book this time", { description: (e as Error).message });
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+  const submitDetails = form.handleSubmit(async () => {
+    if (paid) return setStep("pay");
+    if (await book()) setStep("done");
+  });
 
-  const year = 2026;
+  const year = month < now.getMonth() ? now.getFullYear() + 1 : now.getFullYear();
   const first = new Date(year, month, 1).getDay();
   const daysIn = new Date(year, month + 1, 0).getDate();
-  const today = 2;
+  const today = month === now.getMonth() ? now.getDate() : 0;
+  const slotsOn = (d: number) => (host && event ? slotsForDay(new Date(year, month, d), host.weekly, event.duration, busy, host.timezone) : []);
+  const daySlots = day ? slotsOn(day) : [];
   const dateLabel = day ? new Date(year, month, day).toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long" }) : "";
 
   const steps = paid ? ["Time", "Details", "Pay"] : ["Time", "Details"];
+
+  if (host === undefined)
+    return (
+      <div className="grid min-h-dvh place-items-center bg-background">
+        <Loader2 className="size-8 animate-spin text-muted-foreground" aria-label="Loading" />
+      </div>
+    );
+  if (!host || !event)
+    return (
+      <div className="grid min-h-dvh place-items-center bg-background px-6 text-center">
+        <div>
+          <h1 className="text-3xl font-extrabold">This booking link doesn’t exist</h1>
+          <p className="mt-2 text-muted-foreground">Check the link with the person who shared it.</p>
+          <Link href="/" className="pressable mt-6 inline-block rounded-full bg-foreground px-6 py-3 font-bold text-background">
+            Go to HowFar
+          </Link>
+        </div>
+      </div>
+    );
 
   return (
     <div className="min-h-dvh bg-gradient-to-b from-secondary/60 to-background">
@@ -105,11 +162,11 @@ export default function BookingFlowPage() {
         <Card className="overflow-hidden lg:grid lg:min-h-[600px] lg:grid-cols-[300px_minmax(0,1fr)]">
           {/* Event summary: sidebar on desktop, compact header on mobile */}
           <aside className="border-b p-5 lg:border-r lg:border-b-0 lg:p-6">
-            <Link href="/book/tunde" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="size-4" /> Tunde Adebayo
+            <Link href={`/book/${username}`} className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+              <ArrowLeft className="size-4" /> {host?.name ?? "Back"}
             </Link>
             <div className="flex items-center gap-3 lg:block">
-              <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-lg font-bold text-primary-foreground lg:mb-4">T</div>
+              <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-lg font-bold text-primary-foreground lg:mb-4">{host.name[0]}</div>
               <div>
                 <h1 className="text-lg font-semibold tracking-tight lg:text-xl">{event.title}</h1>
                 <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground lg:mt-3 lg:flex-col">
@@ -166,11 +223,11 @@ export default function BookingFlowPage() {
                     <div className="mb-4 flex items-center justify-between">
                       <h2 className="font-semibold">Pick a date</h2>
                       <div className="flex items-center gap-1">
-                        <Button variant="ghost" size="icon-sm" onClick={() => setMonth((m) => Math.max(10, m - 1))} aria-label="Previous month">
+                        <Button variant="ghost" size="icon-sm" onClick={() => setMonth((m) => (m === now.getMonth() ? m : (m + 11) % 12))} aria-label="Previous month">
                           <ChevronLeft />
                         </Button>
                         <span className="w-28 text-center text-sm font-medium">{new Date(year, month).toLocaleDateString("en-NG", { month: "long", year: "numeric" })}</span>
-                        <Button variant="ghost" size="icon-sm" onClick={() => setMonth((m) => Math.min(11, m + 1))} aria-label="Next month">
+                        <Button variant="ghost" size="icon-sm" onClick={() => setMonth((m) => ((m - now.getMonth() + 12) % 12 >= 2 ? m : (m + 1) % 12))} aria-label="Next month">
                           <ChevronRight />
                         </Button>
                       </div>
@@ -188,7 +245,7 @@ export default function BookingFlowPage() {
                       ))}
                       {Array.from({ length: daysIn }, (_, i) => i + 1).map((d) => {
                         const dow = (first + d - 1) % 7;
-                        const available = !(month === 10 && d <= today) && dow !== 0 && dow !== 6;
+                        const available = !(today && d < today) && slotsOn(d).length > 0 && dow >= 0;
                         const selected = d === day;
                         return (
                           <button
@@ -205,7 +262,7 @@ export default function BookingFlowPage() {
                             )}
                           >
                             {d}
-                            {month === 10 && d === today && <span className="absolute bottom-1 size-1 rounded-full bg-current" />}
+                            {d === today && <span className="absolute bottom-1 size-1 rounded-full bg-current" />}
                           </button>
                         );
                       })}
@@ -217,7 +274,7 @@ export default function BookingFlowPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {["Africa/Lagos", "Africa/Accra", "Africa/Nairobi", "Africa/Johannesburg", "Europe/London", "America/New_York"].map((z) => (
+                          {Array.from(new Set([tz, "Africa/Lagos", "Africa/Accra", "Africa/Nairobi", "Africa/Johannesburg", "Europe/London", "America/New_York"])).map((z) => (
                             <SelectItem key={z} value={z}>
                               {z}
                             </SelectItem>
@@ -230,8 +287,9 @@ export default function BookingFlowPage() {
                   <div>
                     <h2 className="mb-4 text-sm font-semibold">{day ? dateLabel : "Select a day"}</h2>
                     <div className="grid max-h-[380px] grid-cols-3 gap-2 overflow-y-auto pr-1 md:grid-cols-1">
+                      {day && daySlots.length === 0 && <p className="col-span-full text-sm text-muted-foreground">No times left on this day.</p>}
                       {day &&
-                        slotsFor(day).map((s, i) => (
+                        daySlots.map((slot) => slot.toISOString()).map((s, i) => (
                           <motion.div key={`${day}-${s}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="flex gap-1.5">
                             <button
                               onClick={() => setTime(s)}
@@ -368,7 +426,7 @@ export default function BookingFlowPage() {
                         <div className="mt-3 flex items-center justify-between rounded-lg bg-card p-3">
                           <div>
                             <div className="font-mono text-lg tracking-wider">9920 4417 83</div>
-                            <div className="text-xs text-muted-foreground">Wema Bank · HowFar / Tunde Coaching</div>
+                            <div className="text-xs text-muted-foreground">Wema Bank · HowFar / {host.name}</div>
                           </div>
                           <Button size="icon-sm" variant="ghost" onClick={() => toast.success("Account number copied")} aria-label="Copy account number">
                             <Copy />
@@ -404,7 +462,7 @@ export default function BookingFlowPage() {
                   </motion.div>
                   <h2 className="mt-5 text-2xl font-semibold tracking-tight">You&apos;re booked!</h2>
                   <p className="mt-1 text-muted-foreground">
-                    {event.title} with Tunde
+                    {event.title} with {host.name.split(" ")[0]}
                     <br />
                     {dateLabel} at {time && to12(time)} ({tz})
                   </p>
@@ -454,12 +512,11 @@ export default function BookingFlowPage() {
                 size="lg"
                 className="flex-1 md:flex-none"
                 disabled={paying}
-                onClick={() => {
+                onClick={async () => {
                   setPaying(true);
-                  setTimeout(() => {
-                    setPaying(false);
-                    setStep("done");
-                  }, 1400);
+                  const ok = await book(method);
+                  setPaying(false);
+                  if (ok) setStep("done");
                 }}
               >
                 {paying ? (

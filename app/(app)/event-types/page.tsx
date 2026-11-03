@@ -3,7 +3,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Clock, Copy, ExternalLink, MapPin, MoreVertical, Plus, Users, Video, Package } from "lucide-react";
 import { toast } from "sonner";
-import { eventTypes } from "@/lib/mock-data";
+import { useEventTypes, useSession } from "@/lib/data";
 import { cn, formatMoney } from "@/lib/utils";
 import { stagger, fadeUp } from "@/lib/motion";
 import { PageHeader } from "@/components/app/page-header";
@@ -15,6 +15,9 @@ import { Switch } from "@/components/ui/switch";
 const kindIcon = { "one-on-one": Video, group: Users, package: Package } as const;
 
 export default function EventTypesPage() {
+  const { rows: eventTypes, setActive, live, loading } = useEventTypes();
+  const { profile } = useSession();
+  const handle = profile?.username ?? "tunde";
   return (
     <div>
       <PageHeader
@@ -42,7 +45,7 @@ export default function EventTypesPage() {
                     </span>
                     <div>
                       <h3 className="leading-tight font-semibold">{e.title}</h3>
-                      <p className="text-xs text-muted-foreground">/tunde/{e.slug}</p>
+                      <p className="text-xs text-muted-foreground">/{handle}/{e.slug}</p>
                     </div>
                   </div>
                   <Button variant="ghost" size="icon-sm" aria-label="More">
@@ -56,7 +59,7 @@ export default function EventTypesPage() {
                   <Badge variant="secondary">
                     {e.location === "video" ? <Video /> : <MapPin />} {e.location === "video" ? "HowFar video" : "In person"}
                   </Badge>
-                  {"capacity" in e && (
+                  {e.capacity && (
                     <Badge variant="secondary">
                       <Users /> Up to {e.capacity}
                     </Badge>
@@ -68,21 +71,26 @@ export default function EventTypesPage() {
                     <div className="text-xs text-muted-foreground">{e.bookings} bookings</div>
                   </div>
                   <div className="flex items-center gap-1">
-                    <Button variant="ghost" size="icon-sm" aria-label="Copy link" onClick={() => toast.success("Link copied")}>
+                    <Button variant="ghost" size="icon-sm" aria-label="Copy link" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/book/${handle}/${e.slug}`).catch(() => {}); toast.success("Link copied"); }}>
                       <Copy />
                     </Button>
                     <Button variant="ghost" size="icon-sm" aria-label="Open" asChild>
-                      <Link href={`/book/tunde/${e.slug}`}>
+                      <Link href={`/book/${handle}/${e.slug}`}>
                         <ExternalLink />
                       </Link>
                     </Button>
-                    <Switch defaultChecked={e.active} aria-label="Active" />
+                    <Switch checked={e.active} onCheckedChange={(c) => setActive(e.id, c).then(() => toast.success(c ? "Bookings turned on" : "Bookings paused")).catch((err: Error) => toast.error(err.message))} aria-label="Active" />
                   </div>
                 </div>
               </Card>
             </motion.div>
           );
         })}
+        {live && !loading && eventTypes.length === 0 && (
+          <motion.p variants={fadeUp} className="col-span-full rounded-xl border bg-card p-6 text-sm text-muted-foreground">
+            You have no event types yet. Create your first one and share the link.
+          </motion.p>
+        )}
         <motion.div variants={fadeUp}>
           <Link
             href="/event-types/new"
