@@ -6,6 +6,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { toast } from "sonner";
+import { getSupabase } from "@/lib/supabase/client";
 import { AuthScene, FieldBox, PrimaryButton } from "@/components/auth/auth-scene";
 
 const codes = [
@@ -50,8 +52,27 @@ export default function SignUpDetailsPage() {
       <form
         noValidate
         className="grid gap-3"
-        onSubmit={handleSubmit(async () => {
-          await new Promise((r) => setTimeout(r, 700));
+        onSubmit={handleSubmit(async (raw) => {
+          const v = schema.parse(raw);
+          const phone = `${v.dial}${v.phone.replace(/^0/, "")}`;
+          const supabase = getSupabase();
+          if (supabase) {
+            const { data, error } = await supabase.auth.signUp({
+              email: v.email,
+              password: v.password,
+              options: { data: { full_name: v.name, phone }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding` },
+            });
+            if (error) return void toast.error(error.message);
+            if (!data.session) {
+              toast.success("Check your email", { description: `We sent a confirmation link to ${v.email}.` });
+              return;
+            }
+          } else {
+            await new Promise((r) => setTimeout(r, 500));
+          }
+          try {
+            sessionStorage.setItem("hf-first-name", v.name.split(" ")[0]);
+          } catch {}
           router.push("/onboarding");
         })}
       >

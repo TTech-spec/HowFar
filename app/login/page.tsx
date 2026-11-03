@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { toast } from "sonner";
+import { getSupabase } from "@/lib/supabase/client";
 import { AuthScene, FieldBox, OrDivider, PrimaryButton, SocialButtons } from "@/components/auth/auth-scene";
 
 const schema = z.object({
@@ -25,8 +27,14 @@ export default function LoginPage() {
       <form
         noValidate
         className="grid gap-3"
-        onSubmit={handleSubmit(async () => {
-          await new Promise((r) => setTimeout(r, 700));
+        onSubmit={handleSubmit(async (v) => {
+          const supabase = getSupabase();
+          if (supabase) {
+            const { error } = await supabase.auth.signInWithPassword(v);
+            if (error) return void toast.error(error.message === "Invalid login credentials" ? "That email and password don’t match" : error.message);
+          } else {
+            await new Promise((r) => setTimeout(r, 500));
+          }
           router.push("/dashboard");
         })}
       >

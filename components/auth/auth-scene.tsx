@@ -3,7 +3,9 @@ import * as React from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { getSupabase } from "@/lib/supabase/client";
 
 /**
  * Cleo-style auth layout: full-bleed photo background, a frosted pill top-right,
@@ -87,9 +89,18 @@ export function AuthScene({
 }
 
 export function SocialButtons({ verb }: { verb: "Sign up" | "Continue" }) {
+  async function oauth(provider: "google" | "apple") {
+    const supabase = getSupabase();
+    if (!supabase) {
+      toast("Demo mode: add your Supabase keys to turn on social sign-in");
+      return;
+    }
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/auth/callback?next=/onboarding` } });
+    if (error) toast.error(error.message);
+  }
   return (
     <div className="grid gap-3">
-      <button type="button" className="pressable flex h-[52px] items-center justify-center gap-2.5 rounded-full bg-[#1c1b17] text-[17px] font-bold text-white">
+      <button type="button" onClick={() => oauth("google")} className="pressable flex h-[52px] items-center justify-center gap-2.5 rounded-full bg-[#1c1b17] text-[17px] font-bold text-white">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
           <path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3Z" fill="#4285F4" />
           <path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z" fill="#34A853" />
@@ -98,7 +109,7 @@ export function SocialButtons({ verb }: { verb: "Sign up" | "Continue" }) {
         </svg>
         {verb} with Google
       </button>
-      <button type="button" className="pressable flex h-[52px] items-center justify-center gap-2.5 rounded-full bg-black text-[17px] font-bold text-white">
+      <button type="button" onClick={() => oauth("apple")} className="pressable flex h-[52px] items-center justify-center gap-2.5 rounded-full bg-black text-[17px] font-bold text-white">
         <svg width="18" height="20" viewBox="0 0 24 24" fill="#fff" aria-hidden>
           <path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7a4.6 4.6 0 0 0-3.6-2c-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.2-.9-1.7 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4a10 10 0 0 0 1.3-2.8s-2.4-.9-2.4-3.7ZM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1 0 2.1-.6 2.8-1.4Z" />
         </svg>

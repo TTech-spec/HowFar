@@ -9,6 +9,8 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, Camera, Check, Clock, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/logo";
+import { toast } from "sonner";
+import { getSupabase } from "@/lib/supabase/client";
 
 const schema = z.object({
   username: z
@@ -67,22 +69,82 @@ export default function OnboardingPage() {
   const [dir, setDir] = React.useState(1);
   const [done, setDone] = React.useState(false);
   const [checking, setChecking] = React.useState(false);
+  const [taken, setTaken] = React.useState(false);
+  const [firstName, setFirstName] = React.useState("there");
+  React.useEffect(() => {
+    const supabase = getSupabase();
+    if (supabase) {
+      supabase.auth.getUser().then(({ data }) => {
+        const n = (data.user?.user_metadata?.full_name as string | undefined)?.split(" ")[0];
+        if (n) {
+          setFirstName(n);
+          form.setValue("username", n.toLowerCase().replace(/[^a-z0-9]/g, ""));
+        }
+      });
+    } else {
+      try {
+        const n = sessionStorage.getItem("hf-first-name");
+        if (n) {
+          setFirstName(n);
+          form.setValue("username", n.toLowerCase().replace(/[^a-z0-9]/g, ""));
+        }
+      } catch {}
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const checkTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  function checkUsername(name: string) {
+    setChecking(true);
+    clearTimeout(checkTimer.current);
+    checkTimer.current = setTimeout(async () => {
+      const supabase = getSupabase();
+      if (supabase && name.length >= 3) {
+        const { data } = await supabase.rpc("username_available", { name });
+        setTaken(data === false);
+      }
+      setChecking(false);
+    }, 450);
+  }
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     mode: "onTouched",
-    defaultValues: { username: "aminabello", language: "English", country: "NG", currency: "NGN", timezone: "Africa/Lagos (WAT)", channels: ["whatsapp", "sms", "email"], bank: "GTBank", account: "" },
+    defaultValues: { username: "", language: "English", country: "NG", currency: "NGN", timezone: "Africa/Lagos (WAT)", channels: ["whatsapp", "sms", "email"], bank: "GTBank", account: "" },
   });
   const v = useWatch({ control: form.control });
   const { errors } = form.formState;
-  const usernameOk = !errors.username && (v.username?.length ?? 0) >= 3;
+  const usernameOk = !errors.username && !taken && (v.username?.length ?? 0) >= 3;
   const accountOk = /^\d{10}$/.test(v.account ?? "");
 
   async function next() {
     if (!(await form.trigger(stepFields[step]))) return;
+    if (step === 0 && taken) return;
     if (step < 2) {
       setDir(1);
       setStep(step + 1);
       return;
+    }
+    const supabase = getSupabase();
+    if (supabase) {
+      const { data } = await supabase.auth.getUser();
+      if (data.user) {
+        const val = form.getValues();
+        const { error } = await supabase
+          .from("profiles")
+          .update({
+            username: val.username,
+            language: val.language,
+            country: val.country,
+            currency: val.currency,
+            timezone: val.timezone.split(" ")[0],
+            reminder_channels: val.channels,
+            payout_bank: val.account ? val.bank : null,
+            payout_account_last4: val.account ? val.account.slice(-4) : null,
+            onboarded_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", data.user.id);
+        if (error) return void toast.error(error.code === "23505" ? "That link was just taken. Go back and pick another." : error.message);
+      }
     }
     setDone(true);
     setTimeout(() => router.push("/dashboard"), 1800);
@@ -152,7 +214,7 @@ export default function OnboardingPage() {
               >
                 {step === 0 && (
                   <>
-                    <h1 className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.03em]">Hi Amina, let’s set up your profile</h1>
+                    <h1 className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.03em]">Hi {firstName}, let’s set up your profile</h1>
                     <p className="-mt-1 text-base text-muted-foreground">This is what people see when they book you or join your meeting.</p>
                     <div className="flex items-center gap-4">
                       <motion.button
@@ -172,15 +234,14 @@ export default function OnboardingPage() {
                         <p className="text-sm text-muted-foreground">Optional. Helps people recognise you.</p>
                       </div>
                     </div>
-                    <Box label="Your HowFar link" error={errors.username?.message} active={usernameOk}>
+                    <Box label="Your HowFar link" error={errors.username?.message ?? (taken ? "Someone already has this link. Try another." : undefined)} active={usernameOk}>
                       <span className="flex items-center gap-0.5 text-[17px]">
                         <span className="text-muted-foreground">howfar.app/</span>
                         <input
                           {...form.register("username", {
                             onChange: (e) => {
                               e.target.value = e.target.value.toLowerCase().replace(/\s+/g, "-");
-                              setChecking(true);
-                              setTimeout(() => setChecking(false), 450);
+                              checkUsername(e.target.value);
                             },
                           })}
                           className="w-full min-w-0 bg-transparent py-0.5 outline-none"
@@ -309,7 +370,7 @@ export default function OnboardingPage() {
                     <AnimatePresence>
                       {accountOk && (
                         <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="-mt-1 flex items-center gap-1.5 px-2 text-[13px] font-bold text-success">
-                          <Check className="size-4" strokeWidth={3} /> AMINA BELLO
+                          <Check className="size-4" strokeWidth={3} /> Account number looks right
                         </motion.p>
                       )}
                     </AnimatePresence>
