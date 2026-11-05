@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { MotionConfig } from "framer-motion";
-import { Toaster } from "sonner";
+import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Vertical } from "@/lib/verticals";
 
@@ -69,7 +69,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <MotionConfig reducedMotion="user">
         <TooltipProvider delayDuration={200}>
           {children}
-          <Toaster position="top-center" richColors closeButton />
+          <Toaster />
         </TooltipProvider>
       </MotionConfig>
     </AppContext.Provider>

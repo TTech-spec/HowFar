@@ -273,9 +273,11 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
-      <div className={cn("mx-auto flex w-full flex-1 transition-[max-width] duration-300", step === 1 && !done ? "max-w-5xl" : "max-w-lg", "flex-1 flex-col px-5 pt-[max(env(safe-area-inset-top),20px)] pb-[max(env(safe-area-inset-bottom),20px)] sm:pt-10")}>
-        <div className="mb-6 hidden sm:block">
+    <div className="min-h-dvh bg-background lg:grid lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[420px_minmax(0,1fr)]">
+      <OnboardingAside step={step} done={done} firstName={firstName} values={v} />
+      <div className="flex min-h-dvh flex-col">
+      <div className={cn("mx-auto flex w-full flex-1 transition-[max-width] duration-300", step === 1 && !done ? "max-w-5xl lg:max-w-4xl" : "max-w-lg", "flex-1 flex-col px-5 pt-[max(env(safe-area-inset-top),20px)] pb-[max(env(safe-area-inset-bottom),20px)] sm:pt-10 lg:px-10 lg:pt-16")}>
+        <div className="mb-6 hidden sm:block lg:hidden">
           <Logo />
         </div>
         <div aria-label={`Step ${step + 1} of 4`} className="grid grid-cols-4 gap-2">
@@ -322,7 +324,7 @@ export default function OnboardingPage() {
                 animate="center"
                 exit="exit"
                 transition={{ type: "spring", stiffness: 320, damping: 32 }}
-                className="flex flex-1 flex-col gap-4"
+                className="flex flex-1 flex-col gap-4 lg:flex-none"
               >
                 {step === 0 && (
                   <>
@@ -336,7 +338,7 @@ export default function OnboardingPage() {
                         className="relative grid size-24 shrink-0 place-items-center rounded-full border-[3px] border-foreground bg-accent text-3xl font-extrabold text-[#1c1b17]"
                         aria-label="Add a profile photo"
                       >
-                        AB
+                        {firstName !== "there" ? firstName.slice(0, 1).toUpperCase() : <Camera className="size-8" />}
                         <span className="absolute -right-1 -bottom-1 grid size-9 place-items-center rounded-full border-[3px] border-background bg-foreground text-background">
                           <Camera className="size-4" />
                         </span>
@@ -546,6 +548,74 @@ export default function OnboardingPage() {
           )}
         </form>
       </div>
+      </div>
     </div>
+  );
+}
+
+const stepTitles = [
+  { t: "Your profile", d: "Name, link and language" },
+  { t: "About you", d: "Who you are and what you do" },
+  { t: "Location", d: "Country, currency and timezone" },
+  { t: "Reminders", d: "How people hear from you" },
+];
+
+/** Desktop only: step list plus a live preview of the booking card being built. */
+function OnboardingAside({ step, done, firstName, values }: { step: number; done: boolean; firstName: string; values: Partial<Values> }) {
+  const country = allCountries().find((c) => c.code === values.country);
+  const industry = roleGroups[2].options.find((o) => o.v === values.industry)?.label;
+  const size = roleGroups[0].options.find((o) => o.v === values.business_size)?.label;
+  const name = firstName && firstName !== "there" ? firstName : "Your name";
+  return (
+    <aside className="sticky top-0 hidden h-dvh flex-col justify-between overflow-hidden bg-[#f7d21e] p-10 text-[#1c1b17] lg:flex">
+      <div className="pointer-events-none absolute -right-24 -bottom-24 size-80 rounded-full border-[1.5px] border-[#1c1b17]/15" aria-hidden />
+      <div className="pointer-events-none absolute -right-10 -bottom-10 size-48 rounded-full border-[1.5px] border-[#1c1b17]/15" aria-hidden />
+      <Logo />
+      <div className="relative space-y-8">
+        <div>
+          <p className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.03em]">Let’s get you booked.</p>
+          <p className="mt-2 max-w-[18rem] text-[15px] text-[#1c1b17]/75">Four quick steps. You can change any of this later in Settings.</p>
+        </div>
+        <ol className="space-y-1">
+          {stepTitles.map((s, i) => {
+            const state = done || i < step ? "done" : i === step ? "now" : "next";
+            return (
+              <li key={s.t} className={cn("flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors", state === "now" && "bg-[#fdf6e7] shadow-[3px_3px_0_#1c1b17] ring-[1.5px] ring-[#1c1b17]")}>
+                <span className={cn("grid size-8 shrink-0 place-items-center rounded-full border-[1.5px] border-[#1c1b17] text-sm font-extrabold", state === "done" ? "bg-[#1c1b17] text-[#f7d21e]" : state === "now" ? "bg-[#f7d21e]" : "bg-transparent opacity-50")}>
+                  {state === "done" ? <Check className="size-4" strokeWidth={3} /> : i + 1}
+                </span>
+                <span className={cn(state === "next" && "opacity-50")}>
+                  <span className="block text-[15px] leading-tight font-extrabold">{s.t}</span>
+                  <span className="block text-[13px] text-[#1c1b17]/70">{s.d}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      <motion.div layout className="relative rounded-[1.5rem] border-[1.5px] border-[#1c1b17] bg-[#fdf6e7] p-5 shadow-[5px_5px_0_#1c1b17]">
+        <p className="text-[11px] font-bold tracking-[0.14em] text-[#1c1b17]/55 uppercase">Your booking page</p>
+        <div className="mt-3 flex items-center gap-3">
+          <span className="grid size-12 shrink-0 place-items-center rounded-full border-[1.5px] border-[#1c1b17] bg-[#f7d21e] text-lg font-extrabold">{firstName && firstName !== "there" ? name.slice(0, 1).toUpperCase() : "?"}</span>
+          <div className="min-w-0">
+            <p className="truncate text-lg leading-tight font-extrabold">{name}</p>
+            <p className="truncate text-sm text-[#1c1b17]/65">howfar.app/{values.username || "your-link"}</p>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-1.5 text-[12.5px] font-bold">
+          {industry && <span className="rounded-full bg-[#1c1b17] px-2.5 py-1 text-[#fdf6e7]">{industry}</span>}
+          {size && <span className="rounded-full border-[1.5px] border-[#1c1b17] px-2.5 py-0.5">{size}</span>}
+          {country && (
+            <span className="rounded-full border-[1.5px] border-[#1c1b17] px-2.5 py-0.5">
+              {country.flag} {country.name}
+            </span>
+          )}
+          {!industry && !size && !country && <span className="text-[#1c1b17]/55">Fills in as you go</span>}
+        </div>
+        <div className="mt-4 flex items-center justify-between rounded-xl bg-[#1c1b17] px-4 py-2.5 text-sm font-bold text-[#fdf6e7]">
+          Book a time <span aria-hidden>→</span>
+        </div>
+      </motion.div>
+    </aside>
   );
 }
