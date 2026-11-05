@@ -116,6 +116,7 @@ export default function BookingFlowPage() {
     try {
       const res = await createBooking({ eventTypeId: event.id, start: new Date(time), name: v.name, email: v.email, phone: v.phone || undefined, answers: { focus: v.focus }, method: paymentMethod, live: host.live });
       setBookingId(res.id === "demo" ? "live-demo" : res.id);
+      if (res.live) fetch(`/api/bookings/${res.id}/notify`, { method: "POST" }).catch(() => {});
       return true;
     } catch (e) {
       toast.error("Couldn’t book this time", { description: (e as Error).message });
@@ -123,6 +124,25 @@ export default function BookingFlowPage() {
     } finally {
       setSaving(false);
     }
+  }
+  function calendarLinks() {
+    const start = time ? new Date(time) : new Date();
+    const end = new Date(start.getTime() + (event?.duration ?? 30) * 60000);
+    const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    const join = typeof window !== "undefined" && bookingId ? `${window.location.origin}/room/${bookingId}` : "";
+    const title = `${event?.title ?? "Meeting"} with ${host?.name ?? "HowFar"}`;
+    const details = `Join from any phone: ${join}`;
+    const google = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${fmt(start)}/${fmt(end)}&details=${encodeURIComponent(details)}&location=${encodeURIComponent(join)}`;
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HowFar//EN", "BEGIN:VEVENT", `UID:${bookingId ?? start.getTime()}@howfar`, `DTSTAMP:${fmt(new Date())}`, `DTSTART:${fmt(start)}`, `DTEND:${fmt(end)}`, `SUMMARY:${title}`, `DESCRIPTION:${details}`, `LOCATION:${join}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    return { google, ics };
+  }
+  function downloadIcs() {
+    const url = URL.createObjectURL(new Blob([calendarLinks().ics], { type: "text/calendar" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "howfar-booking.ics";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   const submitDetails = form.handleSubmit(async () => {
     if (paid) return setStep("pay");
@@ -469,10 +489,12 @@ export default function BookingFlowPage() {
                     {dateLabel} at {time && to12(time)} ({tz})
                   </p>
                   <div className="mt-6 grid w-full gap-2 sm:grid-cols-2">
-                    <Button variant="outline">
-                      <CalendarPlus /> Google Calendar
+                    <Button variant="outline" asChild>
+                      <a href={calendarLinks().google} target="_blank" rel="noopener noreferrer">
+                        <CalendarPlus /> Google Calendar
+                      </a>
                     </Button>
-                    <Button variant="outline">
+                    <Button variant="outline" onClick={downloadIcs}>
                       <CalendarPlus /> Download .ics
                     </Button>
                   </div>

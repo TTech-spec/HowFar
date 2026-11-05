@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CheckCheck, Download, Search, Sparkles, UserPlus, History, AlertCircle, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { roster as seed, type AttendanceStatus } from "@/lib/mock-data";
+import { useMeetings, loadAttendance, saveAttendanceStatus } from "@/lib/meetings";
 import { cn, initials } from "@/lib/utils";
 import { useApp } from "@/components/providers";
 import { verticals } from "@/lib/verticals";
@@ -31,13 +32,43 @@ export default function AttendancePage() {
   const t = verticals[vertical];
   const [rows, setRows] = React.useState(seed);
   const [q, setQ] = React.useState("");
+  const meetings = useMeetings();
+  const [room, setRoom] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!meetings.live || meetings.loading) return;
+    const fromUrl = new URLSearchParams(window.location.search).get("room");
+    setRoom((cur) => cur ?? fromUrl ?? meetings.rows[0]?.room ?? null);
+  }, [meetings.live, meetings.loading, meetings.rows]);
+  React.useEffect(() => {
+    if (!meetings.live) return;
+    if (!room) return setRows([]);
+    loadAttendance(room).then((list) =>
+      setRows(
+        list.map((a) => ({
+          id: a.id,
+          name: a.display_name,
+          status: a.status,
+          method: a.marked_manually ? ("manual" as const) : ("auto" as const),
+          joined: new Date(a.joined_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: true }),
+          onList: true,
+        }))
+      )
+    );
+  }, [meetings.live, room]);
+  const currentMeeting = meetings.rows.find((m) => m.room === room);
 
   const counts = statuses.reduce((acc, s) => ({ ...acc, [s]: rows.filter((r) => r.status === s).length }), {} as Record<AttendanceStatus, number>);
   const expected = rows.filter((r) => r.onList).length;
   const here = counts.present + counts.late;
 
   function mark(id: string, status: AttendanceStatus) {
-    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, status: r.status === status ? "unmarked" : status, method: "manual" } : r)));
+    const prev = rows;
+    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, status: r.status === status && !meetings.live ? "unmarked" : status, method: "manual" } : r)));
+    if (meetings.live)
+      saveAttendanceStatus(id, status as "present" | "late" | "absent" | "excused").catch((e) => {
+        setRows(prev);
+        toast.error("Couldn’t save", { description: (e as Error).message });
+      });
   }
 
   return (
@@ -46,22 +77,54 @@ export default function AttendancePage() {
         title="Attendance register"
         description={
           <span className="flex flex-wrap items-center gap-x-2">
-            {vertical === "church" ? "Lekki Cell Group: Midweek" : `${t.meeting}: Q4 onboarding`} · Tue 4 Nov, 7:00 PM WAT
+            {meetings.live
+              ? currentMeeting
+                ? `${currentMeeting.title} · ${new Date(currentMeeting.started_at ?? currentMeeting.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`
+                : "No meetings yet. People are marked automatically when they join your call."
+              : `${vertical === "church" ? "Lekki Cell Group: Midweek" : `${t.meeting}: Q4 onboarding`} · Tue 4 Nov, 7:00 PM WAT`}
           </span>
         }
         actions={
           <>
-            <Select defaultValue="today">
-              <SelectTrigger className="h-8 w-44 text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="today">Tue 4 Nov (this one)</SelectItem>
-                <SelectItem value="prev">Tue 28 Oct</SelectItem>
-                <SelectItem value="prev2">Tue 21 Oct</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button variant="outline" size="sm">
+            {meetings.live ? (
+              meetings.rows.length > 0 && (
+                <Select value={room ?? undefined} onValueChange={setRoom}>
+                  <SelectTrigger className="h-8 w-52 text-xs">
+                    <SelectValue placeholder="Pick a meeting" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {meetings.rows.map((m) => (
+                      <SelectItem key={m.room} value={m.room}>
+                        {m.title} · {new Date(m.started_at ?? m.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )
+            ) : (
+              <Select defaultValue="today">
+                <SelectTrigger className="h-8 w-44 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="today">Tue 4 Nov (this one)</SelectItem>
+                  <SelectItem value="prev">Tue 28 Oct</SelectItem>
+                  <SelectItem value="prev2">Tue 21 Oct</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const csv = ["Name,Status,Joined,Method", ...rows.map((r) => [r.name, r.status, r.joined ?? "", r.method ?? ""].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(","))].join("\n");
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+                a.download = "attendance.csv";
+                a.click();
+                URL.revokeObjectURL(a.href);
+              }}
+            >
               <Download /> Export
             </Button>
           </>

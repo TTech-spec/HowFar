@@ -2,6 +2,7 @@
 import * as React from "react";
 import { Building2, Languages, Lock, Palette, ShieldCheck, Sparkles, Users, Webhook, Baby, Mic } from "lucide-react";
 import { toast } from "sonner";
+import { ProfileCard } from "@/components/app/profile-card";
 import { useApp } from "@/components/providers";
 import { verticals } from "@/lib/verticals";
 import { PageHeader } from "@/components/app/page-header";
@@ -47,6 +48,7 @@ export default function SettingsPage() {
   return (
     <div>
       <PageHeader title="Settings" description="Workspace-wide policies. Branch admins can only change their own branch." actions={<Button onClick={() => toast.success("Settings saved")}>Save</Button>} />
+      <ProfileCard />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         {/* Section nav: horizontal scroll chips on mobile, vertical list on desktop */}
         <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:flex-col lg:gap-0.5 lg:px-0">

@@ -23,7 +23,6 @@ const channels = [
   { id: "whatsapp", label: "WhatsApp", icon: MessageCircle, cost: 1 },
   { id: "sms", label: "SMS", icon: Smartphone, cost: 1 },
   { id: "email", label: "Email", icon: Mail, cost: 0 },
-  { id: "push", label: "Push", icon: Bell, cost: 0 },
 ] as const;
 
 const schema = z.object({
@@ -36,10 +35,9 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 const audiences = [
-  { v: "lekki", label: "Lekki Cell Group", n: 14 },
-  { v: "members", label: "All members", n: 1240 },
-  { v: "absent", label: "Absent last Sunday", n: 29 },
-  { v: "visitors", label: "First-time visitors (Nov)", n: 24 },
+  { v: "all", label: "Everyone who booked you", n: 0 },
+  { v: "upcoming", label: "People with an upcoming booking", n: 0 },
+  { v: "past", label: "People you’ve met before", n: 0 },
 ];
 
 const variables = ["{{invitee_name}}", "{{start_time}}", "{{join_link}}"];
@@ -49,12 +47,10 @@ export default function MessagesPage() {
   const org = verticals[vertical].org;
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { audience: "lekki", channels: ["whatsapp", "email"], subject: "", body: "", schedule: "now" },
+    defaultValues: { audience: "all", channels: ["whatsapp", "email"], subject: "", body: "", schedule: "now" },
   });
   const v = useWatch({ control: form.control });
   const bodyRef = React.useRef<HTMLTextAreaElement | null>(null);
-  const reach = audiences.find((a) => a.v === v.audience)?.n ?? 0;
-  const credits = reach * (v.channels ?? []).reduce((a, c) => a + (channels.find((x) => x.id === c)?.cost ?? 0), 0);
   const preview = (v.body || "Your message preview appears here.").replace("{{invitee_name}}", "Amina").replace("{{start_time}}", "7:00 PM").replace("{{join_link}}", "howfar.app/j/x7k2");
 
   function insertVar(token: string) {
@@ -66,11 +62,22 @@ export default function MessagesPage() {
 
   return (
     <div>
-      <PageHeader title="Messages" description="Broadcasts and announcements over WhatsApp, SMS, email and push." />
+      <PageHeader title="Messages" description="Send announcements to the people who book you, over WhatsApp, SMS and email." />
       <Form {...form}>
         <form
-          onSubmit={form.handleSubmit((vals) => {
-            toast.success(vals.schedule === "now" ? `Sending to ${reach} people` : "Scheduled", { description: `${credits} message credits used` });
+          onSubmit={form.handleSubmit(async (vals) => {
+            const res = await fetch("/api/messages/send", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ audience: vals.audience, channels: vals.channels, subject: vals.subject || undefined, body: vals.body }),
+            });
+            const out = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              toast.error(res.status === 401 ? "Log in to send messages" : "Couldn’t send", { description: out?.error?.message });
+              return;
+            }
+            const skipped = (out.skippedChannels as string[] | undefined)?.length ? ` Not set up yet: ${out.skippedChannels.join(", ")}.` : "";
+            toast.success(`Sent to ${out.delivered} of ${out.recipients} people`, { description: skipped || undefined });
             form.reset({ ...vals, body: "" });
           })}
           className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"
@@ -187,7 +194,7 @@ export default function MessagesPage() {
               )}
               <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center">
                 <div className="text-sm text-muted-foreground">
-                  Reaches <b className="text-foreground">{reach.toLocaleString()}</b> people · <b className="text-foreground">{credits.toLocaleString()}</b> credits
+                  Each person gets one message per channel. Use {"{{invitee_name}}"} to greet them by name.
                 </div>
                 <div className="flex gap-2 sm:ml-auto">
                   <Button type="button" variant="outline" className="flex-1 sm:flex-none" onClick={() => form.setValue("schedule", "later")}>

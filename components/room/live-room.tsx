@@ -22,7 +22,7 @@ import {
   type TrackReferenceOrPlaceholder,
 } from "@livekit/components-react";
 import { ConnectionState, Track } from "livekit-client";
-import { Copy, Hand, Loader2, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Send, SmilePlus, Users, Video, VideoOff, WifiLow, X } from "lucide-react";
+import { ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn, initials } from "@/lib/utils";
 import { Logo } from "@/components/logo";
@@ -97,7 +97,12 @@ function Stage({ roomName, title, initialSaver }: { roomName: string; title: str
     { onlySubscribed: false }
   );
   const { chatMessages, send: sendChat } = useChat();
-  const [panel, setPanel] = React.useState<"chat" | "people" | null>(null);
+  const [panel, setPanel] = React.useState<"chat" | "people" | "qa" | "poll" | null>(null);
+  // Q&A and polls travel over LiveKit data messages (everyone in the call sees them live).
+  const [questions, setQuestions] = React.useState<{ id: string; text: string; by: string; voters: string[] }[]>([]);
+  const [qDraft, setQDraft] = React.useState("");
+  const [poll, setPoll] = React.useState<{ id: string; question: string; options: string[]; votes: Record<string, number>; closed: boolean } | null>(null);
+  const [pollDraft, setPollDraft] = React.useState({ question: "", options: ["", ""] });
   const [draft, setDraft] = React.useState("");
   const [saver, setSaver] = React.useState(initialSaver);
   const [hands, setHands] = React.useState<Record<string, boolean>>({});
@@ -112,6 +117,29 @@ function Stage({ roomName, title, initialSaver }: { roomName: string; title: str
   }, []);
 
   const { send: sendReaction } = useDataChannel("reaction", (msg) => spawn(decoder.decode(msg.payload)));
+  const applyQa = React.useCallback((m: { kind: "ask"; id: string; text: string; by: string } | { kind: "vote"; id: string; voter: string }) => {
+    if (m.kind === "ask") setQuestions((qs) => (qs.some((q) => q.id === m.id) ? qs : [...qs, { id: m.id, text: m.text, by: m.by, voters: [] }]));
+    else setQuestions((qs) => qs.map((q) => (q.id === m.id ? { ...q, voters: q.voters.includes(m.voter) ? q.voters.filter((v) => v !== m.voter) : [...q.voters, m.voter] } : q)));
+  }, []);
+  const { send: sendQa } = useDataChannel("qa", (msg) => applyQa(JSON.parse(decoder.decode(msg.payload))));
+  type PollMsg = { kind: "open"; id: string; question: string; options: string[] } | { kind: "vote"; id: string; voter: string; option: number } | { kind: "close"; id: string };
+  const applyPoll = React.useCallback((m: PollMsg) => {
+    if (m.kind === "open") {
+      setPoll({ id: m.id, question: m.question, options: m.options, votes: {}, closed: false });
+      setPanel((p) => p ?? "poll");
+    } else if (m.kind === "vote") setPoll((p) => (p && p.id === m.id && !p.closed ? { ...p, votes: { ...p.votes, [m.voter]: m.option } } : p));
+    else setPoll((p) => (p && p.id === m.id ? { ...p, closed: true } : p));
+  }, []);
+  const { send: sendPoll } = useDataChannel("poll", (msg) => applyPoll(JSON.parse(decoder.decode(msg.payload))));
+  const broadcastPoll = (m: PollMsg) => {
+    applyPoll(m);
+    sendPoll(encoder.encode(JSON.stringify(m)), { reliable: true });
+  };
+  const broadcastQa = (m: Parameters<typeof applyQa>[0]) => {
+    applyQa(m);
+    sendQa(encoder.encode(JSON.stringify(m)), { reliable: true });
+  };
+
   const { send: sendHand } = useDataChannel("hand", (msg) => {
     const { up } = JSON.parse(decoder.decode(msg.payload)) as { up: boolean };
     const id = msg.from?.identity;
@@ -224,12 +252,138 @@ function Stage({ roomName, title, initialSaver }: { roomName: string; title: str
               className="fixed inset-x-0 bottom-0 z-30 flex h-[70dvh] flex-col rounded-t-3xl bg-card text-card-foreground lg:static lg:h-auto lg:w-[360px] lg:rounded-3xl"
             >
               <div className="flex items-center gap-2 border-b p-3">
-                <span className="font-bold">{panel === "chat" ? "Chat" : `People · ${participants.length}`}</span>
+                <span className="font-bold">{panel === "chat" ? "Chat" : panel === "qa" ? `Q&A · ${questions.length}` : panel === "poll" ? "Poll" : `People · ${participants.length}`}</span>
                 <button onClick={() => setPanel(null)} aria-label="Close panel" className="ml-auto grid size-8 place-items-center rounded-full hover:bg-muted">
                   <X className="size-4" />
                 </button>
               </div>
-              {panel === "chat" ? (
+              {panel === "qa" ? (
+                <>
+                  <div className="flex-1 space-y-2 overflow-y-auto p-3">
+                    {questions.length === 0 && <p className="text-sm text-muted-foreground">No questions yet. Ask the first one.</p>}
+                    {[...questions]
+                      .sort((a, b) => b.voters.length - a.voters.length)
+                      .map((q) => {
+                        const mine = q.voters.includes(me);
+                        return (
+                          <motion.div layout key={q.id} className="flex gap-3 rounded-2xl border p-3">
+                            <button
+                              onClick={() => broadcastQa({ kind: "vote", id: q.id, voter: me })}
+                              aria-pressed={mine}
+                              aria-label="Upvote"
+                              className={cn("flex w-11 shrink-0 flex-col items-center rounded-xl border py-1 text-xs font-bold", mine && "border-foreground bg-accent text-[#1c1b17]")}
+                            >
+                              <ArrowBigUp className="size-4" />
+                              {q.voters.length}
+                            </button>
+                            <div className="min-w-0">
+                              <p className="text-sm break-words">{q.text}</p>
+                              <p className="mt-1 text-xs text-muted-foreground">{q.by}</p>
+                            </div>
+                          </motion.div>
+                        );
+                      })}
+                  </div>
+                  <form
+                    className="flex gap-2 border-t p-3"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!qDraft.trim()) return;
+                      broadcastQa({ kind: "ask", id: crypto.randomUUID(), text: qDraft.trim().slice(0, 300), by: localParticipant.name || "Guest" });
+                      setQDraft("");
+                    }}
+                  >
+                    <input value={qDraft} onChange={(e) => setQDraft(e.target.value)} placeholder="Ask a question" aria-label="Question" className="min-w-0 flex-1 rounded-full border bg-background px-4 py-2 text-base outline-none focus:border-foreground md:text-sm" />
+                    <button type="submit" className="rounded-full bg-foreground px-4 text-sm font-bold text-background">
+                      Ask
+                    </button>
+                  </form>
+                </>
+              ) : panel === "poll" ? (
+                <div className="flex-1 overflow-y-auto p-3">
+                  {poll ? (
+                    (() => {
+                      const total = Object.keys(poll.votes).length;
+                      const myVote = poll.votes[me];
+                      return (
+                        <div className="space-y-3">
+                          <p className="font-bold">{poll.question}</p>
+                          {poll.options.map((o, i) => {
+                            const n = Object.values(poll.votes).filter((v) => v === i).length;
+                            const pct = total ? Math.round((n / total) * 100) : 0;
+                            const showResults = myVote !== undefined || poll.closed;
+                            return (
+                              <button
+                                key={i}
+                                disabled={poll.closed}
+                                onClick={() => broadcastPoll({ kind: "vote", id: poll.id, voter: me, option: i })}
+                                className={cn("relative w-full overflow-hidden rounded-xl border p-3 text-left text-sm", myVote === i && "border-foreground")}
+                              >
+                                {showResults && <motion.span initial={{ width: 0 }} animate={{ width: `${pct}%` }} className="absolute inset-y-0 left-0 bg-accent/50" />}
+                                <span className="relative flex justify-between gap-2">
+                                  <span>{o}</span>
+                                  {showResults && <span className="font-bold tabular-nums">{pct}%</span>}
+                                </span>
+                              </button>
+                            );
+                          })}
+                          <p className="text-xs text-muted-foreground">
+                            {total} vote{total === 1 ? "" : "s"} · {poll.closed ? "closed" : "live"}
+                          </p>
+                          <div className="flex gap-2">
+                            {!poll.closed && (
+                              <button onClick={() => broadcastPoll({ kind: "close", id: poll.id })} className="rounded-full border px-4 py-2 text-sm font-bold">
+                                Close poll
+                              </button>
+                            )}
+                            <button onClick={() => setPoll(null)} className="rounded-full border px-4 py-2 text-sm font-bold">
+                              New poll
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    <form
+                      className="space-y-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const options = pollDraft.options.map((o) => o.trim()).filter(Boolean);
+                        if (!pollDraft.question.trim() || options.length < 2) return void toast.error("Add a question and at least two options");
+                        broadcastPoll({ kind: "open", id: crypto.randomUUID(), question: pollDraft.question.trim(), options });
+                        setPollDraft({ question: "", options: ["", ""] });
+                      }}
+                    >
+                      <p className="text-sm font-bold">Start a poll</p>
+                      <input value={pollDraft.question} onChange={(e) => setPollDraft((d) => ({ ...d, question: e.target.value }))} placeholder="Question" aria-label="Poll question" className="w-full rounded-xl border bg-background px-3 py-2 text-base md:text-sm" />
+                      {pollDraft.options.map((o, i) => (
+                        <div key={i} className="flex gap-2">
+                          <input
+                            value={o}
+                            onChange={(e) => setPollDraft((d) => ({ ...d, options: d.options.map((x, j) => (j === i ? e.target.value : x)) }))}
+                            placeholder={`Option ${i + 1}`}
+                            aria-label={`Option ${i + 1}`}
+                            className="min-w-0 flex-1 rounded-xl border bg-background px-3 py-2 text-base md:text-sm"
+                          />
+                          {pollDraft.options.length > 2 && (
+                            <button type="button" aria-label="Remove option" onClick={() => setPollDraft((d) => ({ ...d, options: d.options.filter((_, j) => j !== i) }))} className="grid size-9 place-items-center rounded-xl border">
+                              <Trash2 className="size-4" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                      {pollDraft.options.length < 6 && (
+                        <button type="button" onClick={() => setPollDraft((d) => ({ ...d, options: [...d.options, ""] }))} className="flex items-center gap-1 text-sm font-bold">
+                          <Plus className="size-4" /> Add option
+                        </button>
+                      )}
+                      <button type="submit" className="w-full rounded-full bg-foreground py-2.5 text-sm font-bold text-background">
+                        Launch poll
+                      </button>
+                    </form>
+                  )}
+                </div>
+              ) : panel === "chat" ? (
                 <>
                   <div className="flex-1 space-y-3 overflow-y-auto p-3">
                     {chatMessages.length === 0 && <p className="text-sm text-muted-foreground">No messages yet. Say hi 👋🏾</p>}
@@ -326,6 +480,13 @@ function Stage({ roomName, title, initialSaver }: { roomName: string; title: str
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "chat" ? null : "chat")} aria-label="Chat" className={btn(panel === "chat")}>
             <MessageSquare />
             {unread > 0 && <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-accent text-[10px] font-bold text-stage">{unread}</span>}
+          </motion.button>
+          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "qa" ? null : "qa")} aria-label="Q&A" className={cn(btn(panel === "qa"), "max-sm:hidden")}>
+            <MessageCircleQuestion />
+          </motion.button>
+          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "poll" ? null : "poll")} aria-label="Polls" className={cn(btn(panel === "poll"), "max-sm:hidden")}>
+            <ChartColumn />
+            {poll && !poll.closed && <span className="absolute -top-1 -right-1 size-3 rounded-full bg-accent" />}
           </motion.button>
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "people" ? null : "people")} aria-label="People" className={btn(panel === "people")}>
             <Users />

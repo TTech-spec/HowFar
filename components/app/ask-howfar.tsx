@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-const suggestions = ["How do I set up recurring giving?", "Why didn't my reminder send?", "Show giving by branch for Q3"];
+const suggestions = ["How do I create my booking link?", "When do reminders go out?", "How do guests join a call?"];
 
 type Msg = { role: "user" | "ai"; text: string };
 
@@ -29,23 +29,21 @@ export function AskHowFar() {
     return () => window.removeEventListener("howfar:ask", onOpen);
   }, []);
 
-  function ask(q: string) {
+  async function ask(q: string) {
     if (!q.trim()) return;
     setMsgs((m) => [...m, { role: "user", text: q }]);
     setDraft("");
     setThinking(true);
-    setTimeout(() => {
-      setThinking(false);
-      setMsgs((m) => [
-        ...m,
-        {
-          role: "ai",
-          text: q.toLowerCase().includes("reminder")
-            ? "Your 1h WhatsApp reminder to Chinedu bounced: the number isn't on WhatsApp. HowFar fell back to SMS, and that was delivered at 3:31 PM. Want me to open the delivery log?"
-            : "Go to Giving → Categories → Enable recurring. Members can then pick weekly or monthly with card or direct debit. I've opened a draft of the settings for you to review.",
-        },
-      ]);
-    }, 900);
+    let text: string;
+    try {
+      const res = await fetch("/api/ai/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });
+      const body = await res.json();
+      text = res.ok ? body.answer : res.status === 503 ? "AI help isn’t switched on yet. Add ANTHROPIC_API_KEY in your Vercel settings to turn it on." : body?.error?.message ?? "Something went wrong. Try again.";
+    } catch {
+      text = "I couldn’t reach HowFar. Check your connection and try again.";
+    }
+    setThinking(false);
+    setMsgs((m) => [...m, { role: "ai", text }]);
   }
 
   return (

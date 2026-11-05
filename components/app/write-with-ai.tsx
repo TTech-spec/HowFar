@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 const tones = ["Formal", "Warm", "Pidgin"] as const;
 
@@ -30,13 +31,20 @@ export function WriteWithAI({ onInsert, trigger }: { onInsert: (text: string) =>
   const [loading, setLoading] = React.useState(false);
   const [draft, setDraft] = React.useState("");
 
-  function generate() {
+  async function generate() {
     setLoading(true);
     setDraft("");
-    setTimeout(() => {
+    try {
+      const res = await fetch("/api/ai/draft", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instruction: prompt, tone }) });
+      const body = await res.json();
+      if (res.ok) setDraft(body.draft);
+      else if (res.status === 503) setDraft(samples[tone]); // AI not set up: show a sample so the flow still works
+      else toast.error("Couldn’t write a draft", { description: body?.error?.message });
+    } catch {
+      toast.error("Couldn’t reach HowFar. Try again.");
+    } finally {
       setLoading(false);
-      setDraft(samples[tone]);
-    }, 900);
+    }
   }
 
   return (
