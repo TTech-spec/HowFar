@@ -6,8 +6,8 @@ import "@fontsource-variable/bricolage-grotesque";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "HowFar: voice chats, conference calls and appointment booking", template: "%s · HowFar" },
-  description: "Voice chat, host conference calls and let people book appointments with you. Guests join from any phone and pay in naira.",
+  title: { default: "HowFar? Let’s Meet", template: "%s · HowFar" },
+  description: "Bring your video meetings, your calendar and your payments together, so clients can book you, pay you and show up on time.",
   applicationName: "HowFar",
 };
 

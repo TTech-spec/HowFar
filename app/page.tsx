@@ -21,12 +21,9 @@ const INK = "#1c1b17";
 const YELLOW = "#f7d21e";
 
 const LINES: { text: string; color: string }[] = [
-  { text: "voice chat with your people", color: INK },
-  { text: "host conference calls", color: INK },
-  { text: "book appointments", color: INK },
-  { text: "get paid in naira", color: INK },
-  { text: "reminders on whatsapp", color: INK },
-  { text: "how far? let’s talk.", color: INK },
+  { text: "create your booking link", color: INK },
+  { text: "host your first meeting", color: INK },
+  { text: "howfar? let’s meet.", color: INK },
 ];
 const LAST = LINES.length - 1;
 
@@ -98,8 +95,8 @@ export default function Landing() {
   return (
     <div className="w-full" style={{ height: `${TOTAL * 100}lvh` }}>
       <div className="fixed inset-0 flex flex-col overflow-hidden [--band:52px] md:[--band:72px]" style={{ background: filled ? YELLOW : CREAM, color: INK }}>
-        <h1 className="sr-only">HowFar: voice chats, conference calls and appointment booking</h1>
-        <p className="sr-only">HowFar is one place for voice chats, conference calls and booking appointments. People book you from one link, pay in naira and join the call from any phone, with reminders on WhatsApp.</p>
+        <h1 className="sr-only">HowFar? Let’s meet.</h1>
+        <p className="sr-only">You can bring your video meetings, your calendar and your payments together, so clients can book you, pay you and show up on time.</p>
 
         {/* Yellow rising once, with a soft wave on top */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col" style={{ height: `calc(var(--band) + (100% - var(--band)) * ${f.toFixed(4)})` }} aria-hidden>
@@ -194,9 +191,14 @@ export default function Landing() {
               ))}
             </div>
 
-            <Link href="/signup" tabIndex={secondIn > 0.5 ? 0 : -1} className="rounded-full bg-white px-6 py-3 text-[15px] font-bold transition-transform hover:scale-[1.03] active:scale-95 md:px-7 md:py-3.5 md:text-[16px]">
-              get howfar
-            </Link>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Link href="/login?next=/meetings" tabIndex={secondIn > 0.5 ? 0 : -1} className="rounded-full bg-[#1c1b17] px-7 py-3 text-[15px] font-bold text-white transition-transform hover:scale-[1.03] active:scale-95 md:py-3.5 md:text-[16px]">
+                Meet
+              </Link>
+              <Link href="/login?next=/event-types" tabIndex={secondIn > 0.5 ? 0 : -1} className="rounded-full bg-white px-7 py-3 text-[15px] font-bold transition-transform hover:scale-[1.03] active:scale-95 md:py-3.5 md:text-[16px]">
+                Bookings
+              </Link>
+            </div>
           </div>
         </main>
 
@@ -212,6 +214,9 @@ export default function Landing() {
             </Link>
             <Link href="/how-it-works" className="hover:underline">
               how it works
+            </Link>
+            <Link href="/features#industries" className="hover:underline">
+              industries
             </Link>
             <Link href="/about#faq" className="hover:underline">
               FAQs

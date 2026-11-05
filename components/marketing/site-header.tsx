@@ -11,6 +11,7 @@ export const marketingLinks = [
   { href: "/about", label: "About" },
   { href: "/features", label: "Features" },
   { href: "/how-it-works", label: "How it works" },
+  { href: "/features#industries", label: "Industries" },
 ];
 
 /** Floating header: transparent over the hero, turns into a cream bar once you scroll. */
