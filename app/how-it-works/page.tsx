@@ -6,7 +6,8 @@ import { MarketingShell } from "@/components/marketing/site-header";
 import { Reveal } from "@/components/marketing/motion";
 
 type Note = { title: string; body: string; dot: string };
-const steps: { n: string; mark: string; rest: string; body: string; cta: string; tile: string; notes: Note[] }[] = [
+type Screen = { src: string; pos: string; zoom?: number };
+const steps: { n: string; mark: string; rest: string; body: string; cta: string; tile: string; notes: Note[]; screen: Screen }[] = [
   {
     n: "01",
     mark: "Set up your page",
@@ -14,6 +15,7 @@ const steps: { n: string; mark: string; rest: string; body: string; cta: string;
     body: "Add your name, pick a link and choose what people can book. We fill in sensible reminders for you.",
     cta: "Create my page",
     tile: "bg-secondary",
+    screen: { src: "/images/call-illustration.svg", pos: "50% 50%", zoom: 1.15 },
     notes: [
       { title: "Your page is live", body: "howfar.app/aminabello", dot: "bg-success" },
       { title: "Discovery call added", body: "20 min · free", dot: "bg-accent" },
@@ -27,6 +29,7 @@ const steps: { n: string; mark: string; rest: string; body: string; cta: string;
     body: "They choose a time in their own timezone and pay by card, transfer, USSD or mobile money. No account needed.",
     cta: "See a booking page",
     tile: "bg-secondary",
+    screen: { src: "/images/phone-call.jpg", pos: "47% 44%", zoom: 2.05 },
     notes: [
       { title: "New booking: Chinedu", body: "Tue 4 Nov · 9:30 AM", dot: "bg-success" },
       { title: "₦25,000 received", body: "Bank transfer · settled", dot: "bg-accent" },
@@ -40,6 +43,7 @@ const steps: { n: string; mark: string; rest: string; body: string; cta: string;
     body: "Audio-first rooms with chat, polls and a Give button. Afterwards you get the register and a summary to approve.",
     cta: "Start free",
     tile: "bg-secondary",
+    screen: { src: "/images/video-call-grid.jpg", pos: "50% 45%" },
     notes: [
       { title: "Present 42 / 60", body: "Midweek meetup", dot: "bg-success" },
       { title: "₦5,000 gift", body: "Given during the meeting", dot: "bg-accent" },
@@ -49,7 +53,7 @@ const steps: { n: string; mark: string; rest: string; body: string; cta: string;
 ];
 
 /** Phone where notifications pop up from below one after another, then clear and repeat. */
-function NotifyPhone({ notes }: { notes: Note[] }) {
+function NotifyPhone({ notes, screen }: { notes: Note[]; screen: Screen }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "-80px" });
   const reduce = useReducedMotion();
@@ -62,7 +66,11 @@ function NotifyPhone({ notes }: { notes: Note[] }) {
   const shown = notes.slice(0, Math.min(count, notes.length));
   return (
     <div ref={ref} className="h-[440px] w-[260px] rounded-[2.6rem] bg-[#1c1b17] p-2.5 shadow-2xl">
-      <div className="flex h-full flex-col justify-end gap-2.5 rounded-[2.1rem] bg-[#fdf6e7] p-3.5">
+      <div className="relative flex h-full flex-col justify-end gap-2.5 overflow-hidden rounded-[2.1rem] bg-[#fdf6e7] p-3.5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={screen.src} alt="" aria-hidden className="absolute inset-0 size-full object-cover" style={{ objectPosition: screen.pos, transform: screen.zoom ? `scale(${screen.zoom})` : undefined, transformOrigin: screen.pos }} loading="lazy" />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent from-35% to-black/45" />
+        <div aria-hidden className="absolute top-2.5 left-1/2 h-5 w-20 -translate-x-1/2 rounded-full bg-[#1c1b17]" />
         <AnimatePresence>
           {shown.map((n) => (
             <motion.div
@@ -72,7 +80,7 @@ function NotifyPhone({ notes }: { notes: Note[] }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
               transition={{ type: "spring", stiffness: 380, damping: 26 }}
-              className="flex items-start gap-2.5 rounded-2xl bg-white p-3 text-[#1c1b17] shadow-md"
+              className="relative flex items-start gap-2.5 rounded-2xl bg-white/95 p-3 text-[#1c1b17] shadow-md backdrop-blur"
             >
               <span className={`mt-1 size-3 shrink-0 rounded-full ${n.dot}`} />
               <span className="min-w-0">
@@ -120,7 +128,7 @@ export default function HowItWorksPage() {
               </Link>
             </Reveal>
             <Reveal delay={0.1} className={`grid min-h-[500px] flex-[1_1_420px] place-items-center rounded-[2.5rem] p-6 ${s.tile}`}>
-              <NotifyPhone notes={s.notes} />
+              <NotifyPhone notes={s.notes} screen={s.screen} />
             </Reveal>
           </section>
         ))}
