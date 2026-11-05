@@ -30,11 +30,12 @@ const features = [
 ];
 
 const industries = [
-  { icon: Church, name: "Churches", line: "Services, cell groups, counselling and giving." },
   { icon: GraduationCap, name: "Coaches & consultants", line: "Paid sessions, packages and client calls." },
   { icon: Briefcase, name: "Corporates", line: "Demos, team meetings and town halls." },
   { icon: Users, name: "HR", line: "Interviews, panels and training." },
   { icon: Music, name: "Musicians", line: "Paid lessons, sessions and listening rooms." },
+  { icon: GraduationCap, name: "Tutors & schools", line: "Classes, lessons and parent meetings." },
+  { icon: Church, name: "Churches & communities", line: "Services, groups and counselling." },
 ];
 
 export default function FeaturesPage() {

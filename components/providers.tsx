@@ -35,12 +35,12 @@ function write(key: string, value: string) {
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [vertical, setV] = React.useState<Vertical>("coach");
+  const [vertical, setV] = React.useState<Vertical>("general");
   const [theme, setTheme] = React.useState<"light" | "dark">("light");
   const [dataSaver, setDataSaver] = React.useState(false);
 
   React.useEffect(() => {
-    setV(read<Vertical>("hf-vertical", "coach"));
+    setV(read<Vertical>("hf-vertical", "general"));
     setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
   }, []);
 

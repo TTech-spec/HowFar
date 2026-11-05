@@ -100,12 +100,13 @@ const roleGroups = [
     field: "industry" as const,
     title: "By industry",
     options: [
-      { v: "church", label: "Churches", hint: "Services, cell groups, giving" },
       { v: "coaches", label: "Coaches & consultants", hint: "Paid sessions, packages" },
       { v: "corporate", label: "Corporates", hint: "Team meetings, all-hands" },
       { v: "hr", label: "HR", hint: "Interviews, onboarding" },
       { v: "musicians", label: "Musicians", hint: "Lessons, rehearsals, gigs" },
       { v: "education", label: "Education", hint: "Support student success" },
+      { v: "church", label: "Churches", hint: "Services, groups, counselling" },
+      { v: "other", label: "Something else", hint: "Anyone who meets people" },
     ],
   },
 ];
@@ -255,8 +256,8 @@ export default function OnboardingPage() {
         if (error) return void toast.error(error.code === "23505" ? "That link was just taken. Go back and pick another." : error.message);
       }
     }
-    const vert = ({ church: "church", coaches: "coach", hr: "hr", corporate: "corporate" } as Record<string, Vertical>)[form.getValues("industry")];
-    if (vert) setVertical(vert);
+    const vert = ({ church: "church", coaches: "coach", hr: "hr", corporate: "corporate" } as Record<string, Vertical>)[form.getValues("industry")] ?? "general";
+    setVertical(vert);
     setDone(true);
     setTimeout(() => router.push("/dashboard"), 1800);
   }

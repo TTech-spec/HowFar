@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 export default function GivingPage() {
   return (
     <div>
-      <PageHeader title="Giving & payments" description="Collect payments, tithes and offerings." />
+      <PageHeader title="Payments" description="Get paid for sessions, classes and events." />
       <Card className="flex flex-col items-center gap-3 p-10 text-center">
         <span className="grid size-14 place-items-center rounded-full bg-accent text-[#1c1b17]">
           <HandCoins className="size-6" />

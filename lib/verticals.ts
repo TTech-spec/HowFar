@@ -1,6 +1,6 @@
-import { Briefcase, Church, GraduationCap, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, Church, GraduationCap, Sparkles, Users, type LucideIcon } from "lucide-react";
 
-export type Vertical = "church" | "coach" | "hr" | "corporate";
+export type Vertical = "general" | "coach" | "corporate" | "hr" | "church";
 
 /**
  * Terminology layer per vertical (spec §11 Localization):
@@ -23,6 +23,19 @@ export const verticals: Record<
     reactions: string[];
   }
 > = {
+  general: {
+    label: "General",
+    tagline: "Bookings, calls and meetings for anyone",
+    icon: Sparkles,
+    org: "My workspace",
+    person: "You",
+    meeting: "Meeting",
+    meetings: "Meetings",
+    attendee: "Guest",
+    attendees: "Guests",
+    money: "Payments",
+    reactions: ["👍", "👏", "❤️", "😂", "🎉", "✋"],
+  },
   church: {
     label: "Church",
     tagline: "Services, cell groups, giving & counselling",

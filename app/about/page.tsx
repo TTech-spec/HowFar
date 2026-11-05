@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 
 const points = [
   { icon: MessageCircle, title: "Built for how we meet", body: "Audio-first rooms that keep going on 3G. Guests join from the browser, with no app and no account.", tone: "bg-accent" },
-  { icon: Banknote, title: "Money in naira, not dollars", body: "Bookings, packages, tithes and offerings settle straight to your own account. We never hold your money.", tone: "bg-accent" },
-  { icon: Users, title: "For everybody", body: "Churches, coaches, HR teams, companies, tutors and friends. If you meet people, HowFar works for you.", tone: "bg-accent" },
+  { icon: Banknote, title: "Money in naira, not dollars", body: "Bookings, packages and event tickets settle straight to your own account. We never hold your money.", tone: "bg-accent" },
+  { icon: Users, title: "For everybody", body: "Coaches, tutors, companies, HR teams, musicians, churches, clinics and friends. If you meet people, HowFar works for you.", tone: "bg-accent" },
   { icon: ShieldCheck, title: "Private by default", body: "Sensitive meetings are never recorded unless you choose. AI drafts, and you decide what gets sent.", tone: "bg-accent" },
 ];
 
