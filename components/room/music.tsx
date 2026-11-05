@@ -7,11 +7,12 @@
 import * as React from "react";
 import { useDataChannel, useLocalParticipant, useRemoteParticipants, useRoomContext } from "@livekit/components-react";
 import { RoomEvent, Track, type LocalTrackPublication, type RemoteTrackPublication } from "livekit-client";
-import { Music2, Pause, Play, SkipForward, Trash2, Upload, Volume2, VolumeX } from "lucide-react";
+import { Loader2, Music2, Pause, Play, Plus, Search, SkipForward, Trash2, Upload, Volume2, VolumeX, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
-type Song = { id: string; title: string; url: string };
+type Song = { id: string; title: string; url: string; artist?: string; artwork?: string | null; fallback?: string };
+export type FoundTrack = { id: string; title: string; artist: string; duration: number; artwork: string | null; link: string | null; stream: string };
 type NowPlaying = { title: string; by: string; playing: boolean } | null;
 
 const encoder = new TextEncoder();
@@ -78,11 +79,18 @@ export function useRoomMusic() {
     try {
       await ensureGraph();
       const el = audio.current!;
-      if (el.src !== song.url) el.src = song.url;
-      await el.play();
+      if (el.src !== song.url && el.src !== song.fallback) el.src = song.url;
+      try {
+        await el.play();
+      } catch (err) {
+        // The song's server didn't allow mixing it into the call: go through HowFar instead.
+        if (!song.fallback || el.src.endsWith(song.fallback)) throw err;
+        el.src = song.fallback;
+        await el.play();
+      }
       setIndex(i);
       setPlaying(true);
-      announce({ title: song.title, by: localParticipant.name || "Someone", playing: true });
+      announce({ title: song.artist ? `${song.title} · ${song.artist}` : song.title, by: localParticipant.name || "Someone", playing: true });
     } catch (e) {
       toast.error("Couldn’t play this song", { description: (e as Error).message });
     }
@@ -118,6 +126,18 @@ export function useRoomMusic() {
       .map((f) => ({ id: crypto.randomUUID(), title: f.name.replace(/\.[^.]+$/, ""), url: URL.createObjectURL(f) }));
     if (!songs.length) return void toast.error("Pick audio files (MP3, M4A, WAV…)");
     setQueue((q) => [...q, ...songs]);
+  }
+  /** Add an Audius song to the list and start playing it. */
+  function playFound(t: FoundTrack) {
+    const song: Song = { id: `audius-${t.id}-${Date.now()}`, title: t.title, artist: t.artist, artwork: t.artwork, url: t.stream, fallback: `/api/music/stream/${t.id}` };
+    const i = queueRef.current.length;
+    queueRef.current = [...queueRef.current, song];
+    setQueue(queueRef.current);
+    playAt(i);
+  }
+  function queueFound(t: FoundTrack) {
+    setQueue((q) => [...q, { id: `audius-${t.id}-${Date.now()}`, title: t.title, artist: t.artist, artwork: t.artwork, url: t.stream, fallback: `/api/music/stream/${t.id}` }]);
+    toast.success("Added to the list");
   }
   function remove(id: string) {
     setQueue((q) => q.filter((s) => s.id !== id));
@@ -165,7 +185,7 @@ export function useRoomMusic() {
 
   const iAmPlaying = playing;
   const nowPlaying: NowPlaying = iAmPlaying ? { title: queue[index]?.title ?? "", by: "You", playing: true } : remoteNow;
-  return { queue, index, playing, volume, progress, nowPlaying, iAmPlaying, mutedForMe, setMutedForMe, playAt, pause, next, stop, setVolume, addFiles, remove };
+  return { queue, index, playing, volume, progress, nowPlaying, iAmPlaying, mutedForMe, setMutedForMe, playAt, playFound, queueFound, pause, next, stop, setVolume, addFiles, remove };
 }
 
 export type RoomMusic = ReturnType<typeof useRoomMusic>;
@@ -188,8 +208,10 @@ export function MusicPanel({ music }: { music: RoomMusic }) {
         </div>
       )}
 
-      <div className="space-y-2">
-        <p className="text-sm font-bold">Play music for everyone</p>
+      <MusicSearch music={music} />
+
+      <div className="space-y-2 border-t pt-3">
+        <p className="text-sm font-bold">Or play your own songs</p>
         <p className="text-xs text-muted-foreground">Add songs from your phone or computer. Everyone in the call hears what you play. Use music you have the rights to share.</p>
         <input ref={fileRef} type="file" accept="audio/*" multiple hidden onChange={(e) => (music.addFiles(e.target.files), (e.target.value = ""))} />
         <button onClick={() => fileRef.current?.click()} className="flex w-full items-center justify-center gap-2 rounded-full bg-foreground py-2.5 text-sm font-bold text-background">
@@ -205,6 +227,7 @@ export function MusicPanel({ music }: { music: RoomMusic }) {
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold">{queue[index]?.title}</p>
+              {queue[index]?.artist && <p className="truncate text-xs">{queue[index]?.artist}</p>}
               <p className="text-xs text-muted-foreground tabular-nums">
                 {fmt(progress.t)} / {fmt(progress.d)}
               </p>
@@ -238,7 +261,10 @@ export function MusicPanel({ music }: { music: RoomMusic }) {
             <li key={s.id} className={cn("flex items-center gap-2 rounded-xl px-2 py-1.5", i === index && iAmPlaying && "bg-muted")}>
               <button onClick={() => music.playAt(i)} className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm" aria-label={`Play ${s.title}`}>
                 <Play className="size-3.5 shrink-0" />
-                <span className="truncate">{s.title}</span>
+                <span className="truncate">
+                  {s.title}
+                  {s.artist && <span className="text-muted-foreground"> · {s.artist}</span>}
+                </span>
               </button>
               <button onClick={() => music.remove(s.id)} aria-label={`Remove ${s.title}`} className="grid size-7 place-items-center rounded-lg text-muted-foreground hover:bg-muted">
                 <Trash2 className="size-3.5" />
@@ -266,6 +292,81 @@ export function NowPlayingBar({ music, onOpen }: { music: RoomMusic; onOpen: () 
           {music.mutedForMe ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}
         </button>
       )}
+    </div>
+  );
+}
+
+/** Search Audius (free music from independent artists) and play to the room. */
+function MusicSearch({ music }: { music: RoomMusic }) {
+  const [q, setQ] = React.useState("");
+  const [state, setState] = React.useState<{ loading: boolean; tracks: FoundTrack[]; error?: string; label: string }>({ loading: true, tracks: [], label: "Trending this week" });
+  const run = React.useCallback(async (query: string) => {
+    setState((s) => ({ ...s, loading: true, error: undefined }));
+    try {
+      const res = await fetch(`/api/music/search?q=${encodeURIComponent(query)}`);
+      const out = await res.json();
+      if (!res.ok) throw new Error(out?.error?.message ?? "Search failed");
+      setState({ loading: false, tracks: out.tracks, label: query ? `Results for “${query}”` : "Trending this week" });
+    } catch (e) {
+      setState({ loading: false, tracks: [], error: (e as Error).message, label: "" });
+    }
+  }, []);
+  React.useEffect(() => {
+    run("");
+  }, [run]);
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-bold">Play music for everyone</p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(q.trim());
+        }}
+        className="flex items-center gap-2 rounded-full border bg-background px-3 focus-within:border-foreground"
+      >
+        <Search className="size-4 shrink-0 text-muted-foreground" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search songs or artists" aria-label="Search songs or artists" className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none md:text-sm" />
+        {q && (
+          <button type="button" aria-label="Clear" onClick={() => (setQ(""), run(""))} className="text-muted-foreground">
+            <X className="size-4" />
+          </button>
+        )}
+      </form>
+      {state.label && <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">{state.label}</p>}
+      {state.loading && (
+        <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" /> Loading music…
+        </p>
+      )}
+      {state.error && <p className="py-2 text-sm text-destructive">Couldn’t load music right now. {state.error}</p>}
+      {!state.loading && !state.error && state.tracks.length === 0 && <p className="py-2 text-sm text-muted-foreground">No songs found. Try another name.</p>}
+      <ul className="max-h-72 space-y-1 overflow-y-auto">
+        {!state.loading &&
+          state.tracks.map((t) => (
+            <li key={t.id} className="flex items-center gap-2 rounded-xl p-1.5 hover:bg-muted">
+              {t.artwork ? <img src={t.artwork} alt="" className="size-10 shrink-0 rounded-lg object-cover" loading="lazy" /> : <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted"><Music2 className="size-4" /></span>}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{t.title}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {t.artist} · {fmt(t.duration)}
+                </p>
+              </div>
+              <button onClick={() => music.queueFound(t)} aria-label={`Add ${t.title} to the list`} className="grid size-8 shrink-0 place-items-center rounded-full border">
+                <Plus className="size-4" />
+              </button>
+              <button onClick={() => music.playFound(t)} aria-label={`Play ${t.title} for everyone`} className="grid size-8 shrink-0 place-items-center rounded-full bg-foreground text-background">
+                <Play className="size-4" />
+              </button>
+            </li>
+          ))}
+      </ul>
+      <p className="text-[11px] text-muted-foreground">
+        Music from{" "}
+        <a href="https://audius.co" target="_blank" rel="noreferrer" className="underline">
+          Audius
+        </a>
+        , by independent artists.
+      </p>
     </div>
   );
 }
