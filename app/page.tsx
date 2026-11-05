@@ -182,12 +182,28 @@ export default function Landing() {
               ))}
             </div>
 
-            <div className="flex flex-wrap justify-center gap-3">
-              <Link href="/login?next=/meetings" tabIndex={secondIn > 0.5 ? 0 : -1} className="rounded-full bg-[#1c1b17] px-7 py-3 text-[15px] font-bold text-white transition-transform hover:scale-[1.03] active:scale-95 md:py-3.5 md:text-[16px]">
-                Meet
+            {/* Speech-bubble buttons: one from each side, like a conversation */}
+            <div className="flex w-full max-w-[22rem] flex-col items-stretch gap-4 sm:mt-4 sm:max-w-none sm:flex-row sm:justify-center sm:gap-6">
+              <Link
+                href="/login?next=/meetings"
+                tabIndex={secondIn > 0.5 ? 0 : -1}
+                className="group relative grid h-[68px] place-items-center rounded-[34px_34px_34px_8px] bg-[#1c1b17] px-10 text-[21px] font-extrabold tracking-[-0.01em] text-[#fdf6e7] transition-transform duration-200 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98] sm:h-[80px] sm:min-w-[300px] sm:text-[24px]"
+              >
+                Let’s meet
+                <svg aria-hidden viewBox="0 0 20 16" className="absolute -bottom-[11px] left-0 h-4 w-5 fill-[#1c1b17]">
+                  <path d="M0 0h14C12 6 7 12 0 16Z" />
+                </svg>
               </Link>
-              <Link href="/login?next=/event-types" tabIndex={secondIn > 0.5 ? 0 : -1} className="rounded-full bg-white px-7 py-3 text-[15px] font-bold transition-transform hover:scale-[1.03] active:scale-95 md:py-3.5 md:text-[16px]">
-                Bookings
+              <Link
+                href="/login?next=/event-types"
+                tabIndex={secondIn > 0.5 ? 0 : -1}
+                className="group relative grid h-[68px] place-items-center rounded-[34px_34px_8px_34px] border-2 border-[#1c1b17] bg-[#fdf6e7] px-10 text-[21px] font-extrabold tracking-[-0.01em] text-[#1c1b17] transition-transform duration-200 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98] sm:h-[80px] sm:min-w-[300px] sm:text-[24px]"
+              >
+                Book me
+                <svg aria-hidden viewBox="0 0 20 16" className="absolute -right-[2px] -bottom-[12px] h-4 w-5">
+                  <path d="M19 -3H6c2 7 7 13 13 17Z" fill="#fdf6e7" />
+                  <path d="M6 -1c2 7 7 13 13 17V-1" fill="none" stroke="#1c1b17" strokeWidth="2" strokeLinejoin="round" />
+                </svg>
               </Link>
             </div>
           </div>
