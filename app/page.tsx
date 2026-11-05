@@ -13,7 +13,7 @@ import { InstallAppButton } from "@/components/install-app";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Logo } from "@/components/logo";
 import { getSupabase } from "@/lib/supabase/client";
 
@@ -135,23 +135,12 @@ export default function Landing() {
             style={{ opacity: 1 - firstOut, transform: `translateY(${-24 * firstOut}px)` }}
           >
             <h2 aria-label="HowFar?" className="flex overflow-hidden px-2 pb-[0.06em] text-[clamp(4rem,min(19vw,24vh),14rem)] leading-[0.95] font-extrabold tracking-[-0.045em]">
-              {"HowFar?".split("").map((ch, i) => (
-                <motion.span
-                  key={i}
-                  aria-hidden
-                  className="inline-block"
-                  initial={still ? false : { y: "105%", rotate: 8, opacity: 0 }}
-                  animate={{ y: "0%", rotate: 0, opacity: 1 }}
-                  transition={{ type: "spring", stiffness: 170, damping: 18, delay: 0.15 + i * 0.07 }}
-                >
-                  {ch}
-                </motion.span>
-              ))}
+              <TypedWord word="HowFar?" still={!!still} />
             </h2>
             <motion.svg
               initial={still ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 0.9, duration: 0.4 }}
+              transition={{ delay: still ? 0 : 2.3, duration: 0.4 }}
               viewBox="0 0 24 24"
               className={`size-8 ${still ? "" : "animate-bounce"}`}
               fill="none"
@@ -232,5 +221,56 @@ export default function Landing() {
         <div className="h-[var(--band)] shrink-0" aria-hidden />
       </div>
     </div>
+  );
+}
+
+/**
+ * "HowFar?" arrives like a chat message: typing dots, then the word types out
+ * letter by letter with a blinking cursor that fades once it's done.
+ */
+function TypedWord({ word, still }: { word: string; still: boolean }) {
+  const [n, setN] = React.useState(still ? word.length : 0);
+  const [typing, setTyping] = React.useState(!still);
+  const [cursor, setCursor] = React.useState(!still);
+  React.useEffect(() => {
+    if (still) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    timers.push(setTimeout(() => setTyping(false), 900));
+    for (let i = 1; i <= word.length; i++) timers.push(setTimeout(() => setN(i), 900 + i * 150 + (i === word.length ? 180 : 0)));
+    timers.push(setTimeout(() => setCursor(false), 900 + word.length * 150 + 1400));
+    return () => timers.forEach(clearTimeout);
+  }, [still, word]);
+  return (
+    <span className="relative inline-flex items-center">
+      {/* invisible full word reserves the width so nothing jumps */}
+      <span className="invisible" aria-hidden>
+        {word}
+      </span>
+      <span className="absolute inset-y-0 left-0 flex items-center whitespace-pre" aria-hidden>
+        {word.slice(0, n)}
+        {cursor && !typing && <span className="ml-[0.04em] inline-block h-[0.8em] w-[0.07em] animate-[hf-blink_1s_steps(1)_infinite] rounded-full bg-current" />}
+      </span>
+      <AnimatePresence>
+        {typing && (
+          <motion.span
+            key="dots"
+            initial={{ opacity: 0, scale: 0.6 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.6 }}
+            transition={{ type: "spring", stiffness: 400, damping: 22 }}
+            className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 gap-[0.18em] rounded-[0.5em] bg-[#f7d21e] px-[0.35em] py-[0.25em]"
+          >
+            {[0, 1, 2].map((i) => (
+              <motion.span
+                key={i}
+                className="block size-[0.14em] rounded-full bg-current"
+                animate={{ y: ["0em", "-0.08em", "0em"], opacity: [0.4, 1, 0.4] }}
+                transition={{ duration: 0.7, repeat: Infinity, delay: i * 0.15 }}
+              />
+            ))}
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </span>
   );
 }
