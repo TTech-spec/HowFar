@@ -22,9 +22,10 @@ const INK = "#1c1b17";
 const YELLOW = "#f7d21e";
 
 const LINES: { text: string; color: string }[] = [
-  { text: "create your booking link", color: INK },
-  { text: "host your first meeting", color: INK },
-  { text: "howfar? let’s meet.", color: INK },
+  { text: "howfar?", color: INK },
+  { text: "let’s meet.", color: INK },
+  { text: "get booked faster", color: INK },
+  { text: "host meetings", color: INK },
 ];
 const LAST = LINES.length - 1;
 
