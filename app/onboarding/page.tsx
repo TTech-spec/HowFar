@@ -11,6 +11,42 @@ import { cn } from "@/lib/utils";
 import { Logo } from "@/components/logo";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase/client";
+import { useApp } from "@/components/providers";
+import type { Vertical } from "@/lib/verticals";
+
+const roleGroups = [
+  {
+    field: "business_size" as const,
+    title: "By business size",
+    options: [
+      { v: "individual", label: "Individuals", hint: "For solopreneurs" },
+      { v: "small", label: "Small business", hint: "For growing businesses" },
+      { v: "large", label: "Large companies", hint: "For enterprise" },
+    ],
+  },
+  {
+    field: "team" as const,
+    title: "By team",
+    options: [
+      { v: "sales", label: "Sales", hint: "Close deals faster" },
+      { v: "marketing", label: "Marketing", hint: "Generate more leads" },
+      { v: "customer-success", label: "Customer success", hint: "Connect with customers" },
+      { v: "recruiting", label: "Recruiting", hint: "Speed up hiring" },
+    ],
+  },
+  {
+    field: "industry" as const,
+    title: "By industry",
+    options: [
+      { v: "church", label: "Churches", hint: "Services, cell groups, giving" },
+      { v: "coaches", label: "Coaches & consultants", hint: "Paid sessions, packages" },
+      { v: "corporate", label: "Corporates", hint: "Team meetings, all-hands" },
+      { v: "hr", label: "HR", hint: "Interviews, onboarding" },
+      { v: "musicians", label: "Musicians", hint: "Lessons, rehearsals, gigs" },
+      { v: "education", label: "Education", hint: "Support student success" },
+    ],
+  },
+];
 
 const schema = z.object({
   username: z
@@ -19,6 +55,9 @@ const schema = z.object({
     .max(30)
     .regex(/^[a-z0-9-]+$/, "Lowercase letters, numbers and dashes only"),
   language: z.string(),
+  business_size: z.string().min(1, "Pick one"),
+  team: z.string().min(1, "Pick one"),
+  industry: z.string().min(1, "Pick one"),
   country: z.string(),
   currency: z.string(),
   timezone: z.string(),
@@ -30,7 +69,7 @@ const schema = z.object({
     .refine((v) => !v || /^\d{10}$/.test(v), "Account numbers have 10 digits"),
 });
 type Values = z.infer<typeof schema>;
-const stepFields: (keyof Values)[][] = [["username", "language"], ["country", "currency", "timezone"], ["channels", "bank", "account"]];
+const stepFields: (keyof Values)[][] = [["username", "language"], ["business_size", "team", "industry"], ["country", "currency", "timezone"], ["channels", "bank", "account"]];
 
 const countries = [
   { v: "NG", label: "🇳🇬 Nigeria", currency: "NGN", tz: "Africa/Lagos (WAT)" },
@@ -66,6 +105,7 @@ export default function OnboardingPage() {
   const router = useRouter();
   const reduce = useReducedMotion();
   const [step, setStep] = React.useState(0);
+  const { setVertical } = useApp();
   const [dir, setDir] = React.useState(1);
   const [done, setDone] = React.useState(false);
   const [checking, setChecking] = React.useState(false);
@@ -108,7 +148,7 @@ export default function OnboardingPage() {
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     mode: "onTouched",
-    defaultValues: { username: "", language: "English", country: "NG", currency: "NGN", timezone: "Africa/Lagos (WAT)", channels: ["whatsapp", "sms", "email"], bank: "GTBank", account: "" },
+    defaultValues: { username: "", language: "English", business_size: "", team: "", industry: "", country: "NG", currency: "NGN", timezone: "Africa/Lagos (WAT)", channels: ["whatsapp", "sms", "email"], bank: "GTBank", account: "" },
   });
   const v = useWatch({ control: form.control });
   const { errors } = form.formState;
@@ -118,7 +158,7 @@ export default function OnboardingPage() {
   async function next() {
     if (!(await form.trigger(stepFields[step]))) return;
     if (step === 0 && taken) return;
-    if (step < 2) {
+    if (step < 3) {
       setDir(1);
       setStep(step + 1);
       return;
@@ -133,6 +173,9 @@ export default function OnboardingPage() {
           .update({
             username: val.username,
             language: val.language,
+            business_size: val.business_size,
+            team: val.team,
+            industry: val.industry,
             country: val.country,
             currency: val.currency,
             timezone: val.timezone.split(" ")[0],
@@ -146,6 +189,8 @@ export default function OnboardingPage() {
         if (error) return void toast.error(error.code === "23505" ? "That link was just taken. Go back and pick another." : error.message);
       }
     }
+    const vert = ({ church: "church", coaches: "coach", hr: "hr", corporate: "corporate" } as Record<string, Vertical>)[form.getValues("industry")];
+    if (vert) setVertical(vert);
     setDone(true);
     setTimeout(() => router.push("/dashboard"), 1800);
   }
@@ -162,12 +207,12 @@ export default function OnboardingPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-[max(env(safe-area-inset-top),20px)] pb-[max(env(safe-area-inset-bottom),20px)] sm:pt-10">
+      <div className={cn("mx-auto flex w-full flex-1 transition-[max-width] duration-300", step === 1 && !done ? "max-w-5xl" : "max-w-lg", "flex-1 flex-col px-5 pt-[max(env(safe-area-inset-top),20px)] pb-[max(env(safe-area-inset-bottom),20px)] sm:pt-10")}>
         <div className="mb-6 hidden sm:block">
           <Logo />
         </div>
-        <div aria-label={`Step ${step + 1} of 3`} className="grid grid-cols-3 gap-2">
-          {[0, 1, 2].map((i) => (
+        <div aria-label={`Step ${step + 1} of 4`} className="grid grid-cols-4 gap-2">
+          {[0, 1, 2, 3].map((i) => (
             <span key={i} className="h-1.5 overflow-hidden rounded-full bg-border">
               <motion.span className="block h-full rounded-full bg-foreground" animate={{ width: done || i <= step ? "100%" : "0%" }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} />
             </span>
@@ -181,7 +226,7 @@ export default function OnboardingPage() {
           ) : (
             <span />
           )}
-          {!done && <span className="text-sm font-bold text-muted-foreground">Step {step + 1} of 3</span>}
+          {!done && <span className="text-sm font-bold text-muted-foreground">Step {step + 1} of 4</span>}
         </div>
 
         <form
@@ -274,6 +319,48 @@ export default function OnboardingPage() {
 
                 {step === 1 && (
                   <>
+                    <h1 className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.03em]">What best describes you?</h1>
+                    <p className="-mt-1 text-base text-muted-foreground">Pick one from each column. We’ll shape your dashboard and words around it.</p>
+                    <div className="grid grid-cols-1 overflow-hidden rounded-[1.5rem] border-[1.5px] bg-card md:grid-cols-3 md:divide-x">
+                      {roleGroups.map((g) => (
+                        <fieldset key={g.field} className="border-b p-5 last:border-b-0 md:border-b-0 md:p-7">
+                          <legend className="sr-only">{g.title}</legend>
+                          <p className="mb-4 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">{g.title}</p>
+                          <div className="grid grid-cols-2 gap-2 md:grid-cols-1 md:gap-1">
+                            {g.options.map((o) => {
+                              const on = v[g.field] === o.v;
+                              return (
+                                <motion.button
+                                  type="button"
+                                  key={o.v}
+                                  whileTap={{ scale: 0.97 }}
+                                  aria-pressed={on}
+                                  onClick={() => form.setValue(g.field, o.v, { shouldValidate: true })}
+                                  className={cn(
+                                    "relative rounded-2xl border-[1.5px] px-3 py-2.5 text-left transition-colors md:border-transparent md:px-3 md:py-3",
+                                    on ? "border-foreground bg-accent text-[#1c1b17] md:border-foreground" : "hover:bg-muted"
+                                  )}
+                                >
+                                  <span className="block pr-6 text-[16px] leading-tight font-bold md:text-[18px]">{o.label}</span>
+                                  <span className={cn("mt-0.5 block text-[13px]", on ? "text-[#1c1b17]/70" : "text-muted-foreground")}>{o.hint}</span>
+                                  {on && (
+                                    <motion.span layoutId={`tick-${g.field}`} className="absolute top-2.5 right-2.5 grid size-5 place-items-center rounded-full bg-foreground text-background">
+                                      <Check className="size-3" strokeWidth={3} />
+                                    </motion.span>
+                                  )}
+                                </motion.button>
+                              );
+                            })}
+                          </div>
+                          {form.formState.errors[g.field] && <p className="mt-2 text-[13px] font-semibold text-destructive">Pick one</p>}
+                        </fieldset>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {step === 2 && (
+                  <>
                     <h1 className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.03em]">Where are you?</h1>
                     <p className="-mt-1 text-base text-muted-foreground">So we show the right times, currency and ways to pay.</p>
                     <div className="grid grid-cols-1 gap-2">
@@ -319,7 +406,7 @@ export default function OnboardingPage() {
                   </>
                 )}
 
-                {step === 2 && (
+                {step === 3 && (
                   <>
                     <h1 className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.03em]">Reminders &amp; payments</h1>
                     <p className="-mt-1 text-base text-muted-foreground">How should we remind people, and where should money go?</p>
@@ -383,9 +470,9 @@ export default function OnboardingPage() {
           {!done && (
             <div className="mt-6 flex flex-col gap-2">
               <button type="submit" className="pressable h-14 rounded-full bg-foreground text-[17px] font-bold text-background">
-                {step === 2 ? "Finish setup" : "Continue"}
+                {step === 3 ? "Finish setup" : "Continue"}
               </button>
-              {step === 2 && (
+              {step === 3 && (
                 <button
                   type="button"
                   onClick={() => {
