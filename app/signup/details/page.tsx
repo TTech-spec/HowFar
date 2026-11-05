@@ -57,15 +57,30 @@ export default function SignUpDetailsPage() {
           const phone = `${v.dial}${v.phone.replace(/^0/, "")}`;
           const supabase = getSupabase();
           if (supabase) {
-            const { data, error } = await supabase.auth.signUp({
-              email: v.email,
-              password: v.password,
-              options: { data: { full_name: v.name, phone }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding` },
+            // 1. Create the account already confirmed (no email link needed).
+            const res = await fetch("/api/signup", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email: v.email, password: v.password, full_name: v.name, phone }),
             });
-            if (error) return void toast.error(error.message);
-            if (!data.session) {
-              toast.success("Check your email", { description: `We sent a confirmation link to ${v.email}.` });
-              return;
+            if (res.ok) {
+              const { error } = await supabase.auth.signInWithPassword({ email: v.email, password: v.password });
+              if (error) return void toast.error(error.message);
+            } else if (res.status === 503) {
+              // Server key not set: normal sign-up (works without a link if "Confirm email" is off in Supabase).
+              const { data, error } = await supabase.auth.signUp({
+                email: v.email,
+                password: v.password,
+                options: { data: { full_name: v.name, phone }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding` },
+              });
+              if (error) return void toast.error(error.message);
+              if (!data.session) {
+                toast.success("Check your email", { description: `We sent a confirmation link to ${v.email}.` });
+                return;
+              }
+            } else {
+              const out = await res.json().catch(() => ({}));
+              return void toast.error(out?.error?.message ?? "Couldn’t create your account");
             }
           } else {
             await new Promise((r) => setTimeout(r, 500));
@@ -112,7 +127,7 @@ export default function SignUpDetailsPage() {
           Create account
         </PrimaryButton>
       </form>
-      <p className="mt-3 text-center text-[12.5px] leading-snug text-[#6b675c]">We’ll email you a code to confirm your address.</p>
+      
     </AuthScene>
   );
 }

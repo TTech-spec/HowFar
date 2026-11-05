@@ -22,8 +22,9 @@ import {
   type TrackReferenceOrPlaceholder,
 } from "@livekit/components-react";
 import { ConnectionState, Track } from "livekit-client";
-import { ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X } from "lucide-react";
+import { Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X } from "lucide-react";
 import { toast } from "sonner";
+import { MusicPanel, NowPlayingBar, useRoomMusic } from "@/components/room/music";
 import { cn, initials } from "@/lib/utils";
 import { Logo } from "@/components/logo";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -97,7 +98,8 @@ function Stage({ roomName, title, initialSaver }: { roomName: string; title: str
     { onlySubscribed: false }
   );
   const { chatMessages, send: sendChat } = useChat();
-  const [panel, setPanel] = React.useState<"chat" | "people" | "qa" | "poll" | null>(null);
+  const [panel, setPanel] = React.useState<"chat" | "people" | "qa" | "poll" | "music" | null>(null);
+  const music = useRoomMusic();
   // Q&A and polls travel over LiveKit data messages (everyone in the call sees them live).
   const [questions, setQuestions] = React.useState<{ id: string; text: string; by: string; voters: string[] }[]>([]);
   const [qDraft, setQDraft] = React.useState("");
@@ -252,12 +254,14 @@ function Stage({ roomName, title, initialSaver }: { roomName: string; title: str
               className="fixed inset-x-0 bottom-0 z-30 flex h-[70dvh] flex-col rounded-t-3xl bg-card text-card-foreground lg:static lg:h-auto lg:w-[360px] lg:rounded-3xl"
             >
               <div className="flex items-center gap-2 border-b p-3">
-                <span className="font-bold">{panel === "chat" ? "Chat" : panel === "qa" ? `Q&A · ${questions.length}` : panel === "poll" ? "Poll" : `People · ${participants.length}`}</span>
+                <span className="font-bold">{panel === "chat" ? "Chat" : panel === "qa" ? `Q&A · ${questions.length}` : panel === "poll" ? "Poll" : panel === "music" ? "Music" : `People · ${participants.length}`}</span>
                 <button onClick={() => setPanel(null)} aria-label="Close panel" className="ml-auto grid size-8 place-items-center rounded-full hover:bg-muted">
                   <X className="size-4" />
                 </button>
               </div>
-              {panel === "qa" ? (
+              {panel === "music" ? (
+                <MusicPanel music={music} />
+              ) : panel === "qa" ? (
                 <>
                   <div className="flex-1 space-y-2 overflow-y-auto p-3">
                     {questions.length === 0 && <p className="text-sm text-muted-foreground">No questions yet. Ask the first one.</p>}
@@ -431,6 +435,7 @@ function Stage({ roomName, title, initialSaver }: { roomName: string; title: str
       </div>
 
       <footer className="border-t border-white/5 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] sm:px-5">
+        <NowPlayingBar music={music} onOpen={() => setPanel("music")} />
         <div className="flex items-center justify-center gap-2">
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => toggle("mic")} aria-label={isMicrophoneEnabled ? "Mute" : "Unmute"} className={btn(false, !isMicrophoneEnabled)}>
             {isMicrophoneEnabled ? <Mic /> : <MicOff />}
@@ -487,6 +492,10 @@ function Stage({ roomName, title, initialSaver }: { roomName: string; title: str
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "poll" ? null : "poll")} aria-label="Polls" className={cn(btn(panel === "poll"), "max-sm:hidden")}>
             <ChartColumn />
             {poll && !poll.closed && <span className="absolute -top-1 -right-1 size-3 rounded-full bg-accent" />}
+          </motion.button>
+          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "music" ? null : "music")} aria-label="Music" className={btn(panel === "music")}>
+            <Music2 />
+            {music.nowPlaying?.playing && <span className="absolute -top-1 -right-1 size-3 animate-pulse rounded-full bg-accent" />}
           </motion.button>
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "people" ? null : "people")} aria-label="People" className={btn(panel === "people")}>
             <Users />
