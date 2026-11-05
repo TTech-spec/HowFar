@@ -91,14 +91,20 @@ export default function AboutPage() {
 
       {/* Straight to the real meeting */}
       <section className="mx-auto max-w-6xl px-4 sm:px-8">
-        <Reveal className="flex flex-wrap items-center justify-between gap-8 border-y-[3px] border-foreground py-14">
-          <div className="max-w-xl">
-            <h2 className="text-[clamp(40px,5vw,68px)] leading-none font-extrabold tracking-[-0.035em]">Straight to the real meeting</h2>
-            <p className="mt-5 text-lg leading-relaxed text-muted-foreground">No app to install, no account to make. Tap the link, say hi, and you’re in.</p>
+        <Reveal className="grid grid-cols-1 items-center gap-8 border-y-[3px] border-foreground py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="overflow-hidden rounded-[2rem]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/video-call-grid.jpg" alt="A conference call with many people joining from home and the office" className="aspect-[3/2] w-full object-cover" />
           </div>
-          <Link href="/signup" className="pressable rounded-full bg-foreground px-7 py-4 text-lg font-bold text-background">
-            Start free
-          </Link>
+          <div>
+            <h2 className="text-[clamp(40px,5vw,64px)] leading-none font-extrabold tracking-[-0.035em]">Straight to the real conversation</h2>
+            <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted-foreground">
+              Voice chat one-on-one or host a conference call for hundreds. No app to install, no account to make. Tap the link, say hi, and you’re in.
+            </p>
+            <Link href="/signup" className="pressable mt-8 inline-block rounded-full bg-foreground px-7 py-4 text-lg font-bold text-background">
+              Start free
+            </Link>
+          </div>
         </Reveal>
       </section>
 

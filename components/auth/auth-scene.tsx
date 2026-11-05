@@ -17,7 +17,7 @@ export function AuthScene({
   pill,
   step,
   steps = 0,
-  photoLabel,
+  photoLabel: _photoLabel,
   panelTitle = "Voice chats, calls and bookings in one place",
   panelText = "Book appointments, host conference calls and get paid in naira, from one HowFar link.",
 }: {
@@ -35,21 +35,21 @@ export function AuthScene({
     <div
       className={cn(
         "relative flex min-h-dvh flex-col overflow-hidden lg:items-center lg:justify-center lg:bg-[linear-gradient(#f4efe2,#f4efe2)] lg:p-8",
-        scene === "dusk" ? "bg-[linear-gradient(180deg,#6f7aa8_0%,#c79a84_38%,#8a5a43_62%,#241612_100%)]" : "bg-[linear-gradient(180deg,#e2b25a_0%,#c9774e_40%,#6e3a2c_64%,#1e1410_100%)]"
+        "bg-[linear-gradient(#1c1b17,#1c1b17)]"
       )}
     >
-      {/* Mobile: photo placeholder figure */}
+      {/* Mobile: full-bleed photo behind the sheet */}
       <motion.div
         aria-hidden
         initial={reduce ? false : { opacity: 0, scale: 1.06 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
-        className="absolute inset-x-0 top-24 mx-auto h-[380px] w-[260px] sm:top-16 sm:h-[520px] sm:w-[360px] lg:hidden"
+        className="absolute inset-x-0 top-0 h-[72dvh] lg:hidden"
       >
-        <div className="absolute left-1/2 top-0 h-[30%] w-[38%] -translate-x-1/2 rounded-full bg-[#3b2418]" />
-        <div className={cn("absolute bottom-0 left-[6%] h-[72%] w-[88%] rounded-t-[50%]", scene === "dusk" ? "bg-[#c8a173]" : "bg-[#2f6a58]")} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/phone-call.jpg" alt="" className={cn("size-full object-cover", scene === "gold" ? "object-[50%_30%]" : "object-[50%_20%]")} />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-[#1c1b17]" />
       </motion.div>
-      <p className="absolute top-[480px] left-4 text-[11px] font-bold text-white/75 sm:hidden">[{photoLabel}]</p>
 
       <div className="relative z-10 mx-auto w-full max-w-md px-4 pt-[max(env(safe-area-inset-top),16px)] lg:hidden">
         {steps > 0 && (
