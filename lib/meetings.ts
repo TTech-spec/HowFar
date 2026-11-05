@@ -3,7 +3,7 @@ import * as React from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { useSession, reportDbError } from "@/lib/data";
 
-export type MeetingRow = { room: string; title: string; booking_id: string | null; started_at: string | null; ended_at: string | null; created_at: string };
+export type MeetingRow = { room: string; title: string; booking_id: string | null; started_at: string | null; ended_at: string | null; created_at: string; scheduled_for?: string | null };
 export type AttendanceRow = { id: string; identity: string; display_name: string; joined_at: string; seconds_present: number; status: "present" | "late" | "absent" | "excused"; marked_manually: boolean };
 
 /** The signed-in host's rooms, newest first. `live` is false in demo mode. */
@@ -11,13 +11,14 @@ export function useMeetings() {
   const { user, loading: sessionLoading } = useSession();
   const [rows, setRows] = React.useState<MeetingRow[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [tick, setTick] = React.useState(0);
   React.useEffect(() => {
     if (sessionLoading) return;
     const supabase = getSupabase();
     if (!supabase || !user) return setLoading(false);
     supabase
       .from("meetings")
-      .select("room, title, booking_id, started_at, ended_at, created_at")
+      .select("*")
       .eq("host_id", user.id)
       .order("created_at", { ascending: false })
       .limit(50)
@@ -26,19 +27,23 @@ export function useMeetings() {
         setRows((data as MeetingRow[]) ?? []);
         setLoading(false);
       });
-  }, [user, sessionLoading]);
-  return { rows, loading: loading || sessionLoading, live: !!user, userId: user?.id ?? null };
+  }, [user, sessionLoading, tick]);
+  const reload = React.useCallback(() => setTick((t) => t + 1), []);
+  return { rows, loading: loading || sessionLoading, live: !!user, userId: user?.id ?? null, reload };
 }
 
-export async function startInstantMeeting(hostId: string, title: string) {
+export async function startInstantMeeting(hostId: string, title: string, scheduledFor?: Date | null) {
   const supabase = getSupabase();
+  if (!supabase) throw new Error("Not connected to the database");
   const room = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
-  if (supabase) {
-    const { error } = await supabase.from("meetings").insert({ room, host_id: hostId, title });
-    if (error) throw error;
-  }
+  const row: Record<string, unknown> = { room, host_id: hostId, title };
+  if (scheduledFor) row.scheduled_for = scheduledFor.toISOString();
+  const { error } = await supabase.from("meetings").insert(row);
+  if (error) throw new Error(/scheduled_for/.test(error.message) ? "Run supabase/migrations/0006_meeting_links.sql in Supabase first." : error.message);
   return room;
 }
+
+export const meetingUrl = (room: string) => (typeof window !== "undefined" ? `${window.location.origin}/room/${room}` : `/room/${room}`);
 
 export async function loadAttendance(room: string) {
   const supabase = getSupabase();

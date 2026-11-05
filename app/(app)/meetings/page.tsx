@@ -4,20 +4,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useBookings } from "@/lib/data";
-import { useMeetings, startInstantMeeting } from "@/lib/meetings";
+import { useMeetings, startInstantMeeting, meetingUrl } from "@/lib/meetings";
+import { CreateLink } from "@/components/app/create-link";
 import { motion } from "framer-motion";
-import { ChevronRight, FileText, Mic, Repeat, Users, Video, Radio } from "lucide-react";
+import { ChevronRight, Copy, FileText, Link2, Mic, Video, Radio } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { verticals } from "@/lib/verticals";
 import { stagger, fadeUp } from "@/lib/motion";
 import { PageHeader } from "@/components/app/page-header";
-import { NewActionSheet } from "@/components/app/new-action-sheet";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-type Up = { id: string; title: string; when: string; people: number; series?: string; live?: boolean; href?: string };
+type Up = { id: string; title: string; when: string; sort: number; people?: number; series?: string; live?: boolean; href?: string; link?: string };
 type Past = { id: string; title: string; when: string; attended: number; expected: number; summary: string; recording?: string; href?: string };
 
 export default function MeetingsPage() {
@@ -30,14 +30,17 @@ export default function MeetingsPage() {
   const [starting, setStarting] = React.useState(false);
   const fmt = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 
+  const links: Up[] = meetings.rows
+    .filter((m) => !m.booking_id && !m.ended_at && (!m.scheduled_for || Date.parse(m.scheduled_for) > Date.now() - 3 * 60 * 60 * 1000))
+    .map((m) => ({ id: m.room, title: m.title, when: m.scheduled_for ? fmt(m.scheduled_for) : "Anytime", sort: m.scheduled_for ? Date.parse(m.scheduled_for) : Date.parse(m.created_at), live: !!m.started_at, href: `/room/${m.room}`, link: meetingUrl(m.room) }));
   const upcoming: Up[] = live
-    ? bookings.rows
+    ? [...bookings.rows
         .filter((b) => b.status !== "cancelled" && new Date(b.start).getTime() > Date.now() - 60 * 60 * 1000)
         .sort((a, b) => +new Date(a.start) - +new Date(b.start))
         .map((b) => {
           const start = new Date(b.start).getTime();
-          return { id: b.id, title: `${b.event} · ${b.name}`, when: fmt(b.start), people: 2, live: Math.abs(start - Date.now()) < 15 * 60 * 1000, href: `/room/${b.id}` };
-        })
+          return { id: b.id, title: `${b.event} · ${b.name}`, when: fmt(b.start), sort: start, people: 2, live: Math.abs(start - Date.now()) < 15 * 60 * 1000, href: `/room/${b.id}`, link: meetingUrl(b.id) };
+        }), ...links].sort((a, b) => a.sort - b.sort)
     : [];
   const past: Past[] = live
     ? meetings.rows
@@ -60,15 +63,17 @@ export default function MeetingsPage() {
     <div>
       <PageHeader
         title={t.meetings}
-        description="Rooms work in the browser, on low data, with audio-only fallback."
+        description="Create a link, share it, meet."
         actions={
           <div className="flex gap-2">
-            <NewActionSheet>
-              <Button variant="outline">New</Button>
-            </NewActionSheet>
-            <Button onClick={instant} disabled={starting}>
-              <Radio /> {starting ? "Starting…" : `Start instant ${t.meeting.toLowerCase()}`}
+            <Button variant="outline" onClick={instant} disabled={starting}>
+              <Radio /> {starting ? "Starting…" : "Start now"}
             </Button>
+            <CreateLink hostId={meetings.userId} onCreated={meetings.reload}>
+              <Button>
+                <Link2 /> Create link
+              </Button>
+            </CreateLink>
           </div>
         }
       />
@@ -76,10 +81,9 @@ export default function MeetingsPage() {
         <TabsList>
           <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
           <TabsTrigger value="past">Past</TabsTrigger>
-          <TabsTrigger value="series">Series</TabsTrigger>
         </TabsList>
         <TabsContent value="upcoming">
-          {upcoming.length === 0 && <Card className="p-8 text-center text-sm text-muted-foreground">No upcoming bookings yet. Share your booking link, or start an instant room.</Card>}
+          {upcoming.length === 0 && <Card className="p-8 text-center text-sm text-muted-foreground">Nothing coming up. Create a link to invite people.</Card>}
           <motion.div variants={stagger} initial="hidden" animate="show" className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {upcoming.map((m) => (
               <motion.div key={m.id} variants={fadeUp}>
@@ -94,18 +98,16 @@ export default function MeetingsPage() {
                     </div>
                     <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                       <span>{m.when}</span>
-                      <span className="flex items-center gap-1">
-                        <Users className="size-3" /> {m.people}
-                      </span>
-                      {m.series && (
-                        <span className="flex items-center gap-1">
-                          <Repeat className="size-3" /> {m.series}
-                        </span>
-                      )}
+
                     </div>
                   </div>
+                  {m.link && (
+                    <Button size="icon-sm" variant="ghost" aria-label="Copy link" onClick={() => navigator.clipboard.writeText(m.link!).then(() => toast.success("Link copied"))}>
+                      <Copy />
+                    </Button>
+                  )}
                   <Button size="sm" variant={m.live ? "default" : "outline"} asChild>
-                    <Link href={m.href ?? "/meetings"}>{m.live ? "Join" : "Open"}</Link>
+                    <Link href={m.href ?? "/meetings"}>Join</Link>
                   </Button>
                 </Card>
               </motion.div>
@@ -149,9 +151,6 @@ export default function MeetingsPage() {
               </Link>
             ))}
           </Card>
-        </TabsContent>
-        <TabsContent value="series">
-          <Card className="p-8 text-center text-sm text-muted-foreground">Recurring series (RRULE) with a persistent room link. Attendance, chat, polls and Q&amp;A are saved per occurrence.</Card>
         </TabsContent>
       </Tabs>
     </div>
