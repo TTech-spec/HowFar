@@ -19,15 +19,14 @@ import { getSupabase } from "@/lib/supabase/client";
 const CREAM = "#fdf6e7";
 const INK = "#1c1b17";
 const YELLOW = "#f7d21e";
-const BLUE = "#2348b8"; // second line colour on yellow (passes large-text contrast)
 
 const LINES: { text: string; color: string }[] = [
-  { text: "book in one link", color: INK },
-  { text: "meet from any phone", color: BLUE },
+  { text: "voice chat with your people", color: INK },
+  { text: "host conference calls", color: INK },
+  { text: "book appointments", color: INK },
   { text: "get paid in naira", color: INK },
-  { text: "remind on whatsapp", color: BLUE },
-  { text: "mark who showed up", color: INK },
-  { text: "how far? let’s meet.", color: INK },
+  { text: "reminders on whatsapp", color: INK },
+  { text: "how far? let’s talk.", color: INK },
 ];
 const LAST = LINES.length - 1;
 
@@ -69,9 +68,9 @@ function useScreens() {
 }
 
 const FACES = [
-  { initials: "PG", cls: "left-0 top-[22%] size-[58px] md:size-[72px] bg-[#1c1b17] text-[#f7d21e]" },
-  { initials: "TA", cls: "left-[44%] top-0 size-[50px] md:size-[62px] bg-[#f08a3c] text-[#1c1b17]" },
-  { initials: "AB", cls: "left-[36%] top-[48%] size-[46px] md:size-[58px] bg-[#2f6be0] text-white" },
+  { src: "/images/avatar-1.svg", cls: "left-0 top-[22%] size-[58px] md:size-[72px]" },
+  { src: "/images/avatar-2.svg", cls: "left-[44%] top-0 size-[50px] md:size-[62px]" },
+  { src: "/images/avatar-3.svg", cls: "left-[36%] top-[48%] size-[46px] md:size-[58px]" },
 ];
 
 export default function Landing() {
@@ -99,8 +98,8 @@ export default function Landing() {
   return (
     <div className="w-full" style={{ height: `${TOTAL * 100}lvh` }}>
       <div className="fixed inset-0 flex flex-col overflow-hidden [--band:52px] md:[--band:72px]" style={{ background: filled ? YELLOW : CREAM, color: INK }}>
-        <h1 className="sr-only">HowFar: book, meet and get paid</h1>
-        <p className="sr-only">HowFar gives you one link where people book you, pay in naira and join your meeting from any phone. Reminders go out on WhatsApp and attendance takes itself.</p>
+        <h1 className="sr-only">HowFar: voice chats, conference calls and appointment booking</h1>
+        <p className="sr-only">HowFar is one place for voice chats, conference calls and booking appointments. People book you from one link, pay in naira and join the call from any phone, with reminders on WhatsApp.</p>
 
         {/* Yellow rising once, with a soft wave on top */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col" style={{ height: `calc(var(--band) + (100% - var(--band)) * ${f.toFixed(4)})` }} aria-hidden>
@@ -175,9 +174,8 @@ export default function Landing() {
           >
             <div className={`relative h-[86px] w-[112px] shrink-0 md:h-[110px] md:w-[140px] ${still ? "" : "transition-all duration-500 ease-out"} ${lastLine ? "scale-100 opacity-100" : "scale-90 opacity-0"}`} aria-hidden>
               {FACES.map((x) => (
-                <span key={x.initials} className={`absolute grid place-items-center rounded-full border-2 border-white/80 text-sm font-extrabold md:text-base ${x.cls}`}>
-                  {x.initials}
-                </span>
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={x.src} src={x.src} alt="" className={`absolute rounded-full border-2 border-white/80 ${x.cls}`} />
               ))}
             </div>
 

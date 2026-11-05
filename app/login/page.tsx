@@ -18,15 +18,20 @@ export default function LoginPage() {
   const { register, handleSubmit, formState } = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), mode: "onTouched" });
 
   return (
-    <AuthScene scene="gold" pill={{ href: "/signup", label: "Sign up" }} photoLabel="PHOTO: coach on a call, golden hour">
-      <h1 className="mb-5 text-center text-[30px] font-extrabold tracking-[-0.02em]">Welcome back</h1>
-      <SocialButtons verb="Continue" />
-      <div className="my-4">
-        <OrDivider label="or log in with email" />
+    <AuthScene scene="gold" pill={{ href: "/signup", label: "Sign up", prompt: "New to HowFar?" }} photoLabel="PHOTO: coach on a call, golden hour" panelTitle="Pick up your calls where you left off" panelText="Your voice chats, conference calls and booked appointments are waiting.">
+      <div className="mb-5 text-center lg:order-1 lg:mb-7">
+        <h1 className="text-[30px] font-extrabold tracking-[-0.02em] lg:text-[36px]">Welcome back</h1>
+        <p className="mt-1 hidden text-sm text-[#6b675c] lg:block">Log in to your HowFar account</p>
+      </div>
+      <div className="lg:order-4">
+        <SocialButtons verb="Continue" />
+      </div>
+      <div className="my-4 lg:order-3 lg:my-6">
+        <OrDivider label="or log in with email" desktopLabel="or log in with" />
       </div>
       <form
         noValidate
-        className="grid gap-3"
+        className="grid gap-3 lg:order-2 lg:gap-4"
         onSubmit={handleSubmit(async (v) => {
           const supabase = getSupabase();
           if (supabase) {

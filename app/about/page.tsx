@@ -67,19 +67,25 @@ export default function AboutPage() {
     <MarketingShell>
 
       {/* Story */}
-      <section className="mx-auto max-w-4xl px-4 pt-16 pb-16 sm:px-8 sm:pt-24">
-        <Reveal>
-          <p className="text-sm font-extrabold tracking-[0.14em] text-muted-foreground uppercase">About HowFar</p>
-          <h1 className="mt-4 text-[clamp(44px,6.5vw,84px)] leading-[0.96] font-extrabold tracking-[-0.04em] text-balance">
-            Every meeting should end with <span className="rounded-2xl bg-accent px-3 box-decoration-clone">“see you next time.”</span>
-          </h1>
-        </Reveal>
-        <Reveal delay={0.1} className="mt-8 space-y-5 text-xl leading-relaxed text-muted-foreground">
-          <p>
-            HowFar started with a simple frustration. A pastor, a coach and an HR manager we knew were all running their week on four apps: a calendar link, a video tool, a bank app
-            for transfers and a WhatsApp group for reminders. Nothing talked to anything else.
-          </p>
-          <p>So we built one place to book, meet and get paid. It works on a phone with low data, takes money in naira, and turns attendance into one tap.</p>
+      <section className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 pt-16 pb-16 sm:px-8 sm:pt-24 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+        <div>
+          <Reveal>
+            <p className="text-sm font-extrabold tracking-[0.14em] text-muted-foreground uppercase">About HowFar</p>
+            <h1 className="mt-4 text-[clamp(44px,6vw,76px)] leading-[0.96] font-extrabold tracking-[-0.04em] text-balance">
+              Voice chats, calls and bookings that end with <span className="rounded-2xl bg-accent px-3 box-decoration-clone">“see you next time.”</span>
+            </h1>
+          </Reveal>
+          <Reveal delay={0.1} className="mt-8 space-y-5 text-lg leading-relaxed text-muted-foreground">
+            <p>
+              HowFar started with a simple frustration. People we knew were running their week on four apps: a link for booking appointments, a video tool for conference calls, a bank app
+              for transfers and a WhatsApp group for reminders. Nothing talked to anything else.
+            </p>
+            <p>So we built one place to voice chat, host conference calls and take bookings. It works on a phone with low data, takes money in naira, and reminds everyone on WhatsApp.</p>
+          </Reveal>
+        </div>
+        <Reveal delay={0.15} className="rounded-[2.5rem] bg-accent p-6 sm:p-10">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/call-illustration.svg" alt="A woman with a headset on a video call, next to a booking card and a naira payment" className="w-full" />
         </Reveal>
       </section>
 

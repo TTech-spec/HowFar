@@ -55,10 +55,10 @@ const panels: { id: Panel; label: string; icon: React.ComponentType<{ className?
 ];
 
 const tiles = [
-  { n: "Pastor Grace", cam: true, speaking: true, hue: "from-sky-600 to-indigo-900", role: "Host" },
+  { n: "Pastor Grace", cam: true, speaking: true, hue: "from-amber-600 to-stone-900", role: "Host" },
   { n: "Ada Nnamdi", cam: true, hue: "from-amber-700 to-orange-900" },
   { n: "Kunle Afolabi", cam: false, hue: "" },
-  { n: "Grace Eze", cam: true, hue: "from-sky-700 to-indigo-900", hand: true },
+  { n: "Grace Eze", cam: true, hue: "from-orange-700 to-stone-900", hand: true },
   { n: "Femi Daniels", cam: false, hue: "", hand: true },
   { n: "Sade Johnson", cam: true, hue: "from-rose-700 to-fuchsia-900" },
 ];
@@ -86,7 +86,7 @@ function Lobby({ onJoin, joining = false }: { onJoin: (opts: { mic: boolean; cam
         <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="relative aspect-video overflow-hidden rounded-3xl bg-stage-tile ring-1 ring-white/10">
           <AnimatePresence mode="wait">
             {cam ? (
-              <motion.div key="cam" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-gradient-to-br from-sky-700 to-indigo-950" />
+              <motion.div key="cam" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-gradient-to-br from-amber-700 to-stone-950" />
             ) : (
               <motion.div key="nocam" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 grid place-items-center">
                 <div className="grid size-24 place-items-center rounded-full bg-white/10 text-3xl font-semibold">{initials(name || "?")}</div>
@@ -384,7 +384,7 @@ export default function RoomPage() {
         <div className="relative flex min-w-0 flex-1 flex-col gap-3">
           {/* Speaker + screen share */}
           <div className="relative min-h-0 flex-1 overflow-hidden rounded-3xl bg-stage-tile ring-1 ring-white/5">
-            <div className="absolute inset-0 bg-gradient-to-br from-sky-900/60 via-stage-tile to-stage-tile" />
+            <div className="absolute inset-0 bg-gradient-to-br from-amber-900/50 via-stage-tile to-stage-tile" />
             <div className="absolute inset-0 grid place-items-center">
               <motion.div
                 animate={{ boxShadow: ["0 0 0 0px rgba(247,210,30,.55)", "0 0 0 14px rgba(247,210,30,0)"] }}
@@ -476,7 +476,7 @@ export default function RoomPage() {
             ))}
             {/* Self view */}
             <div className="relative aspect-video h-20 shrink-0 overflow-hidden rounded-2xl bg-stage-tile ring-2 ring-accent/70 sm:h-24">
-              {cam && !saver ? <div className="absolute inset-0 bg-gradient-to-br from-sky-700 to-indigo-950" /> : <div className="absolute inset-0 grid place-items-center text-sm font-semibold">You</div>}
+              {cam && !saver ? <div className="absolute inset-0 bg-gradient-to-br from-amber-700 to-stone-950" /> : <div className="absolute inset-0 grid place-items-center text-sm font-semibold">You</div>}
               {!mic && <MicOff className="absolute top-1.5 right-1.5 size-3.5 text-red-400" />}
               {hand && <span className="absolute top-1 left-1.5 text-sm">✋</span>}
             </div>

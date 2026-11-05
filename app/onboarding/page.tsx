@@ -181,7 +181,7 @@ export default function OnboardingPage() {
           ) : (
             <span />
           )}
-          {!done && <span className="text-sm font-bold text-info">Step {step + 1} of 3</span>}
+          {!done && <span className="text-sm font-bold text-muted-foreground">Step {step + 1} of 3</span>}
         </div>
 
         <form

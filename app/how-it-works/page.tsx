@@ -17,7 +17,7 @@ const steps: { n: string; mark: string; rest: string; body: string; cta: string;
     notes: [
       { title: "Your page is live", body: "howfar.app/aminabello", dot: "bg-success" },
       { title: "Discovery call added", body: "20 min · free", dot: "bg-accent" },
-      { title: "Google Calendar linked", body: "We’ll check for clashes", dot: "bg-info" },
+      { title: "Google Calendar linked", body: "We’ll check for clashes", dot: "bg-foreground" },
     ],
   },
   {
@@ -30,7 +30,7 @@ const steps: { n: string; mark: string; rest: string; body: string; cta: string;
     notes: [
       { title: "New booking: Chinedu", body: "Tue 4 Nov · 9:30 AM", dot: "bg-success" },
       { title: "₦25,000 received", body: "Bank transfer · settled", dot: "bg-accent" },
-      { title: "WhatsApp reminder sent", body: "24 hours before", dot: "bg-info" },
+      { title: "WhatsApp reminder sent", body: "24 hours before", dot: "bg-foreground" },
     ],
   },
   {
@@ -43,7 +43,7 @@ const steps: { n: string; mark: string; rest: string; body: string; cta: string;
     notes: [
       { title: "Present 42 / 60", body: "Midweek meetup", dot: "bg-success" },
       { title: "₦5,000 gift", body: "Given during the meeting", dot: "bg-accent" },
-      { title: "Summary ready", body: "Review before it goes out", dot: "bg-info" },
+      { title: "Summary ready", body: "Review before it goes out", dot: "bg-foreground" },
     ],
   },
 ];
