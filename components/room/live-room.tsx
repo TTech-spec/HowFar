@@ -34,6 +34,25 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver }: { token: string; serverUrl: string; roomName: string; title: string; mic: boolean; cam: boolean; saver: boolean }) {
+  const wasConnected = React.useRef(false);
+  const [failed, setFailed] = React.useState<string | null>(null);
+  if (failed)
+    return (
+      <div className="grid h-dvh place-items-center bg-stage p-6 text-center text-white">
+        <div className="max-w-sm space-y-3">
+          <h1 className="text-2xl font-bold">Couldn’t connect to the call</h1>
+          <p className="text-sm text-white/70">{failed}</p>
+          <div className="flex justify-center gap-2 pt-2">
+            <button onClick={() => window.location.reload()} className="rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-[#1c1b17]">
+              Try again
+            </button>
+            <Link href="/" className="rounded-full bg-white/10 px-5 py-2.5 text-sm font-bold">
+              Go home
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
   return (
     <LiveKitRoom
       token={token}
@@ -42,10 +61,22 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver }:
       audio={mic}
       video={cam && !saver}
       options={{ adaptiveStream: true, dynacast: true }}
-      onDisconnected={() => {
-        window.location.href = "/";
+      onConnected={() => {
+        wasConnected.current = true;
       }}
-      onError={(e) => toast.error("Call problem", { description: e.message })}
+      onDisconnected={() => {
+        // Only leave the page if we were actually in the call (not when connecting failed).
+        if (wasConnected.current) window.location.href = "/";
+      }}
+      onError={(e) => {
+        const m = e.message || "";
+        if (wasConnected.current) return void toast.error("Call problem", { description: m });
+        if (/401|unauthori[sz]ed|invalid (api )?key|token|signature/i.test(m))
+          setFailed("LiveKit rejected the call key. In Vercel, check LIVEKIT_API_KEY and LIVEKIT_API_SECRET are from the same LiveKit project (and not swapped), then redeploy.");
+        else if (/could not|failed to|websocket|network|timeout|dns|ENOTFOUND/i.test(m))
+          setFailed(`Couldn’t reach the call server at ${serverUrl}. Check LIVEKIT_URL in Vercel matches your LiveKit project URL (it starts with wss://).`);
+        else setFailed(m || "Something went wrong joining the call.");
+      }}
       className="flex h-dvh flex-col overflow-hidden bg-stage text-white"
     >
       <RoomAudioRenderer />

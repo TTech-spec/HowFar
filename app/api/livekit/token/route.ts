@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AccessToken } from "livekit-server-sdk";
+import { liveKitConfig } from "@/lib/server/livekit";
 
 /**
  * Issues a short-lived LiveKit token for one room (spec §6.6: room tokens are short-lived
@@ -7,11 +8,9 @@ import { AccessToken } from "livekit-server-sdk";
  * The API secret stays on the server and never reaches the browser.
  */
 export async function GET(request: Request) {
-  const key = process.env.LIVEKIT_API_KEY;
-  const secret = process.env.LIVEKIT_API_SECRET;
-  const wsUrl = process.env.NEXT_PUBLIC_LIVEKIT_URL;
-  if (!key || !secret || !wsUrl) {
-    return NextResponse.json({ error: { code: "not_configured", message: "Calls are not set up yet." } }, { status: 503 });
+  const { key, secret, url: wsUrl, missing } = liveKitConfig();
+  if (missing.length) {
+    return NextResponse.json({ error: { code: "not_configured", message: `Calls aren’t set up yet. Missing in Vercel: ${missing.join(", ")}. Add them, then redeploy.` } }, { status: 503 });
   }
   const url = new URL(request.url);
   const room = (url.searchParams.get("room") ?? "").trim();
@@ -23,3 +22,4 @@ export async function GET(request: Request) {
   at.addGrant({ room, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true });
   return NextResponse.json({ token: await at.toJwt(), url: wsUrl });
 }
+

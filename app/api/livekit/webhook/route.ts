@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import { WebhookReceiver } from "livekit-server-sdk";
 import { getAdmin } from "@/lib/server/admin";
+import { liveKitConfig } from "@/lib/server/livekit";
 
 /**
  * LiveKit Cloud → Settings → Webhooks → https://<your-domain>/api/livekit/webhook
  * Records who joined each call and for how long (attendance is automatic).
  */
 export async function POST(request: Request) {
-  const key = process.env.LIVEKIT_API_KEY;
-  const secret = process.env.LIVEKIT_API_SECRET;
+  const { key, secret } = liveKitConfig();
   const admin = getAdmin();
   if (!key || !secret || !admin) return NextResponse.json({ ok: false, reason: "not_configured" }, { status: 503 });
 

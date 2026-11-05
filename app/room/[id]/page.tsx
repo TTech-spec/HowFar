@@ -254,7 +254,6 @@ function ToolButton({
 
 /* ---------------------------------- Room ---------------------------------- */
 
-const liveKitConfigured = Boolean(process.env.NEXT_PUBLIC_LIVEKIT_URL);
 
 export default function RoomPage() {
   const { id: roomId } = useParams<{ id: string }>();
@@ -303,7 +302,7 @@ export default function RoomPage() {
       <Lobby
         joining={joining}
         onJoin={async (o) => {
-          if (liveKitConfigured) {
+          {
             setJoining(true);
             try {
               const res = await fetch(`/api/livekit/token?room=${encodeURIComponent(roomId)}&name=${encodeURIComponent(o.name)}`);
@@ -318,7 +317,7 @@ export default function RoomPage() {
             }
             return;
           }
-          toast.error("Calls aren’t set up yet", { description: "Add the LiveKit keys in Vercel to turn on calls." });
+
         }}
       />
     );
