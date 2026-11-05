@@ -74,7 +74,7 @@ function CountryPicker({ value, onPick }: { value: string; onPick: (c: Country) 
   );
 }
 import { useApp } from "@/components/providers";
-import type { Vertical } from "@/lib/verticals";
+import { industryToVertical } from "@/lib/verticals";
 
 const roleGroups = [
   {
@@ -256,7 +256,7 @@ export default function OnboardingPage() {
         if (error) return void toast.error(error.code === "23505" ? "That link was just taken. Go back and pick another." : error.message);
       }
     }
-    const vert = ({ church: "church", coaches: "coach", hr: "hr", corporate: "corporate" } as Record<string, Vertical>)[form.getValues("industry")] ?? "general";
+    const vert = industryToVertical[form.getValues("industry")] ?? "general";
     setVertical(vert);
     setDone(true);
     setTimeout(() => router.push("/dashboard"), 1800);

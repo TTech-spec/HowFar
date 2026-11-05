@@ -1,4 +1,5 @@
 "use client";
+import { useApp } from "@/components/providers";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Clock, Copy, ExternalLink, MapPin, MoreVertical, Plus, Users, Video, Package } from "lucide-react";
@@ -14,7 +15,18 @@ import { Switch } from "@/components/ui/switch";
 
 const kindIcon = { "one-on-one": Video, group: Users, package: Package } as const;
 
+const templateHint: Record<string, string> = {
+  general: "Intro call · Catch-up · Paid session",
+  coach: "Discovery call · Coaching session · Package",
+  corporate: "Sales demo · Team meeting · Town hall",
+  hr: "Screening call · Interview panel · Onboarding",
+  musician: "Music lesson · Rehearsal · Listening session",
+  education: "Class · Tutoring · Parent meeting",
+  church: "Sunday service · Counselling · Cell group",
+};
+
 export default function EventTypesPage() {
+  const { vertical } = useApp();
   const { rows: eventTypes, setActive, live, loading } = useEventTypes();
   const { profile } = useSession();
   const handle = profile?.username ?? "";
@@ -98,7 +110,7 @@ export default function EventTypesPage() {
           >
             <Plus className="size-6" />
             <span className="text-sm font-medium">Create from a template</span>
-            <span className="text-xs">Sunday service · Interview panel · Coaching package</span>
+            <span className="text-xs">{templateHint[vertical] ?? "Intro call · Team meeting · Paid session"}</span>
           </Link>
         </motion.div>
       </motion.div>

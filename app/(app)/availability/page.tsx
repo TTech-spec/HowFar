@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAvailability } from "@/lib/data";
 
 type Range = { from: string; to: string };
@@ -78,15 +77,6 @@ export default function AvailabilityPage() {
         }
       />
 
-      <Tabs defaultValue="working" className="mb-4">
-        <TabsList>
-          <TabsTrigger value="working">Working hours</TabsTrigger>
-          <TabsTrigger value="sunday">Sunday services</TabsTrigger>
-          <TabsTrigger value="new">
-            <Plus /> Schedule
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
@@ -167,7 +157,7 @@ export default function AvailabilityPage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Days off</CardTitle>
-              <CardDescription>Holidays, travel, special services.</CardDescription>
+              <CardDescription>Holidays, travel or any day you’re away.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
               {daysOff.length === 0 && <p className="text-sm text-muted-foreground">No days off. Add a date and nobody can book you that day.</p>}

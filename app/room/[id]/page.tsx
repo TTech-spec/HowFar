@@ -1,4 +1,6 @@
 "use client";
+import { useSession } from "@/lib/data";
+import { getSupabase } from "@/lib/supabase/client";
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -69,18 +71,25 @@ type Floater = { id: number; emoji: string; x: number };
 
 /* ---------------------------------- Lobby --------------------------------- */
 
-function Lobby({ onJoin, joining = false }: { onJoin: (opts: { mic: boolean; cam: boolean; saver: boolean; name: string }) => void; joining?: boolean }) {
+function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (opts: { mic: boolean; cam: boolean; saver: boolean; name: string }) => void; joining?: boolean }) {
   const [mic, setMic] = React.useState(true);
   const [cam, setCam] = React.useState(false);
   const [saver, setSaver] = React.useState(true);
-  const [name, setName] = React.useState("Amina Bello");
+  const { profile } = useSession();
+  const [name, setName] = React.useState("");
+  React.useEffect(() => {
+    if (profile?.full_name) setName((n) => n || profile.full_name!);
+  }, [profile]);
+  const [info, setInfo] = React.useState<{ title: string; host_name: string | null; starts_at: string | null } | null>(null);
+  React.useEffect(() => {
+    getSupabase()
+      ?.rpc("room_info", { p_room: roomId })
+      .then(({ data }) => setInfo(((data as { title: string; host_name: string | null; starts_at: string | null }[] | null) ?? [])[0] ?? null));
+  }, [roomId]);
   return (
     <div className="flex min-h-dvh flex-col bg-stage text-white">
       <header className="flex items-center justify-between p-4 sm:px-8">
         <Logo className="text-white" />
-        <Badge className="bg-white/10 text-white">
-          <Headphones /> Lobby music playing
-        </Badge>
       </header>
       <div className="mx-auto grid w-full max-w-5xl flex-1 items-center gap-8 px-4 pb-8 sm:px-8 lg:grid-cols-[1.3fr_1fr]">
         <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="relative aspect-video overflow-hidden rounded-3xl bg-stage-tile ring-1 ring-white/10">
@@ -115,9 +124,9 @@ function Lobby({ onJoin, joining = false }: { onJoin: (opts: { mic: boolean; cam
 
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="space-y-5">
           <div>
-            <p className="text-sm text-white/60">Grace Assembly · Lekki</p>
-            <h1 className="text-2xl font-semibold sm:text-3xl">Midweek Bible Study</h1>
-            <p className="mt-1 text-sm text-white/60">Pastor Grace is in the room · 213 others waiting</p>
+            {info?.host_name && <p className="text-sm text-white/60">Hosted by {info.host_name}</p>}
+            <h1 className="text-2xl font-semibold sm:text-3xl">{info?.title ?? "Join the call"}</h1>
+            {info?.starts_at && <p className="mt-1 text-sm text-white/60">{new Date(info.starts_at).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true })}</p>}
           </div>
           <div className="grid gap-2">
             <Label htmlFor="display-name" className="text-white/80">
@@ -300,6 +309,7 @@ export default function RoomPage() {
   if (!joined)
     return (
       <Lobby
+        roomId={roomId}
         joining={joining}
         onJoin={async (o) => {
           {

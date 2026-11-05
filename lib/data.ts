@@ -37,7 +37,7 @@ export type BookingRow = {
   noShowRisk?: "low" | "medium" | "high";
 };
 
-export type Profile = { id: string; full_name: string | null; username: string | null; timezone: string | null };
+export type Profile = { id: string; full_name: string | null; username: string | null; timezone: string | null; industry?: string | null };
 export type WeeklyHours = Record<string, { from: string; to: string }[]>;
 
 const colors = ["bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5", "bg-chart-1"];
@@ -91,7 +91,7 @@ export function useSession() {
       const user = data.user;
       let profile: Profile | null = null;
       if (user) {
-        const res = await supabase.from("profiles").select("id, full_name, username, timezone").eq("id", user.id).maybeSingle();
+        const res = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
         if (res.error) reportDbError("your profile", res.error);
         profile = (res.data as Profile | null) ?? null;
         // Name saved at sign-up (email form) or by Google/Apple.

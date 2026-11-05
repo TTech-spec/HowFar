@@ -32,7 +32,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { verticals, type Vertical } from "@/lib/verticals";
+import { industryToVertical, verticalOrder, verticalToIndustry, verticals, type Vertical } from "@/lib/verticals";
 import { useApp } from "@/components/providers";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
@@ -112,6 +112,18 @@ function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
   const wsName = wsProfile?.full_name || "My workspace";
   const { vertical, setVertical } = useApp();
   const t = verticals[vertical];
+  // The workspace follows the industry saved on the profile (chosen in onboarding).
+  const synced = React.useRef(false);
+  React.useEffect(() => {
+    if (synced.current || !wsProfile) return;
+    synced.current = true;
+    const v = industryToVertical[wsProfile.industry ?? ""];
+    if (v && v !== vertical) setVertical(v);
+  }, [wsProfile, vertical, setVertical]);
+  function choose(v: Vertical) {
+    setVertical(v);
+    if (wsProfile) getSupabase()?.from("profiles").update({ industry: verticalToIndustry[v] }).eq("id", wsProfile.id).then(() => {});
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -135,13 +147,14 @@ function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         <DropdownMenuLabel>Workspace type</DropdownMenuLabel>
-        {(Object.keys(verticals) as Vertical[]).map((v) => {
+        {verticalOrder.map((v) => {
           const it = verticals[v];
           return (
-            <DropdownMenuItem key={v} onSelect={() => setVertical(v)}>
+            <DropdownMenuItem key={v} onSelect={() => choose(v)}>
               <it.icon />
               <span className="flex-1">
                 <span className="block text-foreground">{it.label}</span>
+                <span className="block text-xs text-muted-foreground">{it.tagline}</span>
               </span>
               {v === vertical && <Check className="!text-primary" />}
             </DropdownMenuItem>
