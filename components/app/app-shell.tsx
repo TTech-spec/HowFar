@@ -355,7 +355,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <WorkspaceSwitcher compact />
           </div>
 
-          <button className="ml-auto flex h-10 items-center gap-2 rounded-lg border bg-card px-3 text-sm text-muted-foreground shadow-xs transition-colors hover:bg-muted sm:ml-0 sm:w-full sm:max-w-sm">
+          <button aria-label="Search" className="ml-auto flex h-10 items-center gap-2 rounded-lg border bg-card px-3 text-sm text-muted-foreground shadow-xs transition-colors hover:bg-muted sm:ml-0 sm:w-full sm:max-w-sm">
             <Search className="size-4" />
             <span className="hidden sm:inline">Search people, bookings, payments…</span>
             <kbd className="ml-auto hidden rounded border bg-muted px-1.5 font-mono text-[10px] sm:inline">⌘K</kbd>

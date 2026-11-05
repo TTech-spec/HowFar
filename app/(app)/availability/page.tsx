@@ -116,7 +116,7 @@ export default function AvailabilityPage() {
               return (
                 <div key={day} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start sm:px-0">
                   <label className="flex w-40 items-center gap-3 pt-1.5">
-                    <Switch checked={on} onCheckedChange={(c) => update(day, () => (c ? [{ from: "09:00", to: "17:00" }] : []))} />
+                    <Switch aria-label={`${day} available`} checked={on} onCheckedChange={(c) => update(day, () => (c ? [{ from: "09:00", to: "17:00" }] : []))} />
                     <span className="text-sm font-medium">{day}</span>
                   </label>
                   <div className="flex-1 space-y-2">
