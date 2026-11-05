@@ -13,7 +13,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
 
   const { data: b } = await admin
     .from("bookings")
-    .select("id, host_id, invitee_name, invitee_email, invitee_phone, start_at, status, confirmation_sent_at, event_types(title), profiles!bookings_host_id_fkey(full_name, email, timezone)")
+    .select("id, host_id, invitee_name, invitee_email, invitee_phone, answers, start_at, status, confirmation_sent_at, event_types(title), profiles!bookings_host_id_fkey(full_name, email, timezone)")
     .eq("id", id)
     .maybeSingle();
   if (!b) return NextResponse.json({ error: { code: "not_found", message: "Booking not found" } }, { status: 404 });
@@ -30,7 +30,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   const pending = b.status === "pending_payment" ? "\n\nYour spot is held until payment is confirmed." : b.status === "pending_approval" ? "\n\nThe host will confirm shortly." : "";
   const results = await Promise.all([
     sendEmail(b.invitee_email, `Booked: ${title} on ${when}`, `Hi ${b.invitee_name},\n\nYou're booked for ${title} with ${host?.full_name ?? "your host"} on ${when}.${pending}\n\nJoin from any phone: ${join}\n\nHowFar? Let's meet.`),
-    b.invitee_phone ? sendSms(b.invitee_phone, `HowFar: ${title} with ${host?.full_name ?? "your host"} on ${when}. Join: ${join}`, "whatsapp") : Promise.resolve(null),
+    b.invitee_phone && (b.answers as { whatsapp?: boolean } | null)?.whatsapp !== false ? sendSms(b.invitee_phone, `HowFar: ${title} with ${host?.full_name ?? "your host"} on ${when}. Join: ${join}`, "whatsapp") : Promise.resolve(null),
     host?.email ? sendEmail(host.email, `New booking: ${b.invitee_name}`, `${b.invitee_name} (${b.invitee_email}) booked ${title} on ${when}.\n\nJoin: ${join}`) : Promise.resolve(null),
   ]);
 

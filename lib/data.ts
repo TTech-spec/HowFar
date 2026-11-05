@@ -371,7 +371,7 @@ function tzOffsetMinutes(tz: string, at: Date) {
   }
 }
 
-export async function createBooking(input: { eventTypeId: string; start: Date; name: string; email: string; phone?: string; answers?: Record<string, string>; method?: string; live: boolean }) {
+export async function createBooking(input: { eventTypeId: string; start: Date; name: string; email: string; phone?: string; answers?: Record<string, string | boolean>; method?: string; live: boolean }) {
   const supabase = getSupabase();
   if (!input.live || !supabase) throw new Error("Booking isn’t available right now.");
   const { data, error } = await supabase.rpc("create_booking", {
@@ -385,4 +385,12 @@ export async function createBooking(input: { eventTypeId: string; start: Date; n
   });
   if (error) throw new Error(error.message);
   return { id: data as string, live: true };
+}
+
+/** Invitee cancels their own booking (needs the email they booked with). */
+export async function cancelBooking(id: string, email: string) {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error("Not connected");
+  const { error } = await supabase.rpc("cancel_booking", { p_id: id, p_email: email });
+  if (error) throw new Error(error.message);
 }

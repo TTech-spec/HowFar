@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   for (const w of windows) {
     const { data: due } = await admin
       .from("bookings")
-      .select("id, invitee_name, invitee_email, invitee_phone, start_at, event_types(title), profiles!bookings_host_id_fkey(full_name, timezone)")
+      .select("id, invitee_name, invitee_email, invitee_phone, answers, start_at, event_types(title), profiles!bookings_host_id_fkey(full_name, timezone)")
       .eq("status", "confirmed")
       .is(w.key, null)
       .gte("start_at", new Date(w.from).toISOString())
@@ -39,7 +39,7 @@ export async function GET(request: Request) {
       const line = `Reminder: ${title} with ${host?.full_name ?? "your host"} is ${w.label} (${when}). Join: ${join}`;
       await Promise.all([
         sendEmail(b.invitee_email, `Reminder: ${title} ${w.label}`, `Hi ${b.invitee_name},\n\n${line}\n\nNeed to change it? Reply to this email.`),
-        b.invitee_phone ? sendSms(b.invitee_phone, `HowFar: ${line}`, "whatsapp") : Promise.resolve(null),
+        b.invitee_phone && (b.answers as { whatsapp?: boolean } | null)?.whatsapp !== false ? sendSms(b.invitee_phone, `HowFar: ${line}`, "whatsapp") : Promise.resolve(null),
       ]);
       await admin.from("bookings").update({ [w.key]: new Date().toISOString() }).eq("id", b.id);
       sent++;

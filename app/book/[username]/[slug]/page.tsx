@@ -25,19 +25,18 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { createBooking, loadBusy, loadPublicHost, slotsForDay, type PublicHost } from "@/lib/data";
+import { cancelBooking, createBooking, loadBusy, loadPublicHost, slotsForDay, type PublicHost } from "@/lib/data";
 import { cn, formatMoney } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RadioCard, RadioGroup } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { PublicFooter } from "@/components/public-header";
 
-type Step = "slot" | "details" | "pay" | "done";
+type Step = "slot" | "details" | "done";
 
 const detailsSchema = z.object({
   name: z.string().min(2, "Please enter your full name"),
@@ -48,7 +47,7 @@ const detailsSchema = z.object({
     .optional()
     .or(z.literal("")),
   whatsapp: z.boolean(),
-  focus: z.string().min(5, "Tell us a little about what you'd like to focus on"),
+  focus: z.string().max(1000).optional(),
 });
 type Details = z.infer<typeof detailsSchema>;
 
@@ -62,14 +61,8 @@ function to12(iso: string) {
   }
 }
 
-const methods = [
-  { v: "card", label: "Card", desc: "Verve, Mastercard, Visa", icon: CreditCard },
-  { v: "transfer", label: "Bank transfer", desc: "Pay into a one-time account", icon: Landmark },
-  { v: "ussd", label: "USSD", desc: "No internet needed. Dial from any phone", icon: Hash },
-  { v: "momo", label: "Mobile money", desc: "MTN MoMo, M-Pesa, Airtel", icon: Smartphone },
-];
 
-const stepIndex: Record<Step, number> = { slot: 0, details: 1, pay: 2, done: 3 };
+const stepIndex: Record<Step, number> = { slot: 0, details: 1, done: 2 };
 
 export default function BookingFlowPage() {
   const { slug, username } = useParams<{ slug: string; username: string }>();
@@ -99,8 +92,6 @@ export default function BookingFlowPage() {
   viewerTz = tz;
   const [saving, setSaving] = React.useState(false);
   const [bookingId, setBookingId] = React.useState<string | null>(null);
-  const [method, setMethod] = React.useState("transfer");
-  const [paying, setPaying] = React.useState(false);
 
   const form = useForm<Details>({
     resolver: zodResolver(detailsSchema),
@@ -114,7 +105,7 @@ export default function BookingFlowPage() {
     const v = form.getValues();
     setSaving(true);
     try {
-      const res = await createBooking({ eventTypeId: event.id, start: new Date(time), name: v.name, email: v.email, phone: v.phone || undefined, answers: { focus: v.focus }, method: paymentMethod, live: host.live });
+      const res = await createBooking({ eventTypeId: event.id, start: new Date(time), name: v.name, email: v.email, phone: v.phone || undefined, answers: { whatsapp: v.whatsapp, ...(v.focus ? { note: v.focus } : {}) }, method: paymentMethod, live: host.live });
       setBookingId(res.id);
       if (res.live) fetch(`/api/bookings/${res.id}/notify`, { method: "POST" }).catch(() => {});
       return true;
@@ -144,8 +135,29 @@ export default function BookingFlowPage() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  async function cancel(reschedule: boolean) {
+    if (!bookingId) return;
+    if (!reschedule && !window.confirm("Cancel this booking?")) return;
+    setSaving(true);
+    try {
+      await cancelBooking(bookingId, form.getValues("email"));
+      setBusy((b) => b.filter((x) => x.start !== Date.parse(time ?? "")));
+      setBookingId(null);
+      setTime(null);
+      if (reschedule) {
+        setStep("slot");
+        toast.success("Your old time is freed up. Pick a new one.");
+      } else {
+        setStep("slot");
+        toast.success("Booking cancelled");
+      }
+    } catch (e) {
+      toast.error("Couldn’t cancel", { description: (e as Error).message });
+    } finally {
+      setSaving(false);
+    }
+  }
   const submitDetails = form.handleSubmit(async () => {
-    if (paid) return setStep("pay");
     if (await book()) setStep("done");
   });
 
@@ -157,7 +169,7 @@ export default function BookingFlowPage() {
   const daySlots = day ? slotsOn(day) : [];
   const dateLabel = day ? new Date(year, month, day).toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long" }) : "";
 
-  const steps = paid ? ["Time", "Details", "Pay"] : ["Time", "Details"];
+  const steps = ["Time", "Details"];
 
   if (host === undefined)
     return (
@@ -240,7 +252,7 @@ export default function BookingFlowPage() {
           <section className="relative p-5 lg:p-8">
             <AnimatePresence mode="wait">
               {step === "slot" && (
-                <motion.div key="slot" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_200px]">
+                <motion.div key="slot" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_240px]">
                   <div>
                     <div className="mb-4 flex items-center justify-between">
                       <h2 className="font-semibold">Pick a date</h2>
@@ -316,7 +328,7 @@ export default function BookingFlowPage() {
                             <button
                               onClick={() => setTime(s)}
                               className={cn(
-                                "h-11 flex-1 rounded-lg border text-sm font-semibold tabular-nums transition-all",
+                                "h-11 min-w-0 flex-1 rounded-lg border text-sm font-semibold tabular-nums transition-all",
                                 time === s ? "border-primary bg-foreground text-background" : "border-primary/30 text-primary hover:border-primary"
                               )}
                             >
@@ -324,7 +336,7 @@ export default function BookingFlowPage() {
                             </button>
                             <AnimatePresence>
                               {time === s && (
-                                <motion.div initial={{ width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={{ width: 0, opacity: 0 }} className="hidden overflow-hidden md:block">
+                                <motion.div initial={{ width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={{ width: 0, opacity: 0 }} className="hidden shrink-0 overflow-hidden md:block">
                                   <Button className="h-11" onClick={() => setStep("details")}>
                                     Next
                                   </Button>
@@ -410,7 +422,7 @@ export default function BookingFlowPage() {
                         name="focus"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>What would you like to focus on?</FormLabel>
+                            <FormLabel>Anything you’d like {host.name.split(" ")[0]} to know? (optional)</FormLabel>
                             <FormControl>
                               <Textarea {...field} />
                             </FormControl>
@@ -420,55 +432,6 @@ export default function BookingFlowPage() {
                       />
                     </form>
                   </Form>
-                </motion.div>
-              )}
-
-              {step === "pay" && (
-                <motion.div key="pay" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} className="max-w-lg">
-                  <h2 className="mb-1 text-lg font-semibold">Pay {formatMoney(event.price)}</h2>
-                  <p className="mb-5 text-sm text-muted-foreground">Your slot is held for 15:00 minutes while you pay.</p>
-                  <RadioGroup value={method} onValueChange={setMethod}>
-                    {methods.map((m) => (
-                      <RadioCard key={m.v} value={m.v} className="items-center">
-                        <span className="grid size-10 place-items-center rounded-lg bg-muted">
-                          <m.icon className="size-5" />
-                        </span>
-                        <span className="flex-1">
-                          <span className="block text-sm font-medium">{m.label}</span>
-                          <span className="block text-xs text-muted-foreground">{m.desc}</span>
-                        </span>
-                      </RadioCard>
-                    ))}
-                  </RadioGroup>
-                  <AnimatePresence mode="wait">
-                    {method === "transfer" && (
-                      <motion.div key="t" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4 rounded-xl border border-dashed bg-muted/40 p-4">
-                        <div className="text-xs text-muted-foreground">Transfer exactly</div>
-                        <div className="text-2xl font-semibold tabular-nums">{formatMoney(event.price)}</div>
-                        <div className="mt-3 flex items-center justify-between rounded-lg bg-card p-3">
-                          <div>
-                            <div className="font-mono text-lg tracking-wider">9920 4417 83</div>
-                            <div className="text-xs text-muted-foreground">Wema Bank · HowFar / {host.name}</div>
-                          </div>
-                          <Button size="icon-sm" variant="ghost" onClick={() => toast.success("Account number copied")} aria-label="Copy account number">
-                            <Copy />
-                          </Button>
-                        </div>
-                      </motion.div>
-                    )}
-                    {method === "ussd" && (
-                      <motion.div key="u" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4 rounded-xl border border-dashed bg-muted/40 p-4 text-center">
-                        <div className="text-xs text-muted-foreground">Dial on the phone linked to your bank</div>
-                        <div className="my-2 font-mono text-2xl font-bold tracking-wider">*737*000*8823#</div>
-                        <Button variant="outline" size="sm" asChild>
-                          <a href="tel:*737*000*8823%23">Tap to dial</a>
-                        </Button>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                  <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Lock className="size-3.5" /> Secured by Paystack. HowFar never stores your card.
-                  </p>
                 </motion.div>
               )}
 
@@ -503,14 +466,22 @@ export default function BookingFlowPage() {
                       Join the call at {time && to12(time)}
                     </Link>
                   )}
+                  {paid && (
+                    <p className="mt-4 w-full rounded-xl border-[1.5px] border-foreground bg-accent/40 p-3 text-sm">
+                      This session costs <b>{formatMoney(event.price)}</b>. {host.name.split(" ")[0]} will tell you how to pay.
+                    </p>
+                  )}
                   <p className="mt-6 text-sm text-muted-foreground">
-                    Confirmation sent to your email{form.getValues("whatsapp") ? " and WhatsApp" : ""}.
+                    We’re emailing your confirmation to {form.getValues("email")}
+                    {form.getValues("phone") ? " and sending it on WhatsApp" : ""}.
                   </p>
                   <div className="mt-2 flex gap-4 text-sm">
-                    <button className="text-primary hover:underline" onClick={() => setStep("slot")}>
+                    <button className="font-semibold hover:underline" disabled={saving} onClick={() => cancel(true)}>
                       Reschedule
                     </button>
-                    <button className="text-muted-foreground hover:underline">Cancel</button>
+                    <button className="text-muted-foreground hover:underline" disabled={saving} onClick={() => cancel(false)}>
+                      Cancel booking
+                    </button>
                   </div>
                 </motion.div>
               )}
@@ -522,7 +493,7 @@ export default function BookingFlowPage() {
         {step !== "done" && (
           <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex gap-2 border-t bg-background/90 px-4 py-3 pb-safe backdrop-blur md:static md:mx-0 md:justify-end md:border-0 md:bg-transparent md:p-0">
             {step !== "slot" && (
-              <Button variant="outline" size="lg" onClick={() => setStep(step === "pay" ? "details" : "slot")}>
+              <Button variant="outline" size="lg" onClick={() => setStep("slot")}>
                 Back
               </Button>
             )}
@@ -532,31 +503,8 @@ export default function BookingFlowPage() {
               </Button>
             )}
             {step === "details" && (
-              <Button size="lg" className="flex-1 md:flex-none" onClick={submitDetails}>
-                {paid ? "Continue to payment" : "Confirm booking"}
-              </Button>
-            )}
-            {step === "pay" && (
-              <Button
-                size="lg"
-                className="flex-1 md:flex-none"
-                disabled={paying}
-                onClick={async () => {
-                  setPaying(true);
-                  const ok = await book(method);
-                  setPaying(false);
-                  if (ok) setStep("done");
-                }}
-              >
-                {paying ? (
-                  <>
-                    <Loader2 className="animate-spin" /> Confirming payment…
-                  </>
-                ) : method === "transfer" ? (
-                  "I've sent the money"
-                ) : (
-                  `Pay ${formatMoney(event.price)}`
-                )}
+              <Button size="lg" className="flex-1 md:flex-none" onClick={submitDetails} disabled={saving}>
+                {saving ? <Loader2 className="animate-spin" /> : null} {paid ? `Book · ${formatMoney(event.price)}` : "Confirm booking"}
               </Button>
             )}
           </div>

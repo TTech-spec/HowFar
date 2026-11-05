@@ -36,6 +36,9 @@ export default function DashboardPage() {
   const { rows: bookings, loading } = useBookings();
   const meetings = useMeetings();
   const [starting, setStarting] = React.useState(false);
+  // Greeting, dates and "starts in" depend on the viewer's clock and timezone: render them in the browser only.
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
   const firstName = profile?.full_name?.split(" ")[0] ?? "there";
   const handle = profile?.username ?? "";
   const link = typeof window !== "undefined" && handle ? `${window.location.origin}/book/${handle}` : "";
@@ -49,11 +52,16 @@ export default function DashboardPage() {
   const cancelled = bookings.filter((b) => Date.parse(b.start) >= monthStart && (b.status === "cancelled" || b.status === "no_show")).length;
   const next30 = upcoming.filter((b) => Date.parse(b.start) < now + 30 * DAY).length;
 
-  // Bookings per week, last 12 weeks (by meeting date).
-  const weeks = Array.from({ length: 12 }, (_, i) => {
-    const end = now - (11 - i) * 7 * DAY;
-    return bookings.filter((b) => b.status !== "cancelled" && Date.parse(b.start) <= end && Date.parse(b.start) > end - 7 * DAY).length;
-  });
+  // Bookings per week: 6 weeks back and 6 weeks ahead (by meeting date).
+  const weekStart = (() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - d.getDay());
+    return d.getTime();
+  })();
+  const weekStarts = Array.from({ length: 12 }, (_, i) => weekStart + (i - 6) * 7 * DAY);
+  const weeks = weekStarts.map((w) => bookings.filter((b) => b.status !== "cancelled" && Date.parse(b.start) >= w && Date.parse(b.start) < w + 7 * DAY).length);
+  const weekLabels = weekStarts.map((w, i) => (i === 6 ? "This wk" : new Date(w).toLocaleDateString(undefined, { day: "numeric", month: "short" })));
 
   const stats = [
     { label: "Upcoming", value: String(next30), icon: CalendarCheck2, hint: "next 30 days" },
@@ -77,6 +85,8 @@ export default function DashboardPage() {
   }
   const mins = next ? Math.round((Date.parse(next.start) - now) / 60000) : 0;
   const startsIn = !next ? "" : mins <= 0 ? "Happening now" : mins < 60 ? `Starts in ${mins} min` : mins < 1440 ? `Starts in ${Math.round(mins / 60)}h` : new Date(next.start).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
+
+  if (!mounted) return <div className="min-h-[60vh]" aria-busy="true" />;
 
   return (
     <motion.div variants={stagger} initial="hidden" animate="show" className="space-y-6">
@@ -153,11 +163,11 @@ export default function DashboardPage() {
         <motion.div variants={fadeUp} className="lg:col-span-2">
           <Card className="h-full">
             <CardHeader>
-              <CardTitle>Bookings, last 12 weeks</CardTitle>
-              <CardDescription>{weeks.reduce((a, b) => a + b, 0)} in total</CardDescription>
+              <CardTitle>Bookings by week</CardTitle>
+              <CardDescription>{weeks.slice(6).reduce((a, b) => a + b, 0)} coming up in the next 6 weeks</CardDescription>
             </CardHeader>
             <CardContent>
-              <MiniBars data={weeks} labels={weeks.map((_, i) => `W${i + 1}`)} className="h-44 sm:h-52" />
+              <MiniBars data={weeks} labels={weekLabels} className="h-44 sm:h-52" />
             </CardContent>
           </Card>
         </motion.div>
