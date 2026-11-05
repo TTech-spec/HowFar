@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { getSupabase } from "@/lib/supabase/client";
-import { useSession } from "@/lib/data";
+import { useSession, reportDbError } from "@/lib/data";
 
 export type MeetingRow = { room: string; title: string; booking_id: string | null; started_at: string | null; ended_at: string | null; created_at: string };
 export type AttendanceRow = { id: string; identity: string; display_name: string; joined_at: string; seconds_present: number; status: "present" | "late" | "absent" | "excused"; marked_manually: boolean };
@@ -21,7 +21,8 @@ export function useMeetings() {
       .eq("host_id", user.id)
       .order("created_at", { ascending: false })
       .limit(50)
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        if (error) reportDbError("meetings", error);
         setRows((data as MeetingRow[]) ?? []);
         setLoading(false);
       });

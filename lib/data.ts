@@ -3,6 +3,7 @@
  * Data hooks for the host app and public booking pages.
  * Everything here reads from and writes to Supabase. Signed out → empty lists.
  */
+import { toast } from "sonner";
 import * as React from "react";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase/client";
@@ -70,6 +71,16 @@ const fromDbEvent = (e: DbEventType, i: number): EventTypeRow => ({
 });
 
 /** Current user + profile. `live` is true when real data is in use. */
+const reported = new Set<string>();
+/** Show database problems instead of silently showing empty pages. */
+export function reportDbError(what: string, error: { message: string; code?: string }) {
+  console.error(`[HowFar] loading ${what} failed`, error);
+  if (reported.has(what)) return;
+  reported.add(what);
+  const hint = error.code === "42P01" || error.code === "42703" || /does not exist|schema cache/i.test(error.message) ? "A database migration hasn’t been run yet. Run the files in supabase/migrations in the Supabase SQL Editor." : error.message;
+  toast.error(`Couldn’t load ${what}`, { description: hint, duration: 12000 });
+}
+
 export function useSession() {
   const [state, setState] = React.useState<{ user: User | null; profile: Profile | null; loading: boolean }>({ user: null, profile: null, loading: true });
   React.useEffect(() => {
@@ -81,6 +92,7 @@ export function useSession() {
       let profile: Profile | null = null;
       if (user) {
         const res = await supabase.from("profiles").select("id, full_name, username, timezone").eq("id", user.id).maybeSingle();
+        if (res.error) reportDbError("your profile", res.error);
         profile = (res.data as Profile | null) ?? null;
       }
       if (alive) setState({ user, profile, loading: false });
@@ -111,7 +123,8 @@ export function useEventTypes() {
       .select("*")
       .eq("owner_id", user.id)
       .order("created_at")
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        if (error) reportDbError("event types", error);
         setRows(((data as DbEventType[]) ?? []).map(fromDbEvent));
         setLoading(false);
       });
@@ -193,7 +206,8 @@ export function useBookings() {
       .select("id, invitee_name, invitee_email, start_at, status, amount_minor, payment_method, event_types(title)")
       .eq("host_id", user.id)
       .order("start_at")
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        if (error) reportDbError("bookings", error);
         type Row = { id: string; invitee_name: string; invitee_email: string; start_at: string; status: BookingStatus; amount_minor: number; payment_method: string | null; event_types: { title: string } | { title: string }[] | null };
         setRows(
           ((data as Row[]) ?? []).map((b) => ({

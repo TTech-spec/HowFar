@@ -1,4 +1,5 @@
 "use client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -303,6 +304,26 @@ function MobileTabBar() {
   );
 }
 
+function ConnectionBanner() {
+  const { user, loading } = useSession();
+  if (!isSupabaseConfigured)
+    return (
+      <div role="alert" className="mb-4 rounded-xl border-[1.5px] border-destructive bg-destructive/10 p-3 text-sm">
+        <b>Not connected to the database.</b> NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are missing from this build. Add them in Vercel → Settings → Environment Variables, then redeploy.
+      </div>
+    );
+  if (!loading && !user)
+    return (
+      <div role="alert" className="mb-4 rounded-xl border-[1.5px] border-foreground bg-accent/40 p-3 text-sm">
+        You’re not logged in, so there’s nothing to show.{" "}
+        <Link href="/login" className="font-bold underline">
+          Log in
+        </Link>
+      </div>
+    );
+  return null;
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { theme, toggleTheme } = useApp();
@@ -375,6 +396,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-24"
           >
+            <ConnectionBanner />
             {children}
           </motion.main>
         </AnimatePresence>
