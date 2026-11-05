@@ -18,18 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type Up = { id: string; title: string; when: string; people: number; series?: string; live?: boolean; href?: string };
-const demoUpcoming: Up[] = [
-  { id: "m1", title: "Midweek Bible Study", when: "Today · 7:00 PM", people: 60, series: "Weekly · Tue", live: true },
-  { id: "m2", title: "Sunday Service: Lekki Campus", when: "Sun 9 Nov · 9:00 AM", people: 320, series: "Weekly · Sun" },
-  { id: "m3", title: "Lekki Cell Group", when: "Thu 6 Nov · 6:30 PM", people: 14, series: "Weekly · Thu" },
-  { id: "m4", title: "Volunteer briefing: Media team", when: "Sat 8 Nov · 4:00 PM", people: 9 },
-];
 type Past = { id: string; title: string; when: string; attended: number; expected: number; summary: string; recording?: string; href?: string };
-const demoPast: Past[] = [
-  { id: "m9", title: "Sunday Service: Lekki Campus", when: "Sun 2 Nov", attended: 331, expected: 360, summary: "approved", recording: "1h 42m" },
-  { id: "m8", title: "Midweek Bible Study", when: "Tue 28 Oct", attended: 54, expected: 60, summary: "draft", recording: "58m" },
-  { id: "m7", title: "Lekki Cell Group", when: "Thu 30 Oct", attended: 11, expected: 14, summary: "none" },
-];
 
 export default function MeetingsPage() {
   const { vertical } = useApp();
@@ -49,15 +38,15 @@ export default function MeetingsPage() {
           const start = new Date(b.start).getTime();
           return { id: b.id, title: `${b.event} · ${b.name}`, when: fmt(b.start), people: 2, live: Math.abs(start - Date.now()) < 15 * 60 * 1000, href: `/room/${b.id}` };
         })
-    : demoUpcoming;
+    : [];
   const past: Past[] = live
     ? meetings.rows
         .filter((m) => m.ended_at || m.started_at)
         .map((m) => ({ id: m.room, title: m.title, when: fmt(m.started_at ?? m.created_at), attended: 0, expected: 0, summary: "none", href: `/attendance?room=${m.room}` }))
-    : demoPast;
+    : [];
 
   async function instant() {
-    if (!meetings.userId) return router.push("/room/live-demo");
+    if (!meetings.userId) return void toast.error("Log in to start a meeting");
     setStarting(true);
     try {
       const room = await startInstantMeeting(meetings.userId, `Instant ${t.meeting.toLowerCase()}`);
@@ -116,7 +105,7 @@ export default function MeetingsPage() {
                     </div>
                   </div>
                   <Button size="sm" variant={m.live ? "default" : "outline"} asChild>
-                    <Link href={m.href ?? "/room/live-demo"}>{m.live ? "Join" : "Open"}</Link>
+                    <Link href={m.href ?? "/meetings"}>{m.live ? "Join" : "Open"}</Link>
                   </Button>
                 </Card>
               </motion.div>

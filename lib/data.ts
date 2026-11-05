@@ -1,13 +1,12 @@
 "use client";
 /**
  * Data hooks for the host app and public booking pages.
- * Signed in with Supabase configured → real rows. Otherwise → the sample data, so the
- * design still works as a demo.
+ * Everything here reads from and writes to Supabase. Signed out → empty lists.
  */
 import * as React from "react";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase/client";
-import { bookings as sampleBookings, eventTypes as sampleEventTypes, type BookingStatus } from "@/lib/mock-data";
+import { type BookingStatus } from "@/lib/mock-data";
 
 export type EventTypeRow = {
   id: string;
@@ -69,8 +68,6 @@ const fromDbEvent = (e: DbEventType, i: number): EventTypeRow => ({
   active: e.is_active,
   color: colors[i % colors.length],
 });
-const sampleEvents = (): EventTypeRow[] =>
-  sampleEventTypes.map((e) => ({ ...e, currency: "NGN", capacity: "capacity" in e ? e.capacity : null }));
 
 /** Current user + profile. `live` is true when real data is in use. */
 export function useSession() {
@@ -105,7 +102,7 @@ export function useEventTypes() {
     if (sessionLoading) return;
     const supabase = getSupabase();
     if (!supabase || !user) {
-      setRows(sampleEvents());
+      setRows([]);
       setLoading(false);
       return;
     }
@@ -187,7 +184,7 @@ export function useBookings() {
     if (sessionLoading) return;
     const supabase = getSupabase();
     if (!supabase || !user) {
-      setRows(sampleBookings);
+      setRows([]);
       setLoading(false);
       return;
     }
@@ -246,34 +243,36 @@ export function useAvailability() {
   const { user, loading: sessionLoading } = useSession();
   const [weekly, setWeekly] = React.useState<WeeklyHours>(defaultWeekly);
   const [timezone, setTimezone] = React.useState("Africa/Lagos");
+  const [daysOff, setDaysOff] = React.useState<string[]>([]);
   const live = !!user;
   React.useEffect(() => {
     if (sessionLoading || !user) return;
     getSupabase()
       ?.from("availability")
-      .select("weekly, timezone")
+      .select("*")
       .eq("owner_id", user.id)
       .maybeSingle()
       .then(({ data }) => {
         if (data) {
           setWeekly(data.weekly as WeeklyHours);
           setTimezone(data.timezone);
+          setDaysOff((data.days_off as string[] | null) ?? []);
         }
       });
   }, [sessionLoading, user]);
   const save = React.useCallback(async () => {
     const supabase = getSupabase();
     if (!live || !supabase || !user) return { live: false };
-    const { error } = await supabase.from("availability").upsert({ owner_id: user.id, weekly, timezone, updated_at: new Date().toISOString() });
+    const { error } = await supabase.from("availability").upsert({ owner_id: user.id, weekly, timezone, days_off: daysOff, updated_at: new Date().toISOString() });
     if (error) throw error;
     return { live: true };
-  }, [live, user, weekly, timezone]);
-  return { weekly, setWeekly, timezone, setTimezone, save, live };
+  }, [live, user, weekly, timezone, daysOff]);
+  return { weekly, setWeekly, timezone, setTimezone, daysOff, setDaysOff, save, live };
 }
 
 /* ---------- Public booking pages ---------- */
 
-export type PublicHost = { id: string | null; name: string; username: string; timezone: string; events: EventTypeRow[]; weekly: WeeklyHours; live: boolean };
+export type PublicHost = { id: string | null; name: string; username: string; timezone: string; events: EventTypeRow[]; weekly: WeeklyHours; daysOff: string[]; live: boolean };
 
 export async function loadPublicHost(username: string): Promise<PublicHost | null> {
   const supabase = getSupabase();
@@ -283,7 +282,7 @@ export async function loadPublicHost(username: string): Promise<PublicHost | nul
     if (p) {
       const [{ data: ev }, { data: av }] = await Promise.all([
         supabase.from("event_types").select("*").eq("owner_id", p.id).eq("is_active", true).order("created_at"),
-        supabase.from("availability").select("weekly, timezone").eq("owner_id", p.id).maybeSingle(),
+        supabase.from("availability").select("*").eq("owner_id", p.id).maybeSingle(),
       ]);
       return {
         id: p.id,
@@ -292,12 +291,10 @@ export async function loadPublicHost(username: string): Promise<PublicHost | nul
         timezone: av?.timezone ?? p.timezone ?? "Africa/Lagos",
         events: ((ev as DbEventType[]) ?? []).map(fromDbEvent),
         weekly: (av?.weekly as WeeklyHours) ?? defaultWeekly,
+        daysOff: ((av as { days_off?: string[] } | null)?.days_off) ?? [],
         live: true,
       };
     }
-  }
-  if (username === "tunde") {
-    return { id: null, name: "Tunde Adebayo", username, timezone: "Africa/Lagos", events: sampleEvents().filter((e) => e.active), weekly: defaultWeekly, live: false };
   }
   return null;
 }
@@ -315,7 +312,9 @@ const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
  * Open slots for one calendar day. Times are interpreted in the host's timezone
  * (the app uses Africa/Lagos, UTC+1, by default; other offsets come from Intl).
  */
-export function slotsForDay(date: Date, weekly: WeeklyHours, duration: number, busy: { start: number; end: number }[], hostTz: string): Date[] {
+export function slotsForDay(date: Date, weekly: WeeklyHours, duration: number, busy: { start: number; end: number }[], hostTz: string, daysOff: string[] = []): Date[] {
+  const ymd = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  if (daysOff.includes(ymd)) return [];
   const ranges = weekly[dayNames[date.getDay()]] ?? [];
   const offsetMin = tzOffsetMinutes(hostTz, date);
   const out: Date[] = [];
@@ -348,7 +347,7 @@ function tzOffsetMinutes(tz: string, at: Date) {
 
 export async function createBooking(input: { eventTypeId: string; start: Date; name: string; email: string; phone?: string; answers?: Record<string, string>; method?: string; live: boolean }) {
   const supabase = getSupabase();
-  if (!input.live || !supabase) return { id: "demo", live: false };
+  if (!input.live || !supabase) throw new Error("Booking isn’t available right now.");
   const { data, error } = await supabase.rpc("create_booking", {
     p_event_type: input.eventTypeId,
     p_start: input.start.toISOString(),

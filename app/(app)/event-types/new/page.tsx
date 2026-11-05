@@ -1,4 +1,5 @@
 "use client";
+import { useSession } from "@/lib/data";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -114,6 +115,8 @@ function ToggleRow({ icon: Icon, label, desc, checked, onChange }: { icon: React
 }
 
 export default function NewEventTypePage() {
+  const { profile } = useSession();
+  const handle = profile?.username ?? "you";
   const router = useRouter();
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -206,7 +209,7 @@ export default function NewEventTypePage() {
                   <FormItem>
                     <FormLabel>Link</FormLabel>
                     <div className="flex items-center overflow-hidden rounded-lg border border-input bg-card shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
-                      <span className="border-r bg-muted px-3 py-2 text-sm text-muted-foreground">howfar.app/tunde/</span>
+                      <span className="border-r bg-muted px-3 py-2 text-sm text-muted-foreground">howfar.app/{handle}/</span>
                       <FormControl>
                         <input {...field} className="h-10 min-w-0 flex-1 bg-transparent px-3 text-base outline-none md:text-sm" />
                       </FormControl>
@@ -508,7 +511,7 @@ export default function NewEventTypePage() {
                 </div>
                 <CardContent className="space-y-3 pt-3">
                   <div>
-                    <p className="text-xs text-muted-foreground">Tunde Coaching</p>
+                    <p className="text-xs text-muted-foreground">{profile?.full_name ?? ""}</p>
                     <motion.h3 key={v.title} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} className="text-lg font-semibold">
                       {v.title || "Untitled"}
                     </motion.h3>
@@ -529,7 +532,7 @@ export default function NewEventTypePage() {
                   </div>
                 </CardContent>
               </Card>
-              <p className="text-xs text-muted-foreground">howfar.app/tunde/{v.slug}</p>
+              <p className="text-xs text-muted-foreground">howfar.app/{handle}/{v.slug}</p>
             </div>
           </aside>
         </div>

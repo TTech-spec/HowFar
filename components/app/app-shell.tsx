@@ -58,7 +58,7 @@ function useNav(): { main: NavItem[]; manage: NavItem[] } {
   return {
     main: [
       { href: "/dashboard", label: "Home", icon: LayoutDashboard },
-      { href: "/bookings", label: "Bookings", icon: CalendarCheck2, badge: "3" },
+      { href: "/bookings", label: "Bookings", icon: CalendarCheck2 },
       { href: "/meetings", label: t.meetings, icon: Video },
       { href: "/attendance", label: "Attendance", icon: ClipboardCheck },
       { href: "/giving", label: t.money, icon: moneyIcon },
@@ -105,6 +105,8 @@ function NavLink({ item, onClick }: { item: NavItem; onClick?: () => void }) {
 }
 
 function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
+  const { profile: wsProfile } = useSession();
+  const wsName = wsProfile?.full_name || "My workspace";
   const { vertical, setVertical } = useApp();
   const t = verticals[vertical];
   return (
@@ -121,7 +123,7 @@ function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
           </span>
           {!compact && (
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">{t.org}</span>
+              <span className="block truncate text-sm font-semibold">{wsName}</span>
               <span className="block truncate text-xs text-muted-foreground">{t.label} workspace</span>
             </span>
           )}
@@ -129,15 +131,14 @@ function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
-        <DropdownMenuLabel>Preview the design as…</DropdownMenuLabel>
+        <DropdownMenuLabel>Workspace type</DropdownMenuLabel>
         {(Object.keys(verticals) as Vertical[]).map((v) => {
           const it = verticals[v];
           return (
             <DropdownMenuItem key={v} onSelect={() => setVertical(v)}>
               <it.icon />
               <span className="flex-1">
-                <span className="block text-foreground">{it.org}</span>
-                <span className="block text-xs text-muted-foreground">{it.label}</span>
+                <span className="block text-foreground">{it.label}</span>
               </span>
               {v === vertical && <Check className="!text-primary" />}
             </DropdownMenuItem>
@@ -153,8 +154,8 @@ function UserMenu() {
   const t = verticals[vertical];
   const router = useRouter();
   const { profile, live } = useSession();
-  const name = live ? (profile?.full_name ?? "You") : t.person;
-  const handle = live ? (profile?.username ?? "") : t.person.toLowerCase().replace(/\s/g, "");
+  const name = profile?.full_name || "You";
+  const handle = profile?.username ?? "";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -171,7 +172,7 @@ function UserMenu() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href={`/book/${handle || "tunde"}`}>
+          <Link href={handle ? `/book/${handle}` : "/settings"}>
             <ExternalLink /> View booking page
           </Link>
         </DropdownMenuItem>
@@ -223,18 +224,6 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
           <NavLink key={i.href} item={i} onClick={onNavigate} />
         ))}
       </nav>
-      <div className="mt-auto rounded-xl border bg-card p-3">
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-medium">WhatsApp/SMS credits</span>
-          <span className="text-muted-foreground">1,240 left</span>
-        </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-          <div className="h-full w-[62%] rounded-full bg-accent" />
-        </div>
-        <Button variant="link" size="sm" className="mt-1 h-auto px-0 text-xs">
-          Top up in naira
-        </Button>
-      </div>
     </div>
   );
 }

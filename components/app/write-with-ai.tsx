@@ -11,14 +11,6 @@ import { toast } from "sonner";
 
 const tones = ["Formal", "Warm", "Pidgin"] as const;
 
-const samples: Record<(typeof tones)[number], string> = {
-  Formal:
-    "Dear {{invitee_name}},\n\nThis is a reminder that our Friday prayer meeting begins at {{start_time}}. You can join from your phone using this link: {{join_link}}.\n\nWe look forward to praying with you.",
-  Warm:
-    "Hi {{invitee_name}} 👋🏾\n\nJust a gentle reminder — Friday prayer starts at {{start_time}}. Tap here to join (works on low data too): {{join_link}}\n\nCan't wait to see you there! 🙏",
-  Pidgin:
-    "How far {{invitee_name}}! 👋🏾\n\nNo forget say Friday prayer go start by {{start_time}}. Just tap dis link join from your phone: {{join_link}}\n\nWe dey wait for you o! 🙏",
-};
 
 /**
  * AI writing assistant (AI v1). Human-in-the-loop: drafts are inserted into the
@@ -38,7 +30,7 @@ export function WriteWithAI({ onInsert, trigger }: { onInsert: (text: string) =>
       const res = await fetch("/api/ai/draft", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instruction: prompt, tone }) });
       const body = await res.json();
       if (res.ok) setDraft(body.draft);
-      else if (res.status === 503) setDraft(samples[tone]); // AI not set up: show a sample so the flow still works
+      else if (res.status === 503) toast.error("AI isn’t set up yet", { description: "Add an AI key in Vercel to turn on Write with AI." });
       else toast.error("Couldn’t write a draft", { description: body?.error?.message });
     } catch {
       toast.error("Couldn’t reach HowFar. Try again.");

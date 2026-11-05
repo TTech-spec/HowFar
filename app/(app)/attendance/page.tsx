@@ -3,7 +3,7 @@ import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCheck, Download, Search, Sparkles, UserPlus, History, AlertCircle, Link2 } from "lucide-react";
 import { toast } from "sonner";
-import { roster as seed, type AttendanceStatus } from "@/lib/mock-data";
+import { type AttendanceStatus } from "@/lib/mock-data";
 import { useMeetings, loadAttendance, saveAttendanceStatus } from "@/lib/meetings";
 import { cn, initials } from "@/lib/utils";
 import { useApp } from "@/components/providers";
@@ -30,7 +30,7 @@ const short: Record<AttendanceStatus, string> = { present: "P", late: "L", absen
 export default function AttendancePage() {
   const { vertical } = useApp();
   const t = verticals[vertical];
-  const [rows, setRows] = React.useState(seed);
+  const [rows, setRows] = React.useState<{ id: string; name: string; status: AttendanceStatus; method?: "auto" | "manual" | "self" | "qr"; joined?: string; onList: boolean; streak?: number }[]>([]);
   const [q, setQ] = React.useState("");
   const meetings = useMeetings();
   const [room, setRoom] = React.useState<string | null>(null);
@@ -81,7 +81,7 @@ export default function AttendancePage() {
               ? currentMeeting
                 ? `${currentMeeting.title} · ${new Date(currentMeeting.started_at ?? currentMeeting.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`
                 : "No meetings yet. People are marked automatically when they join your call."
-              : `${vertical === "church" ? "Lekki Cell Group: Midweek" : `${t.meeting}: Q4 onboarding`} · Tue 4 Nov, 7:00 PM WAT`}
+              : "Log in to see who attended your meetings."}
           </span>
         }
         actions={
@@ -203,11 +203,7 @@ export default function AttendancePage() {
                           {r.streak && <span className="text-destructive"> · missed {r.streak} in a row</span>}
                         </div>
                       </div>
-                      {!r.onList ? (
-                        <Button size="sm" variant="outline" className="shrink-0" onClick={() => toast.success("Matched to Chinedu Okafor", { description: "AI fuzzy match: 94% confidence" })}>
-                          <Link2 /> <span className="hidden sm:inline">Match</span>
-                        </Button>
-                      ) : null}
+                      
                       <div className="flex shrink-0 gap-1" role="radiogroup" aria-label={`Attendance for ${r.name}`}>
                         {statuses.map((s) => {
                           const active = r.status === s;
@@ -238,82 +234,18 @@ export default function AttendancePage() {
             </button>
           </Card>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <History className="size-3.5" /> Manual marks override auto-capture. Every edit is audit-logged.
+            <History className="size-3.5" /> Your manual marks override automatic ones.
           </p>
         </div>
 
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Self check-in</CardTitle>
-              <CardDescription>Show this on screen or print it for in-person venues.</CardDescription>
+              <CardTitle className="text-base">How it works</CardTitle>
             </CardHeader>
-            <CardContent className="flex items-center gap-4">
-              <Dialog>
-                <DialogTrigger asChild>
-                  <button aria-label="Enlarge QR code" className="rounded-lg transition-transform hover:scale-105">
-                    <FakeQR seed="checkin" className="size-28 border" />
-                  </button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-sm">
-                  <DialogHeader className="items-center text-center">
-                    <DialogTitle>Scan to check in</DialogTitle>
-                    <DialogDescription>Or enter code 4827 in the meeting</DialogDescription>
-                  </DialogHeader>
-                  <FakeQR seed="checkin" className="mx-auto size-64" />
-                </DialogContent>
-              </Dialog>
-              <div>
-                <div className="text-xs text-muted-foreground">Code</div>
-                <div className="font-mono text-3xl font-bold tracking-[0.2em]">4827</div>
-                <div className="text-xs text-muted-foreground">Expires in 14:52</div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-primary/25 bg-secondary/50">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Sparkles className="size-4 text-primary" /> Insights
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <div className="flex gap-2">
-                <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-                <p>
-                  <b>Emeka</b> has missed 3 sessions in a row. A &ldquo;We missed you&rdquo; message is drafted for you to review.
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <Link2 className="mt-0.5 size-4 shrink-0 text-primary" />
-                <p>
-                  Walk-in <b>&ldquo;Chinedu O.&rdquo;</b> probably matches <b>Chinedu Okafor</b>.
-                </p>
-              </div>
-              <Button size="sm" variant="outline" className="w-full">
-                Review drafts
-              </Button>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Methods running</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              {[
-                ["Auto-capture", "Present if they stay at least 50%, late if they join 10+ min after the start"],
-                ["One-tap manual", "Register Keeper: Ada N."],
-                ["Self check-in", "Code + QR"],
-              ].map(([a, b]) => (
-                <div key={a} className="flex items-start gap-2">
-                  <span className="mt-1.5 size-1.5 rounded-full bg-success" />
-                  <div>
-                    <div className="font-medium">{a}</div>
-                    <div className="text-xs text-muted-foreground">{b}</div>
-                  </div>
-                </div>
-              ))}
+            <CardContent className="space-y-2 text-sm text-muted-foreground">
+              <p>Everyone who joins your HowFar call is added here automatically, with the time they joined and how long they stayed.</p>
+              <p>Tap P, L, A or E to change anyone’s status. Your change is saved straight away.</p>
             </CardContent>
           </Card>
         </div>

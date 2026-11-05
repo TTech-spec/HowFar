@@ -16,8 +16,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { useApp } from "@/components/providers";
-import { verticals } from "@/lib/verticals";
+import { useBookings, useSession } from "@/lib/data";
+import { getSupabase } from "@/lib/supabase/client";
 
 const channels = [
   { id: "whatsapp", label: "WhatsApp", icon: MessageCircle, cost: 1 },
@@ -34,17 +34,39 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-const audiences = [
-  { v: "all", label: "Everyone who booked you", n: 0 },
-  { v: "upcoming", label: "People with an upcoming booking", n: 0 },
-  { v: "past", label: "People you’ve met before", n: 0 },
-];
+const audienceLabels = [
+  { v: "all", label: "Everyone who booked you" },
+  { v: "upcoming", label: "People with an upcoming booking" },
+  { v: "past", label: "People you’ve met before" },
+] as const;
+type Sent = { id: string; subject: string | null; body: string; recipients: number; delivered: number; created_at: string };
 
 const variables = ["{{invitee_name}}", "{{start_time}}", "{{join_link}}"];
 
 export default function MessagesPage() {
-  const { vertical } = useApp();
-  const org = verticals[vertical].org;
+  const { profile, user } = useSession();
+  const org = profile?.full_name || "You";
+  const { rows: bookings } = useBookings();
+  const [history, setHistory] = React.useState<Sent[]>([]);
+  const loadHistory = React.useCallback(() => {
+    const supabase = getSupabase();
+    if (!supabase || !user) return;
+    supabase
+      .from("messages_sent")
+      .select("id, subject, body, recipients, delivered, created_at")
+      .order("created_at", { ascending: false })
+      .limit(5)
+      .then(({ data }) => setHistory((data as Sent[]) ?? []));
+  }, [user]);
+  React.useEffect(loadHistory, [loadHistory]);
+  const uniq = (list: typeof bookings) => new Set(list.map((b) => b.email.toLowerCase())).size;
+  const live = bookings.filter((b) => b.status !== "cancelled");
+  const counts = {
+    all: uniq(live),
+    upcoming: uniq(live.filter((b) => Date.parse(b.start) > Date.now())),
+    past: uniq(live.filter((b) => Date.parse(b.start) <= Date.now())),
+  };
+  const audiences = audienceLabels.map((a) => ({ ...a, n: counts[a.v] }));
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { audience: "all", channels: ["whatsapp", "email"], subject: "", body: "", schedule: "now" },
@@ -79,6 +101,7 @@ export default function MessagesPage() {
             const skipped = (out.skippedChannels as string[] | undefined)?.length ? ` Not set up yet: ${out.skippedChannels.join(", ")}.` : "";
             toast.success(`Sent to ${out.delivered} of ${out.recipients} people`, { description: skipped || undefined });
             form.reset({ ...vals, body: "" });
+            loadHistory();
           })}
           className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"
           noValidate
@@ -197,9 +220,6 @@ export default function MessagesPage() {
                   Each person gets one message per channel. Use {"{{invitee_name}}"} to greet them by name.
                 </div>
                 <div className="flex gap-2 sm:ml-auto">
-                  <Button type="button" variant="outline" className="flex-1 sm:flex-none" onClick={() => form.setValue("schedule", "later")}>
-                    <CalendarClock /> Schedule
-                  </Button>
                   <Button type="submit" className="flex-1 sm:flex-none">
                     <Send /> Send now
                   </Button>
@@ -227,16 +247,16 @@ export default function MessagesPage() {
             <Card>
               <CardContent className="space-y-2 p-4 text-sm">
                 <div className="font-medium">Recent</div>
-                {[
-                  { t: "Sunday reminder", s: "Delivered 1,198 / 1,240", b: "success" as const },
-                  { t: "We missed you (auto)", s: "Awaiting your approval", b: "accent" as const },
-                ].map((r) => (
-                  <div key={r.t} className="flex items-center justify-between gap-2 border-t pt-2">
-                    <div>
-                      <div className="text-sm">{r.t}</div>
-                      <div className="text-xs text-muted-foreground">{r.s}</div>
+                {history.length === 0 && <p className="text-xs text-muted-foreground">Messages you send show up here.</p>}
+                {history.map((r) => (
+                  <div key={r.id} className="flex items-center justify-between gap-2 border-t pt-2">
+                    <div className="min-w-0">
+                      <div className="truncate text-sm">{r.subject || r.body.slice(0, 40)}</div>
+                      <div className="text-xs text-muted-foreground">
+                        Delivered {r.delivered} / {r.recipients} · {new Date(r.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
+                      </div>
                     </div>
-                    <Badge variant={r.b}>{r.b === "success" ? "Sent" : "Draft"}</Badge>
+                    <Badge variant="success">Sent</Badge>
                   </div>
                 ))}
               </CardContent>

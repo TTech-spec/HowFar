@@ -318,10 +318,7 @@ export default function RoomPage() {
             }
             return;
           }
-          setMic(o.mic);
-          setCam(o.cam);
-          setSaver(o.saver);
-          setJoined(true);
+          toast.error("Calls aren’t set up yet", { description: "Add the LiveKit keys in Vercel to turn on calls." });
         }}
       />
     );

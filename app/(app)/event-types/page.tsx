@@ -17,7 +17,7 @@ const kindIcon = { "one-on-one": Video, group: Users, package: Package } as cons
 export default function EventTypesPage() {
   const { rows: eventTypes, setActive, live, loading } = useEventTypes();
   const { profile } = useSession();
-  const handle = profile?.username ?? "tunde";
+  const handle = profile?.username ?? "";
   return (
     <div>
       <PageHeader

@@ -115,7 +115,7 @@ export default function BookingFlowPage() {
     setSaving(true);
     try {
       const res = await createBooking({ eventTypeId: event.id, start: new Date(time), name: v.name, email: v.email, phone: v.phone || undefined, answers: { focus: v.focus }, method: paymentMethod, live: host.live });
-      setBookingId(res.id === "demo" ? "live-demo" : res.id);
+      setBookingId(res.id);
       if (res.live) fetch(`/api/bookings/${res.id}/notify`, { method: "POST" }).catch(() => {});
       return true;
     } catch (e) {
@@ -153,7 +153,7 @@ export default function BookingFlowPage() {
   const first = new Date(year, month, 1).getDay();
   const daysIn = new Date(year, month + 1, 0).getDate();
   const today = month === now.getMonth() ? now.getDate() : 0;
-  const slotsOn = (d: number) => (host && event ? slotsForDay(new Date(year, month, d), host.weekly, event.duration, busy, host.timezone) : []);
+  const slotsOn = (d: number) => (host && event ? slotsForDay(new Date(year, month, d), host.weekly, event.duration, busy, host.timezone, host.daysOff) : []);
   const daySlots = day ? slotsOn(day) : [];
   const dateLabel = day ? new Date(year, month, day).toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long" }) : "";
 

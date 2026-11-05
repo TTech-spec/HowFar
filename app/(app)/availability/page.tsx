@@ -47,7 +47,8 @@ function TimeSelect({ value, onChange }: { value: string; onChange: (v: string) 
 }
 
 export default function AvailabilityPage() {
-  const { weekly: hours, setWeekly: setHours, timezone, setTimezone, save, live } = useAvailability();
+  const { weekly: hours, setWeekly: setHours, timezone, setTimezone, daysOff, setDaysOff, save, live } = useAvailability();
+  const [offDraft, setOffDraft] = React.useState("");
   const [saving, setSaving] = React.useState(false);
 
   const update = (day: string, fn: (r: Range[]) => Range[]) => setHours((h) => ({ ...h, [day]: fn(h[day] ?? []) }));
@@ -165,60 +166,41 @@ export default function AvailabilityPage() {
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Date overrides</CardTitle>
+              <CardTitle className="text-base">Days off</CardTitle>
               <CardDescription>Holidays, travel, special services.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
-              {[
-                { d: "Fri, 25 Dec", note: "Unavailable: Christmas" },
-                { d: "Thu, 1 Jan", note: "Unavailable: New Year" },
-                { d: "Sat, 14 Nov", note: "10:00 to 13:00 only" },
-              ].map((o) => (
-                <div key={o.d} className="flex items-center gap-3 rounded-lg border p-3">
+              {daysOff.length === 0 && <p className="text-sm text-muted-foreground">No days off. Add a date and nobody can book you that day.</p>}
+              {[...daysOff].sort().map((d) => (
+                <div key={d} className="flex items-center gap-3 rounded-lg border p-3">
                   <CalendarOff className="size-4 text-muted-foreground" />
                   <div className="flex-1">
-                    <div className="text-sm font-medium">{o.d}</div>
-                    <div className="text-xs text-muted-foreground">{o.note}</div>
+                    <div className="text-sm font-medium">{new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</div>
+                    <div className="text-xs text-muted-foreground">Unavailable all day</div>
                   </div>
-                  <Button variant="ghost" size="icon-sm" aria-label="Remove">
+                  <Button variant="ghost" size="icon-sm" aria-label="Remove" onClick={() => setDaysOff(daysOff.filter((x) => x !== d))}>
                     <Trash2 />
                   </Button>
                 </div>
               ))}
-              <Button variant="outline" size="sm" className="w-full">
-                <Plus /> Add override
-              </Button>
+              <div className="flex gap-2">
+                <input type="date" value={offDraft} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setOffDraft(e.target.value)} aria-label="Day off" className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm" />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (!offDraft) return;
+                    if (!daysOff.includes(offDraft)) setDaysOff([...daysOff, offDraft]);
+                    setOffDraft("");
+                  }}
+                >
+                  <Plus /> Add
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">Press Save to apply.</p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Connected calendars</CardTitle>
-              <CardDescription>We check these for conflicts and add confirmed bookings to them.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <div className="flex items-center gap-3 rounded-lg border p-3">
-                <span className="grid size-8 place-items-center rounded-md bg-info/15 text-sm font-bold text-info">G</span>
-                <div className="flex-1">
-                  <div className="text-sm font-medium">Google Calendar</div>
-                  <div className="text-xs text-muted-foreground">tunde@gmail.com</div>
-                </div>
-                <Badge variant="success">
-                  <CheckCircle2 /> Synced
-                </Badge>
-              </div>
-              <div className="flex items-center gap-3 rounded-lg border border-warning/50 bg-warning/5 p-3">
-                <span className="grid size-8 place-items-center rounded-md bg-muted text-sm font-bold">M</span>
-                <div className="flex-1">
-                  <div className="text-sm font-medium">Outlook</div>
-                  <div className="text-xs text-muted-foreground">Token expired. Sync paused.</div>
-                </div>
-                <Button size="sm" variant="outline">
-                  <RefreshCw /> Reconnect
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
         </div>
       </div>
     </div>
