@@ -1,4 +1,6 @@
 "use client";
+import { SearchButton } from "@/components/app/search";
+import { NotificationBell } from "@/components/app/notifications";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import * as React from "react";
 import Link from "next/link";
@@ -355,11 +357,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <WorkspaceSwitcher compact />
           </div>
 
-          <button aria-label="Search" className="ml-auto flex h-10 items-center gap-2 rounded-lg border bg-card px-3 text-sm text-muted-foreground shadow-xs transition-colors hover:bg-muted sm:ml-0 sm:w-full sm:max-w-sm">
-            <Search className="size-4" />
-            <span className="hidden sm:inline">Search people, bookings, payments…</span>
-            <kbd className="ml-auto hidden rounded border bg-muted px-1.5 font-mono text-[10px] sm:inline">⌘K</kbd>
-          </button>
+          <SearchButton />
 
           <div className="flex items-center gap-1 sm:ml-auto">
             <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme" className="hidden sm:inline-flex">
@@ -374,10 +372,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Sparkles />
             </Button>
-            <Button variant="ghost" size="icon" className="relative" aria-label="Notifications">
-              <Bell />
-              <span className="absolute top-2 right-2.5 size-2 rounded-full bg-destructive ring-2 ring-background" />
-            </Button>
+            <NotificationBell />
             <NewActionSheet>
               <Button className="hidden md:inline-flex">
                 <Plus /> New

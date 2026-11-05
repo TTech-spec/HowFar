@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   for (const w of windows) {
     const { data: due } = await admin
       .from("bookings")
-      .select("id, invitee_name, invitee_email, invitee_phone, answers, start_at, event_types(title), profiles!bookings_host_id_fkey(full_name, timezone)")
+      .select("id, host_id, invitee_name, invitee_email, invitee_phone, answers, start_at, event_types(title), profiles!bookings_host_id_fkey(full_name, timezone, notify_prefs)")
       .eq("status", "confirmed")
       .is(w.key, null)
       .gte("start_at", new Date(w.from).toISOString())
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
       .limit(200);
     for (const b of due ?? []) {
       const et = (Array.isArray(b.event_types) ? b.event_types[0] : b.event_types) as { title: string } | null;
-      const host = (Array.isArray(b.profiles) ? b.profiles[0] : b.profiles) as { full_name: string | null; timezone: string | null } | null;
+      const host = (Array.isArray(b.profiles) ? b.profiles[0] : b.profiles) as { full_name: string | null; timezone: string | null; notify_prefs?: { starting?: boolean } | null } | null;
       const title = et?.title ?? "your meeting";
       const when = formatWhen(b.start_at, host?.timezone ?? "Africa/Lagos");
       const join = `${appUrl()}/room/${b.id}`;
@@ -41,6 +41,9 @@ export async function GET(request: Request) {
         sendEmail(b.invitee_email, `Reminder: ${title} ${w.label}`, `Hi ${b.invitee_name},\n\n${line}\n\nNeed to change it? Reply to this email.`),
         b.invitee_phone && (b.answers as { whatsapp?: boolean } | null)?.whatsapp !== false ? sendSms(b.invitee_phone, `HowFar: ${line}`, "whatsapp") : Promise.resolve(null),
       ]);
+      // Tell the host too (shows in the bell, and on their phone if alerts are on).
+      if (w.key === "reminded_1h_at" && host?.notify_prefs?.starting !== false)
+        await admin.from("notifications").insert({ user_id: b.host_id, kind: "starting", title: `${title} with ${b.invitee_name} starts ${w.label}`, body: when, href: `/room/${b.id}` });
       await admin.from("bookings").update({ [w.key]: new Date().toISOString() }).eq("id", b.id);
       sent++;
     }

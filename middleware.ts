@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "@/lib/supabase/config";
 
 /** Host app pages: signed-in only once Supabase is configured. */
-const appRoutes = ["/dashboard", "/bookings", "/event-types", "/availability", "/meetings", "/attendance", "/giving", "/messages", "/settings", "/onboarding"];
+const appRoutes = ["/dashboard", "/bookings", "/event-types", "/availability", "/meetings", "/attendance", "/giving", "/messages", "/settings", "/onboarding", "/notifications"];
 
 /** Keeps the Supabase session cookie fresh on every request. No-op in demo mode. */
 export async function middleware(request: NextRequest) {

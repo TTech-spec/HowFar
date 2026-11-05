@@ -26,9 +26,14 @@ const groups: Record<string, BookingStatus[]> = {
 export default function BookingsPage() {
   const [tab, setTab] = React.useState("upcoming");
   const [q, setQ] = React.useState("");
+  // Opened from search with ?q=…: start filtered to that person.
+  React.useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("q");
+    if (fromUrl) setQ(fromUrl);
+  }, []);
   const { rows, setStatus: saveStatus, live, loading } = useBookings();
 
-  const filtered = rows.filter((b) => groups[tab].includes(b.status) && b.name.toLowerCase().includes(q.toLowerCase()));
+  const filtered = rows.filter((b) => groups[tab].includes(b.status) && (b.name + " " + b.email).toLowerCase().includes(q.toLowerCase()));
   const count = (k: string) => rows.filter((b) => groups[k].includes(b.status)).length;
 
   function setStatus(id: string, status: BookingStatus, msg: string) {
