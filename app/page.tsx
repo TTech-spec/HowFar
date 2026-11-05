@@ -22,9 +22,9 @@ const INK = "#1c1b17";
 const YELLOW = "#f7d21e";
 
 const LINES: { text: string; color: string }[] = [
-  { text: "let’s meet.", color: INK },
-  { text: "get booked faster", color: INK },
-  { text: "host meetings", color: INK },
+  { text: "Let’s meet.", color: INK },
+  { text: "Get booked faster", color: INK },
+  { text: "Host meetings", color: INK },
 ];
 const LAST = LINES.length - 1;
 
@@ -117,12 +117,12 @@ export default function Landing() {
             <Logo withText={false} className="[&_svg]:size-10 md:[&_svg]:size-12" />
           </Link>
           <nav className="flex items-center gap-4 text-[14px] font-bold md:gap-6 md:text-[15px]">
-            <InstallAppButton className="hover:opacity-70">install</InstallAppButton>
+            <InstallAppButton className="hover:opacity-70">Install</InstallAppButton>
             <Link href="/login" className="hover:opacity-70">
-              log in
+              Log in
             </Link>
             <Link href="/signup" className="rounded-full border-[1.5px] border-current px-4 py-2 transition-opacity hover:opacity-80 md:px-5 md:py-2.5">
-              get howfar
+              Get HowFar
             </Link>
           </nav>
         </header>
@@ -198,22 +198,22 @@ export default function Landing() {
           <p className="opacity-70">© {new Date().getFullYear()} HowFar</p>
           <nav aria-label="More about HowFar" className="flex flex-wrap justify-center gap-x-4 gap-y-1 font-bold md:gap-x-6">
             <Link href="/about" className="hover:underline">
-              about
+              About
             </Link>
             <Link href="/features" className="hover:underline">
-              features
+              Features
             </Link>
             <Link href="/how-it-works" className="hover:underline">
-              how it works
+              How it works
             </Link>
             <Link href="/features#industries" className="hover:underline">
-              industries
+              Industries
             </Link>
             <Link href="/about#faq" className="hover:underline">
               FAQs
             </Link>
             <Link href="/privacy" className="hover:underline">
-              privacy
+              Privacy
             </Link>
           </nav>
         </footer>

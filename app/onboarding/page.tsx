@@ -6,11 +6,73 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, Camera, Check, Clock, Loader2 } from "lucide-react";
+import { ArrowLeft, Camera, Check, Loader2, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/logo";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase/client";
+import { allCountries, allCurrencies, POPULAR, type Country } from "@/lib/countries";
+
+function timezones(current: string) {
+  let list: string[] = [];
+  try {
+    list = Intl.supportedValuesOf("timeZone");
+  } catch {}
+  return Array.from(new Set([current, ...list].filter(Boolean)));
+}
+
+/** Search every country; popular ones show first when the box is empty. */
+function CountryPicker({ value, onPick }: { value: string; onPick: (c: Country) => void }) {
+  const [q, setQ] = React.useState("");
+  const all = React.useMemo(() => allCountries(), []);
+  const query = q.trim().toLowerCase();
+  const list = query
+    ? all
+        .filter((c) => c.name.toLowerCase().includes(query) || c.code.toLowerCase() === query || c.currency.toLowerCase() === query)
+        .sort((x, y) => Number(!x.name.toLowerCase().startsWith(query)) - Number(!y.name.toLowerCase().startsWith(query)))
+    : [...POPULAR.map((code) => all.find((c) => c.code === code)!), ...(POPULAR.includes(value) ? [] : all.filter((c) => c.code === value))];
+  return (
+    <div className="space-y-2">
+      <label className="flex items-center gap-2 rounded-[1.1rem] border-[1.5px] bg-card px-4 py-3 focus-within:border-foreground focus-within:shadow-[0_0_0_4px_rgb(247_210_30/0.45)]">
+        <Search className="size-5 shrink-0 text-muted-foreground" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your country" aria-label="Search your country" className="w-full min-w-0 bg-transparent text-[17px] outline-none" autoComplete="off" />
+        {q && (
+          <button type="button" aria-label="Clear search" onClick={() => setQ("")} className="text-muted-foreground">
+            <X className="size-4" />
+          </button>
+        )}
+      </label>
+      {!query && <p className="px-1 text-xs font-bold tracking-wider text-muted-foreground uppercase">Popular</p>}
+      <div className="grid max-h-[17.5rem] grid-cols-1 gap-2 overflow-y-auto pr-1">
+        {list.length === 0 && <p className="px-1 py-3 text-sm text-muted-foreground">No country matches “{q}”.</p>}
+        {list.map((c) => {
+          const on = value === c.code;
+          return (
+            <motion.button
+              key={c.code}
+              type="button"
+              whileTap={{ scale: 0.98 }}
+              onClick={() => onPick(c)}
+              aria-pressed={on}
+              className={cn("flex items-center justify-between gap-3 rounded-2xl border-2 bg-card px-4 py-3 text-left text-[17px] font-bold transition-colors", on ? "border-foreground" : "border-border hover:border-foreground/40")}
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="text-2xl leading-none">{c.flag}</span>
+                <span className="truncate">{c.name}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="text-xs font-semibold text-muted-foreground">{c.currency}</span>
+                <span className={cn("grid size-6 place-items-center rounded-full border-2 transition-colors", on ? "border-foreground bg-foreground text-background" : "border-border")}>
+                  {on && <Check className="size-3.5" strokeWidth={3} />}
+                </span>
+              </span>
+            </motion.button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 import { useApp } from "@/components/providers";
 import type { Vertical } from "@/lib/verticals";
 
@@ -71,12 +133,6 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 const stepFields: (keyof Values)[][] = [["username", "language"], ["business_size", "team", "industry"], ["country", "currency", "timezone"], ["channels", "bank", "account"]];
 
-const countries = [
-  { v: "NG", label: "🇳🇬 Nigeria", currency: "NGN", tz: "Africa/Lagos (WAT)" },
-  { v: "GH", label: "🇬🇭 Ghana", currency: "GHS", tz: "Africa/Accra (GMT)" },
-  { v: "KE", label: "🇰🇪 Kenya", currency: "KES", tz: "Africa/Nairobi (EAT)" },
-  { v: "ZA", label: "🇿🇦 South Africa", currency: "ZAR", tz: "Africa/Johannesburg (SAST)" },
-];
 
 function Box({ label, children, error, active }: { label: string; children: React.ReactNode; error?: string; active?: boolean }) {
   return (
@@ -148,9 +204,19 @@ export default function OnboardingPage() {
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     mode: "onTouched",
-    defaultValues: { username: "", language: "English", business_size: "", team: "", industry: "", country: "NG", currency: "NGN", timezone: "Africa/Lagos (WAT)", channels: ["whatsapp", "sms", "email"], bank: "GTBank", account: "" },
+    defaultValues: { username: "", language: "English", business_size: "", team: "", industry: "", country: "NG", currency: "NGN", timezone: "Africa/Lagos", channels: ["whatsapp", "sms", "email"], bank: "GTBank", account: "" },
   });
   const v = useWatch({ control: form.control });
+  // Start on the country this phone is in (from its timezone), if we know it.
+  React.useEffect(() => {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const c = allCountries().find((x) => x.tz === tz);
+    if (c) {
+      form.setValue("country", c.code);
+      form.setValue("currency", c.currency);
+    }
+    if (tz) form.setValue("timezone", tz);
+  }, [form]);
   const { errors } = form.formState;
   const usernameOk = !errors.username && !taken && (v.username?.length ?? 0) >= 3;
   const accountOk = /^\d{10}$/.test(v.account ?? "");
@@ -320,7 +386,7 @@ export default function OnboardingPage() {
                 {step === 1 && (
                   <>
                     <h1 className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.03em]">What best describes you?</h1>
-                    <p className="-mt-1 text-base text-muted-foreground">Pick one from each column. We’ll shape your dashboard and words around it.</p>
+                    <p className="-mt-1 text-base text-muted-foreground">Pick one from each column. Tap again to unselect.</p>
                     <div className="grid grid-cols-1 overflow-hidden rounded-[1.5rem] border-[1.5px] bg-card md:grid-cols-3 md:divide-x">
                       {roleGroups.map((g) => (
                         <fieldset key={g.field} className="border-b p-5 last:border-b-0 md:border-b-0 md:p-7">
@@ -335,7 +401,7 @@ export default function OnboardingPage() {
                                   key={o.v}
                                   whileTap={{ scale: 0.97 }}
                                   aria-pressed={on}
-                                  onClick={() => form.setValue(g.field, o.v, { shouldValidate: true })}
+                                  onClick={() => form.setValue(g.field, on ? "" : o.v, { shouldValidate: true })}
                                   className={cn(
                                     "relative rounded-2xl border-[1.5px] px-3 py-2.5 text-left transition-colors md:border-transparent md:px-3 md:py-3",
                                     on ? "border-foreground bg-accent text-[#1c1b17] md:border-foreground" : "hover:bg-muted"
@@ -363,45 +429,31 @@ export default function OnboardingPage() {
                   <>
                     <h1 className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.03em]">Where are you?</h1>
                     <p className="-mt-1 text-base text-muted-foreground">So we show the right times, currency and ways to pay.</p>
-                    <div className="grid grid-cols-1 gap-2">
-                      {countries.map((c) => {
-                        const on = v.country === c.v;
-                        return (
-                          <motion.button
-                            key={c.v}
-                            type="button"
-                            whileTap={{ scale: 0.98 }}
-                            onClick={() => {
-                              form.setValue("country", c.v);
-                              form.setValue("currency", c.currency);
-                              form.setValue("timezone", c.tz);
-                            }}
-                            aria-pressed={on}
-                            className={cn("flex items-center justify-between rounded-2xl border-2 bg-card px-4 py-3.5 text-left text-lg font-bold transition-colors", on ? "border-foreground" : "border-border hover:border-foreground/40")}
-                          >
-                            {c.label}
-                            <span className={cn("grid size-6 place-items-center rounded-full border-2 transition-colors", on ? "border-foreground bg-foreground text-background" : "border-border")}>
-                              {on && <Check className="size-3.5" strokeWidth={3} />}
-                            </span>
-                          </motion.button>
-                        );
-                      })}
-                    </div>
+                    <CountryPicker
+                      value={v.country ?? ""}
+                      onPick={(c) => {
+                        form.setValue("country", c.code);
+                        form.setValue("currency", c.currency);
+                        form.setValue("timezone", c.tz);
+                      }}
+                    />
                     <div className="grid grid-cols-2 gap-3">
                       <Box label="Currency">
                         <select {...form.register("currency")} className="w-full bg-transparent py-0.5 text-[17px] outline-none">
-                          {["NGN", "GHS", "KES", "ZAR", "USD"].map((c) => (
+                          {allCurrencies().map((c) => (
                             <option key={c}>{c}</option>
                           ))}
                         </select>
                       </Box>
-                      <div className="flex items-center gap-2 rounded-[1.1rem] bg-muted px-4 py-2.5 text-sm">
-                        <Clock className="size-4 shrink-0" />
-                        <span className="min-w-0">
-                          <span className="block font-bold">Timezone</span>
-                          <span className="block truncate">{v.timezone}</span>
-                        </span>
-                      </div>
+                      <Box label="Timezone">
+                        <select {...form.register("timezone")} className="w-full bg-transparent py-0.5 text-[15px] outline-none">
+                          {timezones(v.timezone ?? "").map((z) => (
+                            <option key={z} value={z}>
+                              {z.replace(/_/g, " ")}
+                            </option>
+                          ))}
+                        </select>
+                      </Box>
                     </div>
                   </>
                 )}
