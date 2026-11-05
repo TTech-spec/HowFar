@@ -52,7 +52,7 @@ export function NotificationList({ n, onNavigate, cards = false }: { n: Hook; on
       </div>
       {!n.loading && list.length === 0 && (
         <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
-          <span className="grid size-16 place-items-center rounded-full border-[1.5px] border-foreground bg-card shadow-[3px_3px_0_var(--foreground)]">
+          <span className="grid size-16 place-items-center rounded-full border-[1.5px] border-border bg-card">
             <Bell className="size-7" />
           </span>
           <p className="text-lg font-extrabold">You’re all caught up</p>
@@ -73,7 +73,7 @@ export function NotificationList({ n, onNavigate, cards = false }: { n: Hook; on
                     className={cn(
                       "flex gap-3 px-4 py-3",
                       cards ? "rounded-[1.25rem] border-[1.5px] bg-card" : unread && "bg-background",
-                      cards && (x.live ? "border-foreground shadow-[3px_3px_0_var(--foreground)]" : "border-border")
+                      cards && (x.live ? "border-foreground" : "border-border")
                     )}
                   >
                     <span className={cn("grid size-10 shrink-0 place-items-center rounded-full border-[1.5px] [&_svg]:size-[18px]", s.badge)}>
@@ -129,7 +129,7 @@ export function NotificationBell() {
             {bell}
           </button>
         </PopoverTrigger>
-        <PopoverContent align="end" sideOffset={10} className="w-[400px] overflow-hidden rounded-[1.4rem] border-[1.5px] border-foreground p-0 shadow-[5px_5px_0_var(--foreground)]">
+        <PopoverContent align="end" sideOffset={10} className="w-[400px] overflow-hidden rounded-[1.25rem] border border-border p-0 shadow-[0_12px_40px_-12px_rgb(28_27_23/0.18)]">
           <div className="flex items-center justify-between px-4 pt-4 pb-3">
             <h2 className="text-lg font-extrabold">Notifications</h2>
             <button onClick={n.markAllRead} className="flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-bold underline-offset-2 hover:underline">
@@ -165,7 +165,7 @@ export function PushCard({ userId }: { userId: string | null }) {
   }, []);
   if (state === "loading" || state === "unsupported" || state === "on" || dismissed || !userId) return null;
   return (
-    <div className="mx-3 mb-3 space-y-2.5 rounded-[1.4rem] border-[1.5px] border-[#1c1b17] bg-[#f7d21e] p-4 text-[#1c1b17] shadow-[4px_4px_0_#1c1b17]">
+    <div className="mx-3 mb-3 space-y-2.5 rounded-[1.4rem] bg-[#f7d21e] p-4 text-[#1c1b17]">
       <div className="flex items-center gap-2.5">
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#1c1b17] text-[#f7d21e]">
           <Bell className="size-4" />
