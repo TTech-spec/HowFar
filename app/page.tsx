@@ -22,7 +22,6 @@ const INK = "#1c1b17";
 const YELLOW = "#f7d21e";
 
 const LINES: { text: string; color: string }[] = [
-  { text: "howfar?", color: INK },
   { text: "let’s meet.", color: INK },
   { text: "get booked faster", color: INK },
   { text: "host meetings", color: INK },
@@ -135,8 +134,8 @@ export default function Landing() {
             className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-6"
             style={{ opacity: 1 - firstOut, transform: `translateY(${-24 * firstOut}px)` }}
           >
-            <h2 aria-label="HowFar" className="flex overflow-hidden px-2 pb-[0.06em] text-[clamp(4.5rem,min(22vw,26vh),15rem)] leading-[0.95] font-extrabold tracking-[-0.045em]">
-              {"HowFar".split("").map((ch, i) => (
+            <h2 aria-label="HowFar?" className="flex overflow-hidden px-2 pb-[0.06em] text-[clamp(4rem,min(19vw,24vh),14rem)] leading-[0.95] font-extrabold tracking-[-0.045em]">
+              {"HowFar?".split("").map((ch, i) => (
                 <motion.span
                   key={i}
                   aria-hidden
