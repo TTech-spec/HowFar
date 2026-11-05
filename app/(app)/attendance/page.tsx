@@ -10,7 +10,6 @@ import { useApp } from "@/components/providers";
 import { verticals } from "@/lib/verticals";
 import { PageHeader } from "@/components/app/page-header";
 import { attendanceStyles } from "@/components/app/status-badge";
-import { FakeQR } from "@/components/app/qr";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

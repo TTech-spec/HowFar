@@ -94,6 +94,18 @@ export function useSession() {
         const res = await supabase.from("profiles").select("id, full_name, username, timezone").eq("id", user.id).maybeSingle();
         if (res.error) reportDbError("your profile", res.error);
         profile = (res.data as Profile | null) ?? null;
+        // Name saved at sign-up (email form) or by Google/Apple.
+        const meta = (user.user_metadata ?? {}) as Record<string, string | undefined>;
+        const metaName = (meta.full_name || meta.name || "").trim() || null;
+        if (!res.error && !profile) {
+          // Profile row missing (account made before the database was set up): create it.
+          const ins = await supabase.from("profiles").upsert({ id: user.id, email: user.email, full_name: metaName }).select("id, full_name, username, timezone").maybeSingle();
+          profile = (ins.data as Profile | null) ?? { id: user.id, full_name: metaName, username: null, timezone: null };
+        } else if (profile && !profile.full_name && metaName) {
+          await supabase.from("profiles").update({ full_name: metaName }).eq("id", user.id);
+          profile = { ...profile, full_name: metaName };
+        }
+        if (profile && !profile.full_name) profile = { ...profile, full_name: user.email?.split("@")[0] ?? null };
       }
       if (alive) setState({ user, profile, loading: false });
     });

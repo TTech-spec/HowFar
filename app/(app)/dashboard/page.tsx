@@ -14,7 +14,8 @@ import { stagger, fadeUp } from "@/lib/motion";
 import { StatCard } from "@/components/app/stat-card";
 import { MiniBars } from "@/components/app/mini-bars";
 import { BookingStatusBadge } from "@/components/app/status-badge";
-import { FakeQR } from "@/components/app/qr";
+import { QRCode } from "@/components/app/qr";
+import { InstallAppButton } from "@/components/install-app";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -133,6 +134,15 @@ export default function DashboardPage() {
         </Card>
       </motion.div>
 
+      <InstallAppButton className="flex w-full items-center gap-3 rounded-2xl border-[1.5px] bg-card p-3 text-left transition-colors hover:bg-muted">
+        <img src="/icons/icon-192.png" alt="" className="size-11 rounded-xl" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold">Install HowFar on your phone</span>
+          <span className="block text-sm text-muted-foreground">Open it from your home screen like any app.</span>
+        </span>
+        <span className="rounded-full bg-foreground px-4 py-2 text-sm font-bold text-background">Install</span>
+      </InstallAppButton>
+
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {stats.map((s) => (
           <StatCard key={s.label} {...s} />
@@ -156,10 +166,16 @@ export default function DashboardPage() {
           <Card className="h-full">
             <CardHeader className="pb-2">
               <CardTitle className="text-base">Your booking page</CardTitle>
-              <CardDescription>{handle ? `howfar.app/book/${handle}` : "Pick a username in Settings"}</CardDescription>
+              <CardDescription>{link ? link.replace(/^https?:\/\//, "") : "Pick a username in Settings"}</CardDescription>
             </CardHeader>
             <CardContent className="flex items-center gap-4">
-              <FakeQR seed={handle || "howfar"} className="size-24 border" />
+              {link ? (
+                <a href={link} target="_blank" rel="noreferrer" aria-label="Open booking page">
+                  <QRCode value={link} label={`QR code for ${link}`} className="size-24 border" />
+                </a>
+              ) : (
+                <div className="grid size-24 place-items-center rounded-lg border text-center text-[11px] text-muted-foreground">Set a username</div>
+              )}
               <div className="flex flex-1 flex-col gap-2">
                 <Button size="sm" variant="outline" disabled={!link} onClick={() => copy(link, "Link copied")}>
                   <Copy /> Copy link

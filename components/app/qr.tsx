@@ -1,3 +1,5 @@
+"use client";
+import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /** Decorative deterministic QR-style glyph for mockups (real app: generate from the URL). */
@@ -30,4 +32,20 @@ export function FakeQR({ seed = "howfar", className }: { seed?: string; classNam
       })}
     </svg>
   );
+}
+
+/** Real, scannable QR code for a URL (rendered as SVG in the browser). */
+export function QRCode({ value, className, label = "QR code" }: { value: string; className?: string; label?: string }) {
+  const [svg, setSvg] = React.useState("");
+  React.useEffect(() => {
+    if (!value) return setSvg("");
+    let alive = true;
+    import("qrcode").then((q) =>
+      q.toString(value, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#1c1b17", light: "#ffffff" } }).then((s) => alive && setSvg(s))
+    );
+    return () => {
+      alive = false;
+    };
+  }, [value]);
+  return <div role="img" aria-label={label} className={cn("overflow-hidden rounded-lg bg-white [&>svg]:size-full", className)} dangerouslySetInnerHTML={{ __html: svg }} />;
 }

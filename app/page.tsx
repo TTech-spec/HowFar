@@ -9,6 +9,7 @@
  * The screen is fixed; scroll distances are in large-viewport units (lvh) so phones'
  * sliding address bars don't make it jump. Longer content lives on its own pages.
  */
+import { InstallAppButton } from "@/components/install-app";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -116,6 +117,7 @@ export default function Landing() {
             <Logo withText={false} className="[&_svg]:size-10 md:[&_svg]:size-12" />
           </Link>
           <nav className="flex items-center gap-4 text-[14px] font-bold md:gap-6 md:text-[15px]">
+            <InstallAppButton className="hover:opacity-70">install</InstallAppButton>
             <Link href="/login" className="hover:opacity-70">
               log in
             </Link>
