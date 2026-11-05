@@ -309,7 +309,7 @@ function ConnectionBanner() {
   if (!isSupabaseConfigured)
     return (
       <div role="alert" className="mb-4 rounded-xl border-[1.5px] border-destructive bg-destructive/10 p-3 text-sm">
-        <b>Not connected to the database.</b> NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are missing from this build. Add them in Vercel → Settings → Environment Variables, then redeploy.
+        <b>Not connected to the database.</b> This build has the Supabase URL: <b>{process.env.NEXT_PUBLIC_SUPABASE_URL_FOUND ? "yes" : "no"}</b>, the Supabase key: <b>{process.env.NEXT_PUBLIC_SUPABASE_KEY_FOUND ? "yes" : "no"}</b>. In Vercel → Settings → Environment Variables, add <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> with <b>Production</b> ticked, then Deployments → ⋯ → <b>Redeploy</b>. Variables only take effect after a new deploy.
       </div>
     );
   if (!loading && !user)
