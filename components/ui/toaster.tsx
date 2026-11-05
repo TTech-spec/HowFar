@@ -1,65 +1,55 @@
 "use client";
 /**
- * HowFar toasts: a white "sticker" card (ink outline + hard offset shadow, like the
- * landing page buttons) with a round coloured badge that says what happened.
- *   success → yellow ✓    error → red !    warning → amber !    info → ink i    loading → spinner
+ * HowFar toasts: a small dark "island" pill that drops in at the top.
+ *   success → yellow ✓    error → red ✕    warning → amber !    info → cream i    loading → spinner
  */
 import { Toaster as Sonner } from "sonner";
-import { AlertTriangle, Check, Info, Loader2, X } from "lucide-react";
+import { AlertTriangle, Check, Info, X } from "lucide-react";
 
-const badge = "grid size-8 shrink-0 place-items-center rounded-full border-[1.5px] border-[#1c1b17] [&_svg]:size-4";
+const dot = "grid size-[26px] shrink-0 place-items-center rounded-full";
 
 export function Toaster() {
   return (
     <Sonner
       position="top-center"
-      closeButton
-      gap={10}
-      offset={16}
-      mobileOffset={12}
+      className="max-[600px]:!right-0 max-[600px]:!left-0 max-[600px]:!mx-auto max-[600px]:!w-full max-[600px]:!max-w-none max-[600px]:!translate-x-0"
+      gap={8}
+      offset={14}
+      mobileOffset={10}
       icons={{
         success: (
-          <span className={`${badge} bg-[#f7d21e] text-[#1c1b17]`}>
-            <Check strokeWidth={3.2} />
+          <span className={`${dot} bg-[#f7d21e] text-[#1c1b17]`}>
+            <Check className="size-3.5" strokeWidth={3.4} />
           </span>
         ),
         error: (
-          <span className={`${badge} bg-destructive text-white`}>
-            <X strokeWidth={3.2} />
+          <span className={`${dot} bg-[#ef5b4c] text-white`}>
+            <X className="size-3.5" strokeWidth={3.4} />
           </span>
         ),
         warning: (
-          <span className={`${badge} bg-warning text-[#1c1b17]`}>
-            <AlertTriangle strokeWidth={2.6} />
+          <span className={`${dot} bg-[#f0a23b] text-[#1c1b17]`}>
+            <AlertTriangle className="size-3.5" strokeWidth={2.8} />
           </span>
         ),
         info: (
-          <span className={`${badge} bg-[#1c1b17] text-[#fdf6e7]`}>
-            <Info strokeWidth={2.6} />
+          <span className={`${dot} bg-[#fdf6e7] text-[#1c1b17]`}>
+            <Info className="size-3.5" strokeWidth={2.8} />
           </span>
         ),
-        loading: (
-          <span className={`${badge} bg-[#fdf6e7] text-[#1c1b17]`}>
-            <Loader2 className="animate-spin" strokeWidth={2.6} />
-          </span>
-        ),
+        loading: <span className={`${dot} animate-spin border-[2.5px] border-[#5a574c] border-t-[#f7d21e]`} />,
       }}
       toastOptions={{
         unstyled: true,
         classNames: {
           toast:
-            "group pointer-events-auto relative flex w-full items-start gap-3 [&_[data-icon]]:order-first [&_[data-content]]:order-2 [&_[data-button]]:order-3 [&_[data-button]]:self-center [&_.sonner-loader]:!static [&_.sonner-loader]:!inset-auto [&_.sonner-loader]:!m-0 [&_.sonner-loader]:![transform:none] rounded-[1.25rem] border-[1.5px] border-[#1c1b17] bg-card py-3 pr-10 pl-3 text-[#1c1b17] shadow-[4px_4px_0_#1c1b17] sm:w-[380px] dark:border-[#fdf6e7]/80 dark:bg-[#24221c] dark:text-[#fdf6e7] dark:shadow-[4px_4px_0_rgb(253_246_231/0.25)]",
-          success: "",
-          error: "!border-destructive bg-[color-mix(in_oklch,var(--destructive)_7%,white)] shadow-[4px_4px_0_var(--destructive)] dark:bg-[#2d1c1a]",
-          warning: "!border-warning shadow-[4px_4px_0_var(--warning)]",
-          title: "pt-1 text-[15px] leading-tight font-extrabold tracking-[-0.01em]",
-          description: "mt-0.5 text-[13.5px] leading-snug text-[#1c1b17]/70 dark:text-[#fdf6e7]/70",
-          content: "min-w-0 flex-1",
-          icon: "relative m-0 size-8 shrink-0",
-          closeButton:
-            "!absolute !top-3 !right-3 !left-auto !size-6 !translate-x-0 !translate-y-0 !rounded-full !border-0 !bg-transparent text-[#1c1b17]/50 hover:!bg-[#1c1b17]/10 hover:text-[#1c1b17] dark:text-[#fdf6e7]/60",
-          actionButton: "!mt-0 !h-8 !rounded-full !bg-[#1c1b17] !px-3.5 !text-[13px] !font-bold !text-[#fdf6e7]",
-          cancelButton: "!mt-0 !h-8 !rounded-full !bg-transparent !px-3 !text-[13px] !font-bold",
+            "pointer-events-auto !right-0 !left-0 mx-auto flex !w-fit max-w-[min(calc(100vw-24px),440px)] [&:not(:has([data-icon]))]:pl-5 items-center gap-2.5 rounded-full bg-[#1c1b17] py-2 pr-5 pl-2 text-[#fdf6e7] dark:bg-[#fdf6e7] dark:text-[#1c1b17] [&_[data-icon]]:order-first [&_[data-content]]:order-2 [&_[data-button]]:order-3 [&_.sonner-loader]:!static [&_.sonner-loader]:![transform:none] [&_.sonner-loader]:!inset-auto [&_.sonner-loader]:!m-0",
+          title: "text-[15px] leading-tight font-bold",
+          description: "mt-0.5 line-clamp-2 text-[13px] leading-snug text-[#fdf6e7]/65 dark:text-[#1c1b17]/65",
+          content: "min-w-0 py-0.5",
+          icon: "relative m-0 size-[26px] shrink-0",
+          actionButton: "!ml-1 !h-auto !rounded-full !bg-transparent !p-0 !text-[14px] !font-extrabold !text-[#f7d21e]",
+          cancelButton: "!ml-1 !h-auto !rounded-full !bg-transparent !p-0 !text-[14px] !font-bold !text-[#fdf6e7]/70",
         },
       }}
     />
