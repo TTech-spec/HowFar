@@ -11,7 +11,7 @@ import { useBookings, useSession } from "@/lib/data";
 import { useMeetings, startInstantMeeting } from "@/lib/meetings";
 import { formatMoney, initials } from "@/lib/utils";
 import { stagger, fadeUp } from "@/lib/motion";
-import { StatCard } from "@/components/app/stat-card";
+import { WorkspaceBoard } from "@/components/app/workspace-board";
 import { MiniBars } from "@/components/app/mini-bars";
 import { BookingStatusBadge } from "@/components/app/status-badge";
 import { QRCode } from "@/components/app/qr";
@@ -63,12 +63,6 @@ export default function DashboardPage() {
   const weeks = weekStarts.map((w) => bookings.filter((b) => b.status !== "cancelled" && Date.parse(b.start) >= w && Date.parse(b.start) < w + 7 * DAY).length);
   const weekLabels = weekStarts.map((w, i) => (i === 6 ? "This wk" : new Date(w).toLocaleDateString(undefined, { day: "numeric", month: "short" })));
 
-  const stats = [
-    { label: "Upcoming", value: String(next30), icon: CalendarCheck2, hint: "next 30 days" },
-    { label: "Booked this month", value: String(thisMonth.length), icon: Users, hint: new Date().toLocaleDateString(undefined, { month: "long" }) },
-    { label: `${t.meetings} hosted`, value: String(meetings.rows.filter((m) => m.started_at).length), icon: Video, hint: "all time" },
-    { label: "Cancelled / no-show", value: String(cancelled), icon: CalendarX2, hint: "this month" },
-  ];
 
   async function instant() {
     if (!meetings.userId) return;
@@ -153,11 +147,7 @@ export default function DashboardPage() {
         <span className="rounded-full bg-foreground px-4 py-2 text-sm font-bold text-background">Install</span>
       </InstallAppButton>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        {stats.map((s) => (
-          <StatCard key={s.label} {...s} />
-        ))}
-      </div>
+      <WorkspaceBoard vertical={vertical} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <motion.div variants={fadeUp} className="lg:col-span-2">
