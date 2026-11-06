@@ -7,9 +7,15 @@ export async function GET(request: Request) {
   const code = url.searchParams.get("code");
   const next = url.searchParams.get("next") ?? "/onboarding";
   const supabase = await getServerSupabase();
+  let dest = next.startsWith("/") && !next.startsWith("//") ? next : "/onboarding";
   if (code && supabase) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) return NextResponse.redirect(new URL(`/login?error=${encodeURIComponent(error.message)}`, url.origin));
+    // People who already finished onboarding go straight to their dashboard.
+    if (dest === "/onboarding" && data.user) {
+      const { data: profile } = await supabase.from("profiles").select("onboarded_at").eq("id", data.user.id).maybeSingle();
+      if ((profile as { onboarded_at?: string | null } | null)?.onboarded_at) dest = "/dashboard";
+    }
   }
-  return NextResponse.redirect(new URL(next.startsWith("/") ? next : "/onboarding", url.origin));
+  return NextResponse.redirect(new URL(dest, url.origin));
 }

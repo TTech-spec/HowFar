@@ -11,6 +11,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   LiveKitRoom,
   RoomAudioRenderer,
+  StartAudio,
+  StartMediaButton,
   VideoTrack,
   isTrackReference,
   useChat,
@@ -83,7 +85,10 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver }:
       className="flex h-dvh flex-col overflow-hidden bg-stage text-white"
     >
       <RoomAudioRenderer />
-      <Stage roomName={roomName} title={title} initialSaver={saver} />
+      {/* Some phones (mostly iPhone) block video/sound until the person taps once. */}
+      <StartMediaButton label="Tap to start video and sound" className="fixed inset-x-0 bottom-28 z-50 mx-auto w-fit rounded-full bg-accent px-5 py-3 text-sm font-extrabold text-[#1c1b17] shadow-lg" />
+      <StartAudio label="Tap to hear the call" className="fixed inset-x-0 bottom-40 z-50 mx-auto w-fit rounded-full bg-white px-5 py-3 text-sm font-extrabold text-[#1c1b17] shadow-lg" />
+      <Stage roomName={roomName} title={title} initialSaver={saver} wantCam={cam} />
     </LiveKitRoom>
   );
 }
@@ -119,7 +124,7 @@ function Tile({ trackRef, raised, saver }: { trackRef: TrackReferenceOrPlacehold
   );
 }
 
-function Stage({ roomName, title, initialSaver }: { roomName: string; title: string; initialSaver: boolean }) {
+function Stage({ roomName, title, initialSaver, wantCam }: { roomName: string; title: string; initialSaver: boolean; wantCam: boolean }) {
   const state = useConnectionState();
   const participants = useParticipants();
   const remotes = useRemoteParticipants();
@@ -207,6 +212,15 @@ function Stage({ roomName, title, initialSaver }: { roomName: string; title: str
   }, [chatMessages.length, panel]);
 
   const me = localParticipant.identity;
+
+  // Make sure your own camera is really on once connected (if you chose it in the lobby).
+  const camTried = React.useRef(false);
+  React.useEffect(() => {
+    if (state !== ConnectionState.Connected || camTried.current || !wantCam) return;
+    camTried.current = true;
+    if (!localParticipant.isCameraEnabled)
+      localParticipant.setCameraEnabled(true).catch((e: Error) => toast.error("Your camera didn’t start", { description: /permission|denied|NotAllowed/i.test(e.message) ? "Allow camera access for this site in your browser settings, then tap the camera button." : e.message }));
+  }, [state, wantCam, localParticipant]);
   const myHand = !!hands[me];
 
   async function toggle(kind: "mic" | "cam" | "screen") {
