@@ -106,7 +106,7 @@ const roleGroups = [
       { v: "musicians", label: "Musicians", hint: "Lessons, rehearsals, gigs" },
       { v: "education", label: "Education", hint: "Support student success" },
       { v: "church", label: "Churches", hint: "Services, groups, counselling" },
-      { v: "other", label: "Something else", hint: "Anyone who meets people" },
+      { v: "other", label: "Other", hint: "Tell us what you do" },
     ],
   },
 ];
@@ -118,9 +118,10 @@ const schema = z.object({
     .max(30)
     .regex(/^[a-z0-9-]+$/, "Lowercase letters, numbers and dashes only"),
   language: z.string(),
-  business_size: z.string().min(1, "Pick one"),
-  team: z.string().min(1, "Pick one"),
-  industry: z.string().min(1, "Pick one"),
+  business_size: z.string(),
+  team: z.string(),
+  industry: z.string(),
+  industry_other: z.string().max(60).optional(),
   country: z.string(),
   currency: z.string(),
   timezone: z.string(),
@@ -130,10 +131,24 @@ const schema = z.object({
     .string()
     .optional()
     .refine((v) => !v || /^\d{10}$/.test(v), "Account numbers have 10 digits"),
-});
+})
+  .refine((v) => !!(v.business_size || v.team || v.industry), { message: "Pick at least one", path: ["industry"] })
+  .refine((v) => v.industry !== "other" || !!v.industry_other?.trim(), { message: "Tell us what you do", path: ["industry_other"] });
 type Values = z.infer<typeof schema>;
-const stepFields: (keyof Values)[][] = [["username", "language"], ["business_size", "team", "industry"], ["country", "currency", "timezone"], ["channels", "bank", "account"]];
+const stepFields: (keyof Values)[][] = [["username", "language"], ["business_size", "team", "industry", "industry_other"], ["country", "currency", "timezone"], ["channels", "bank", "account"]];
 
+
+/** Square-crops and shrinks a photo to 512px JPEG so uploads are small on mobile data. */
+async function shrink(file: File): Promise<Blob> {
+  const img = await createImageBitmap(file).catch(() => null);
+  if (!img) return file;
+  const side = Math.min(img.width, img.height);
+  const size = Math.min(512, side);
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  c.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+  return new Promise((res) => c.toBlob((b) => res(b ?? file), "image/jpeg", 0.85));
+}
 
 function Box({ label, children, error, active }: { label: string; children: React.ReactNode; error?: string; active?: boolean }) {
   return (
@@ -205,7 +220,7 @@ export default function OnboardingPage() {
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     mode: "onTouched",
-    defaultValues: { username: "", language: "English", business_size: "", team: "", industry: "", country: "NG", currency: "NGN", timezone: "Africa/Lagos", channels: ["whatsapp", "sms", "email"], bank: "GTBank", account: "" },
+    defaultValues: { username: "", language: "English", business_size: "", team: "", industry: "", industry_other: "", country: "NG", currency: "NGN", timezone: "Africa/Lagos", channels: ["whatsapp", "sms", "email"], bank: "GTBank", account: "" },
   });
   const v = useWatch({ control: form.control });
   // Start on the country this phone is in (from its timezone), if we know it.
@@ -221,6 +236,43 @@ export default function OnboardingPage() {
   const { errors } = form.formState;
   const usernameOk = !errors.username && !taken && (v.username?.length ?? 0) >= 3;
   const accountOk = /^\d{10}$/.test(v.account ?? "");
+
+  const fileRef = React.useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = React.useState<string | null>(null);
+  const [uploading, setUploading] = React.useState(false);
+  React.useEffect(() => {
+    getSupabase()?.auth.getUser().then(async ({ data }) => {
+      if (!data.user) return;
+      const { data: p } = await getSupabase()!.from("profiles").select("avatar_url").eq("id", data.user.id).maybeSingle();
+      if (p?.avatar_url) setPhoto(p.avatar_url);
+    });
+  }, []);
+  async function uploadPhoto(file: File) {
+    if (!file.type.startsWith("image/")) return void toast.error("That isn’t a photo", { description: "Pick a JPG or PNG picture." });
+    const supabase = getSupabase();
+    const { data } = (await supabase?.auth.getUser()) ?? { data: { user: null } };
+    if (!supabase || !data.user) return void toast.error("Sign in again to add a photo");
+    setUploading(true);
+    const local = URL.createObjectURL(file);
+    setPhoto(local);
+    try {
+      const blob = await shrink(file);
+      const path = `${data.user.id}/avatar-${Date.now()}.jpg`;
+      const { error } = await supabase.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg", upsert: true });
+      if (error) throw error;
+      const url = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+      const { error: e2 } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", data.user.id);
+      if (e2) throw e2;
+      setPhoto(url);
+      toast.success("Photo added");
+    } catch (e) {
+      setPhoto(null);
+      toast.error("Couldn’t add your photo", { description: (e as Error).message });
+    } finally {
+      URL.revokeObjectURL(local);
+      setUploading(false);
+    }
+  }
 
   async function next() {
     if (!(await form.trigger(stepFields[step]))) return;
@@ -240,9 +292,10 @@ export default function OnboardingPage() {
           .update({
             username: val.username,
             language: val.language,
-            business_size: val.business_size,
-            team: val.team,
-            industry: val.industry,
+            industry: val.industry || null,
+            industry_other: val.industry === "other" ? val.industry_other?.trim() || null : null,
+            business_size: val.business_size || null,
+            team: val.team || null,
             country: val.country,
             currency: val.currency,
             timezone: val.timezone.split(" ")[0],
@@ -331,21 +384,25 @@ export default function OnboardingPage() {
                     <h1 className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.03em]">Hi {firstName}, let’s set up your profile</h1>
                     <p className="-mt-1 text-base text-muted-foreground">This is what people see when they book you or join your meeting.</p>
                     <div className="flex items-center gap-4">
+                      <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) uploadPhoto(f); }} />
                       <motion.button
                         type="button"
                         whileHover={{ scale: 1.05, rotate: -3 }}
                         whileTap={{ scale: 0.95 }}
-                        className="relative grid size-24 shrink-0 place-items-center rounded-full border-[3px] border-foreground bg-accent text-3xl font-extrabold text-[#1c1b17]"
-                        aria-label="Add a profile photo"
+                        onClick={() => fileRef.current?.click()}
+                        disabled={uploading}
+                        className="relative grid size-24 shrink-0 place-items-center overflow-visible rounded-full border-[3px] border-foreground bg-accent text-3xl font-extrabold text-[#1c1b17]"
+                        aria-label={photo ? "Change profile photo" : "Add a profile photo"}
                       >
-                        {firstName !== "there" ? firstName.slice(0, 1).toUpperCase() : <Camera className="size-8" />}
+                        {photo ? <img src={photo} alt="" className="size-full rounded-full object-cover" /> : firstName !== "there" ? firstName.slice(0, 1).toUpperCase() : <Camera className="size-8" />}
+                        {uploading && <span className="absolute inset-0 grid place-items-center rounded-full bg-black/40"><Loader2 className="size-7 animate-spin text-white" /></span>}
                         <span className="absolute -right-1 -bottom-1 grid size-9 place-items-center rounded-full border-[3px] border-background bg-foreground text-background">
                           <Camera className="size-4" />
                         </span>
                       </motion.button>
                       <div>
-                        <p className="font-bold">Add a photo</p>
-                        <p className="text-sm text-muted-foreground">Optional. Helps people recognise you.</p>
+                        <p className="font-bold">{photo ? "Looking good!" : "Add a photo"}</p>
+                        <p className="text-sm text-muted-foreground">{photo ? "Tap the photo to change it." : "Optional. Helps people recognise you."}</p>
                       </div>
                     </div>
                     <Box label="Your HowFar link" error={errors.username?.message ?? (taken ? "Someone already has this link. Try another." : undefined)} active={usernameOk}>
@@ -389,7 +446,7 @@ export default function OnboardingPage() {
                 {step === 1 && (
                   <>
                     <h1 className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.03em]">What best describes you?</h1>
-                    <p className="-mt-1 text-base text-muted-foreground">Pick one from each column. Tap again to unselect.</p>
+                    <p className="-mt-1 text-base text-muted-foreground">Pick what fits you. One is enough. Tap again to unselect.</p>
                     <div className="grid grid-cols-1 overflow-hidden rounded-[1.5rem] border-[1.5px] bg-card md:grid-cols-3 md:divide-x">
                       {roleGroups.map((g) => (
                         <fieldset key={g.field} className="border-b p-5 last:border-b-0 md:border-b-0 md:p-7">
@@ -421,10 +478,22 @@ export default function OnboardingPage() {
                               );
                             })}
                           </div>
-                          {form.formState.errors[g.field] && <p className="mt-2 text-[13px] font-semibold text-destructive">Pick one</p>}
+                          {g.field === "industry" && v.industry === "other" && (
+                            <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="mt-2">
+                              <input
+                                autoFocus
+                                {...form.register("industry_other")}
+                                maxLength={60}
+                                placeholder="e.g. Photographer, Lawyer, Fitness coach"
+                                className={cn("w-full rounded-2xl border-[1.5px] bg-background px-3 py-2.5 text-[15px] outline-none focus:border-foreground", form.formState.errors.industry_other ? "border-destructive" : "border-border")}
+                              />
+                              {form.formState.errors.industry_other && <p className="mt-1.5 text-[13px] font-semibold text-destructive">Tell us what you do</p>}
+                            </motion.div>
+                          )}
                         </fieldset>
                       ))}
                     </div>
+                    {form.formState.errors.industry?.message === "Pick at least one" && <p className="text-[14px] font-semibold text-destructive">Pick at least one so we can set things up for you.</p>}
                   </>
                 )}
 
@@ -563,7 +632,7 @@ const stepTitles = [
 /** Desktop only: step list plus a live preview of the booking card being built. */
 function OnboardingAside({ step, done, firstName, values }: { step: number; done: boolean; firstName: string; values: Partial<Values> }) {
   const country = allCountries().find((c) => c.code === values.country);
-  const industry = roleGroups[2].options.find((o) => o.v === values.industry)?.label;
+  const industry = values.industry === "other" ? values.industry_other?.trim() || "Other" : roleGroups[2].options.find((o) => o.v === values.industry)?.label;
   const size = roleGroups[0].options.find((o) => o.v === values.business_size)?.label;
   const name = firstName && firstName !== "there" ? firstName : "Your name";
   return (
