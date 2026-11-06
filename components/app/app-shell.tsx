@@ -47,6 +47,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { AskHowFar } from "@/components/app/ask-howfar";
+import { VoiceAssistant } from "@/components/app/voice-assistant";
 import { NewActionSheet } from "@/components/app/new-action-sheet";
 import { useSession } from "@/lib/data";
 import { getSupabase } from "@/lib/supabase/client";
@@ -420,6 +421,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <MobileTabBar />
       <AskHowFar />
+      <VoiceAssistant />
     </div>
   );
 }

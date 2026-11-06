@@ -2,7 +2,11 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Mic, MicOff, Send, Volume2, VolumeX, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useBookings, useSession } from "@/lib/data";
+import { startInstantMeeting } from "@/lib/meetings";
+import { useApp } from "@/components/providers";
 import { cn } from "@/lib/utils";
 
 const OFFER_KEY = "hf-voice-offered"; // date the card was last shown
@@ -45,16 +49,32 @@ function pickVoice() {
 
 const chips = [
   { label: "What’s today?", q: "What do I have today?" },
+  { label: "Open my bookings", q: "Open my bookings" },
+  { label: "Start a meeting", q: "Start an instant meeting now" },
   { label: "Write a reminder", q: "Write a short friendly reminder I can send to someone about our meeting." },
-  { label: "Book a meeting", q: "How do I get someone to book a meeting with me?" },
-  { label: "Share my link", q: "How do I share my booking link?" },
+  { label: "Share my link", q: "Share my meeting link" },
 ];
+
+const pages: [RegExp, string][] = [
+  [/booking/i, "/bookings"], [/meeting|call/i, "/meetings"], [/event|link type|service/i, "/event-types"], [/availab|hours|schedule/i, "/availability"],
+  [/attendance|who came|present/i, "/attendance"], [/message|announce|broadcast/i, "/messages"], [/setting|profile|photo/i, "/settings"], [/notification|alert/i, "/notifications"], [/home|dashboard/i, "/dashboard"],
+];
+function guess(q: string): string {
+  if (/start|begin|launch/i.test(q) && /meeting|call|room/i.test(q)) return "start_meeting";
+  if (/share|send/i.test(q) && /link/i.test(q)) return "share_link";
+  if (/dark mode|night mode/i.test(q)) return "dark_mode";
+  if (/light mode|day mode/i.test(q)) return "light_mode";
+  if (/open|go to|show|take me|navigate/i.test(q)) for (const [re, p] of pages) if (re.test(q)) return "go:" + p;
+  return "none";
+}
 
 type Phase = "offer" | "speaking" | "listening" | "thinking" | "idle";
 
 /** Slides up on the dashboard (at most once a day) offering voice help; if accepted it greets by name, talks and listens. */
 export function VoiceAssistant() {
   const { profile, user } = useSession();
+  const router = useRouter();
+  const { theme, toggleTheme } = useApp();
   const { rows } = useBookings();
   const [open, setOpen] = React.useState(false);
   const [phase, setPhase] = React.useState<Phase>("offer");
@@ -154,11 +174,42 @@ export function VoiceAssistant() {
     try {
       const res = await fetch("/api/ai/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q, context, voice: true }) });
       const body = await res.json();
+      if (res.ok) void act(body.action as string | undefined);
       text = res.ok ? body.answer : res.status === 503 ? "My AI brain isn’t switched on yet. Ask whoever runs HowFar to add the AI key." : body?.error?.message ?? "Something went wrong. Try again.";
     } catch {
       text = "I couldn’t reach HowFar. Check your connection and try again.";
     }
     speak(text);
+  }
+
+  // Does what the AI decided: open a page, start a meeting, share, switch theme. Client-side keyword fallback for free models that forget the action.
+  async function act(action: string | undefined) {
+    const a = action && action !== "none" ? action : guess(heard);
+    if (!a || a === "none") return;
+    if (a.startsWith("go:")) return router.push(a.slice(3));
+    if (a === "start_meeting") {
+      if (!user) return;
+      try {
+        const room = await startInstantMeeting(user.id, "Instant meeting");
+        router.push(`/room/${room}`);
+      } catch (e) {
+        toast.error("Couldn’t start the room", { description: (e as Error).message });
+      }
+      return;
+    }
+    if (a === "share_link") {
+      const url = `${location.origin}/book/${profile?.username ?? ""}`;
+      try {
+        if (navigator.share) await navigator.share({ title: "Book a time with me", url });
+        else {
+          await navigator.clipboard.writeText(url);
+          toast.success("Link copied");
+        }
+      } catch {}
+      return;
+    }
+    if (a === "dark_mode" && theme !== "dark") toggleTheme();
+    if (a === "light_mode" && theme !== "light") toggleTheme();
   }
 
   function accept() {
