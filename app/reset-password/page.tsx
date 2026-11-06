@@ -1,4 +1,5 @@
 "use client";
+import { FriendlyFace } from "@/components/ui/friendly-face";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -38,6 +39,7 @@ export default function ResetPasswordPage() {
       )}
       {state === "expired" && (
         <div className="flex flex-col items-center gap-3 text-center">
+          <FriendlyFace size={56} />
           <h1 className="text-[28px] font-extrabold tracking-[-0.02em]">This link has expired</h1>
           <p className="text-[15px] text-[#6b675c]">Reset links work once and only for a short time. Ask for a new one.</p>
           <Link href="/forgot-password" className="mt-2 w-full rounded-full bg-[#1c1b17] py-4 text-center text-[17px] font-bold text-[#fdf6e7]">

@@ -67,7 +67,8 @@ function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
   const body = error ? String(error?.message ?? "") : props.children;
   if (!body) return null;
   return (
-    <p id={formMessageId} className={cn("text-xs font-medium text-destructive", className)} {...props}>
+    <p id={formMessageId} className={cn("inline-flex items-center gap-1.5 rounded-[12px_12px_12px_3px] bg-[#1c1b17] px-2.5 py-1 text-[13px] font-semibold text-[#fdf6e7] dark:bg-[#fdf6e7] dark:text-[#1c1b17] w-fit text-xs", className)} {...props}>
+      <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[#ef5b4c]" />
       {body}
     </p>
   );

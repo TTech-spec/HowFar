@@ -149,8 +149,8 @@ function Box({ label, children, error, active }: { label: string; children: Reac
       </label>
       <AnimatePresence>
         {error && (
-          <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="px-2 pt-1.5 text-[13px] font-semibold text-destructive">
-            {error}
+          <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="pt-1.5 pl-1">
+            <span className="inline-flex items-center gap-1.5 rounded-[12px_12px_12px_3px] bg-[#1c1b17] px-2.5 py-1 text-[13px] font-semibold text-[#fdf6e7] dark:bg-[#fdf6e7] dark:text-[#1c1b17]"><span aria-hidden className="size-1.5 rounded-full bg-[#ef5b4c]" />{error}</span>
           </motion.p>
         )}
       </AnimatePresence>

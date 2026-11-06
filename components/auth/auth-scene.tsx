@@ -206,7 +206,8 @@ export const FieldBox = React.forwardRef<HTMLInputElement, React.ComponentProps<
           </div>
         </div>
         {error && (
-          <motion.p id={`${fid}-err`} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="mt-1.5 px-2 text-[13px] font-semibold text-destructive">
+          <motion.p id={`${fid}-err`} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="mt-1.5 ml-1 inline-flex items-center gap-1.5 rounded-[12px_12px_12px_3px] bg-[#1c1b17] px-2.5 py-1 text-[13px] font-semibold text-[#fdf6e7] dark:bg-[#fdf6e7] dark:text-[#1c1b17]">
+            <span aria-hidden className="size-1.5 rounded-full bg-[#ef5b4c]" />
             {error}
           </motion.p>
         )}

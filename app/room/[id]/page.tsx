@@ -1,4 +1,5 @@
 "use client";
+import { FriendlyFace } from "@/components/ui/friendly-face";
 import { shareLink } from "@/lib/share";
 import { useSession } from "@/lib/data";
 import { getSupabase } from "@/lib/supabase/client";
@@ -381,7 +382,7 @@ export default function RoomPage() {
         <div className="flex max-w-sm flex-col items-center gap-4">
           {rejected ? (
             <>
-              <span className="grid size-16 place-items-center rounded-full bg-white/10 text-2xl">✋</span>
+              <FriendlyFace size={56} />
               <h1 className="text-2xl font-bold">The host didn’t let you in</h1>
               <p className="text-sm text-white/65">You can ask again, or check with the host that you have the right link.</p>
               <button onClick={() => setRejected(false)} className="rounded-full bg-accent px-6 py-3 text-sm font-extrabold text-[#1c1b17]">

@@ -4,6 +4,7 @@
  * issues the room token (spec §5). Chat, reactions and raised hands use LiveKit data
  * messages, so they need no extra backend.
  */
+import { FriendlyFace } from "@/components/ui/friendly-face";
 import { WaitingRequests } from "@/components/room/waiting-room";
 import { shareLink } from "@/lib/share";
 import * as React from "react";
@@ -46,7 +47,8 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, i
     return (
       <div className="grid h-dvh place-items-center bg-stage p-6 text-center text-white">
         <div className="max-w-sm space-y-3">
-          <h1 className="text-2xl font-bold">Couldn’t connect to the call</h1>
+          <div className="flex justify-center"><FriendlyFace size={56} /></div>
+          <h1 className="text-2xl font-bold">Omo, we couldn’t connect you</h1>
           <p className="text-sm text-white/70">{failed}</p>
           <div className="flex justify-center gap-2 pt-2">
             <button onClick={() => window.location.reload()} className="rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-[#1c1b17]">
