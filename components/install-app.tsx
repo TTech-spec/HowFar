@@ -59,19 +59,23 @@ function useInstall() {
 export function InstallAppButton({
   className,
   children,
+  fallbackHref,
 }: {
   className?: string;
   children?: React.ReactNode;
+  /** Where to go when the app is already installed, the install pop-up is dismissed, or after the how-to. */
+  fallbackHref?: string;
 }) {
-  const { canPrompt, standalone, ios } = useInstall();
+  const { standalone, ios } = useInstall();
   const [help, setHelp] = React.useState(false);
-  if (standalone) return null;
+  if (standalone) return fallbackHref ? <a href={fallbackHref} className={className}>{children}</a> : null;
   async function install() {
     if (deferred) {
       await deferred.prompt();
-      await deferred.userChoice;
+      const { outcome } = await deferred.userChoice;
       deferred = null;
       listeners.forEach((l) => l());
+      if (outcome !== "accepted" && fallbackHref) window.location.href = fallbackHref;
     } else setHelp(true);
   }
   return (
@@ -154,6 +158,11 @@ export function InstallAppButton({
                       Open your browser menu (<b>⋮</b>) and tap{" "}
                       <b>Install app</b> or <b>Add to Home screen</b>.
                     </p>
+                  )}
+                  {fallbackHref && (
+                    <a href={fallbackHref} className="mt-5 block rounded-full bg-[#1c1b17] py-3 text-center text-[15px] font-extrabold text-[#fdf6e7]">
+                      Continue in the browser
+                    </a>
                   )}
                 </motion.div>
               </motion.div>

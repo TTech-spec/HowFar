@@ -117,13 +117,12 @@ export default function Landing() {
             <Logo withText={false} className="[&_svg]:size-10 md:[&_svg]:size-12" />
           </Link>
           <nav className="flex items-center gap-4 text-[14px] font-bold md:gap-6 md:text-[15px]">
-            <InstallAppButton className="hover:opacity-70">Install</InstallAppButton>
             <Link href="/login" className="hover:opacity-70">
               Log in
             </Link>
-            <Link href="/signup" className="rounded-full border-[1.5px] border-current px-4 py-2 transition-opacity hover:opacity-80 md:px-5 md:py-2.5">
+            <InstallAppButton fallbackHref="/signup" className="rounded-full border-[1.5px] border-current px-4 py-2 transition-opacity hover:opacity-80 md:px-5 md:py-2.5">
               Get HowFar
-            </Link>
+            </InstallAppButton>
           </nav>
         </header>
 
