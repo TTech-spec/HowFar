@@ -295,7 +295,47 @@ function ToolButton({
 
 export default function RoomPage() {
   const { id: roomId } = useParams<{ id: string }>();
-  const [live, setLive] = React.useState<{ token: string; url: string; mic: boolean; cam: boolean; saver: boolean } | null>(null);
+  const [live, setLive] = React.useState<{ token: string; url: string; mic: boolean; cam: boolean; saver: boolean; isHost: boolean } | null>(null);
+  type JoinOpts = { mic: boolean; cam: boolean; saver: boolean; name: string };
+  const [waiting, setWaiting] = React.useState<{ id: string; opts: JoinOpts } | null>(null);
+  const [rejected, setRejected] = React.useState(false);
+
+  async function getToken(o: JoinOpts, requestId?: string) {
+    const res = await fetch(`/api/livekit/token?room=${encodeURIComponent(roomId)}&name=${encodeURIComponent(o.name)}${requestId ? `&request=${requestId}` : ""}`);
+    const body = await res.json();
+    if (res.ok) {
+      setLive({ token: body.token, url: body.url, mic: o.mic, cam: o.cam, saver: o.saver, isHost: !!body.isHost });
+      return "in";
+    }
+    return (body?.error?.code as string) ?? "error";
+  }
+
+  // Guest in the waiting room: check every 2 seconds whether the host has decided.
+  React.useEffect(() => {
+    if (!waiting) return;
+    let stop = false;
+    const tick = async () => {
+      const { data } = (await getSupabase()?.rpc("join_status", { p_id: waiting.id })) ?? { data: null };
+      if (stop) return;
+      if (data === "admitted") {
+        stop = true;
+        const r = await getToken(waiting.opts, waiting.id);
+        if (r !== "in") toast.error("Couldn’t join the call");
+        setWaiting(null);
+      } else if (data === "rejected") {
+        stop = true;
+        setWaiting(null);
+        setRejected(true);
+      }
+    };
+    const id = setInterval(tick, 2000);
+    tick();
+    return () => {
+      stop = true;
+      clearInterval(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waiting]);
   const [joining, setJoining] = React.useState(false);
   const [joined, setJoined] = React.useState(false);
   const [mic, setMic] = React.useState(true);
@@ -333,7 +373,37 @@ export default function RoomPage() {
     setTimeout(() => setFloaters((fs) => fs.filter((x) => x.id !== f.id)), 2600);
   }
 
-  if (live) return <LiveRoom token={live.token} serverUrl={live.url} roomName={roomId} title="HowFar meeting" mic={live.mic} cam={live.cam} saver={live.saver} />;
+  if (live) return <LiveRoom token={live.token} serverUrl={live.url} roomName={roomId} title="HowFar meeting" mic={live.mic} cam={live.cam} saver={live.saver} isHost={live.isHost} />;
+
+  if (waiting || rejected)
+    return (
+      <div className="grid min-h-dvh place-items-center bg-stage p-6 text-center text-white">
+        <div className="flex max-w-sm flex-col items-center gap-4">
+          {rejected ? (
+            <>
+              <span className="grid size-16 place-items-center rounded-full bg-white/10 text-2xl">✋</span>
+              <h1 className="text-2xl font-bold">The host didn’t let you in</h1>
+              <p className="text-sm text-white/65">You can ask again, or check with the host that you have the right link.</p>
+              <button onClick={() => setRejected(false)} className="rounded-full bg-accent px-6 py-3 text-sm font-extrabold text-[#1c1b17]">
+                Ask again
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="relative grid size-20 place-items-center">
+                <motion.span className="absolute inset-0 rounded-full bg-accent/25" animate={{ scale: [1, 1.35, 1], opacity: [0.6, 0, 0.6] }} transition={{ repeat: Infinity, duration: 1.8 }} />
+                <span className="relative grid size-16 place-items-center rounded-full bg-accent text-xl font-extrabold text-[#1c1b17]">{initials(waiting!.opts.name)}</span>
+              </span>
+              <h1 className="text-2xl font-bold">Waiting for the host to let you in</h1>
+              <p className="text-sm text-white/65">We’ve told the host you’re here. Keep this page open; you’ll join as soon as they admit you.</p>
+              <button onClick={() => setWaiting(null)} className="rounded-full bg-white/10 px-6 py-3 text-sm font-bold">
+                Cancel
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
 
   if (!joined)
     return (
@@ -344,11 +414,16 @@ export default function RoomPage() {
           {
             setJoining(true);
             try {
-              const res = await fetch(`/api/livekit/token?room=${encodeURIComponent(roomId)}&name=${encodeURIComponent(o.name)}`);
-              const body = await res.json();
-              if (!res.ok) throw new Error(body?.error?.message ?? "Could not join");
-              setLive({ token: body.token, url: body.url, mic: o.mic, cam: o.cam, saver: o.saver });
-              return;
+              const r = await getToken(o);
+              if (r === "in") return;
+              if (r === "needs_request") {
+                // Not the host: ask to join and wait to be admitted.
+                const { data, error } = (await getSupabase()?.rpc("request_join", { p_room: roomId, p_name: o.name })) ?? { data: null, error: { message: "Not connected" } };
+                if (error || !data) throw new Error(error?.message ?? "Couldn’t ask to join");
+                setWaiting({ id: data as string, opts: o });
+                return;
+              }
+              throw new Error(r === "not_configured" ? "Calls aren’t set up yet." : "Could not join");
             } catch (e) {
               toast.error("Couldn’t join the call", { description: (e as Error).message });
             } finally {

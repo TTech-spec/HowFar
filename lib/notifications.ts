@@ -3,7 +3,7 @@ import * as React from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/data";
 
-export type Notif = { id: string; kind: "booked" | "cancelled" | "joined" | "message" | "starting"; title: string; body: string | null; href: string | null; read_at: string | null; created_at: string; live?: boolean };
+export type Notif = { id: string; kind: "booked" | "cancelled" | "joined" | "message" | "starting" | "request"; title: string; body: string | null; href: string | null; read_at: string | null; created_at: string; live?: boolean };
 export type NotifPrefs = { bookings: boolean; starting: boolean; joins: boolean };
 const DEFAULT_PREFS: NotifPrefs = { bookings: true, starting: true, joins: false };
 

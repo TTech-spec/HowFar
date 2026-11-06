@@ -16,6 +16,7 @@ const kindStyle: Record<Notif["kind"], { icon: React.ComponentType<{ className?:
   cancelled: { icon: CalendarX2, badge: "border-destructive bg-[color-mix(in_oklch,var(--destructive)_12%,white)] text-destructive" },
   joined: { icon: Users, badge: "border-border bg-card text-foreground" },
   message: { icon: Send, badge: "border-border bg-card text-foreground" },
+  request: { icon: Users, badge: "border-[#1c1b17] bg-[#f7d21e] text-[#1c1b17]" },
 };
 
 function groupOf(n: Notif) {

@@ -4,6 +4,7 @@
  * issues the room token (spec §5). Chat, reactions and raised hands use LiveKit data
  * messages, so they need no extra backend.
  */
+import { WaitingRequests } from "@/components/room/waiting-room";
 import { shareLink } from "@/lib/share";
 import * as React from "react";
 import Link from "next/link";
@@ -37,7 +38,7 @@ const reactionSet = ["🙏", "🙌", "❤️", "🔥", "👏", "😂"];
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver }: { token: string; serverUrl: string; roomName: string; title: string; mic: boolean; cam: boolean; saver: boolean }) {
+export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, isHost = false }: { token: string; serverUrl: string; roomName: string; title: string; mic: boolean; cam: boolean; saver: boolean; isHost?: boolean }) {
   const wasConnected = React.useRef(false);
   const [failed, setFailed] = React.useState<string | null>(null);
   if (failed)
@@ -88,6 +89,7 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver }:
       {/* Some phones (mostly iPhone) block video/sound until the person taps once. */}
       <StartMediaButton label="Tap to start video and sound" className="fixed inset-x-0 bottom-28 z-50 mx-auto w-fit rounded-full bg-accent px-5 py-3 text-sm font-extrabold text-[#1c1b17] shadow-lg" />
       <StartAudio label="Tap to hear the call" className="fixed inset-x-0 bottom-40 z-50 mx-auto w-fit rounded-full bg-white px-5 py-3 text-sm font-extrabold text-[#1c1b17] shadow-lg" />
+      {isHost && <WaitingRequests room={roomName} />}
       <Stage roomName={roomName} title={title} initialSaver={saver} wantCam={cam} />
     </LiveKitRoom>
   );
