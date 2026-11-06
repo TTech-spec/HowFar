@@ -125,13 +125,20 @@ export function VoiceAssistant() {
     const v = pickVoice();
     if (v) u.voice = v;
     u.rate = 1;
-    u.onend = () => {
-      setPhase("idle");
-      then?.();
-    };
     u.onerror = () => setPhase("idle");
     setPhase("speaking");
     synth.speak(u);
+    // Some browsers never fire onend; don't leave the card stuck on "Speaking…".
+    const guard = setTimeout(() => {
+      if (synth.speaking) synth.cancel();
+      setPhase((p) => (p === "speaking" ? "idle" : p));
+      then?.();
+    }, 1500 + text.split(/\s+/).length * 450);
+    u.onend = () => {
+      clearTimeout(guard);
+      setPhase("idle");
+      then?.();
+    };
   }
 
   function listen() {
@@ -174,7 +181,7 @@ export function VoiceAssistant() {
     try {
       const res = await fetch("/api/ai/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q, context, voice: true }) });
       const body = await res.json();
-      if (res.ok) void act(body.action as string | undefined);
+      if (res.ok) void act(body.action as string | undefined, q);
       text = res.ok ? body.answer : res.status === 503 ? "My AI brain isn’t switched on yet. Ask whoever runs HowFar to add the AI key." : body?.error?.message ?? "Something went wrong. Try again.";
     } catch {
       text = "I couldn’t reach HowFar. Check your connection and try again.";
@@ -183,8 +190,8 @@ export function VoiceAssistant() {
   }
 
   // Does what the AI decided: open a page, start a meeting, share, switch theme. Client-side keyword fallback for free models that forget the action.
-  async function act(action: string | undefined) {
-    const a = action && action !== "none" ? action : guess(heard);
+  async function act(action: string | undefined, q: string) {
+    const a = action && action !== "none" ? action : guess(q);
     if (!a || a === "none") return;
     if (a.startsWith("go:")) return router.push(a.slice(3));
     if (a === "start_meeting") {
@@ -338,11 +345,12 @@ function Orb({ phase }: { phase: Phase }) {
         src="/images/orb.jpg"
         alt=""
         className="absolute size-[150%] max-w-none mix-blend-screen"
+        style={{ filter: "grayscale(1) sepia(1) saturate(5) hue-rotate(6deg) brightness(1.08)" }}
         animate={talking ? { rotate: [0, 360], scale: [1, 1.18, 0.96, 1.12, 1] } : thinking ? { rotate: [0, 360], scale: 1 } : { rotate: [0, 360], scale: [1, 1.04, 1] }}
         transition={talking ? { rotate: { repeat: Infinity, duration: 6, ease: "linear" }, scale: { repeat: Infinity, duration: 1.1, ease: "easeInOut" } } : thinking ? { rotate: { repeat: Infinity, duration: 1.6, ease: "linear" } } : { rotate: { repeat: Infinity, duration: 18, ease: "linear" }, scale: { repeat: Infinity, duration: 3, ease: "easeInOut" } }}
       />
       {talking && (
-        <motion.span className="absolute inset-0 rounded-full" style={{ boxShadow: "inset 0 0 0 2px rgba(120,180,255,.6)" }} animate={{ opacity: [0.2, 0.9, 0.2] }} transition={{ repeat: Infinity, duration: 1.1 }} />
+        <motion.span className="absolute inset-0 rounded-full" style={{ boxShadow: "inset 0 0 0 2px rgba(247,210,30,.7)" }} animate={{ opacity: [0.2, 0.9, 0.2] }} transition={{ repeat: Infinity, duration: 1.1 }} />
       )}
     </span>
   );
