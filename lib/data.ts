@@ -37,7 +37,7 @@ export type BookingRow = {
   noShowRisk?: "low" | "medium" | "high";
 };
 
-export type Profile = { id: string; full_name: string | null; username: string | null; timezone: string | null; industry?: string | null };
+export type Profile = { id: string; full_name: string | null; username: string | null; timezone: string | null; industry?: string | null; avatar_url?: string | null };
 export type WeeklyHours = Record<string, { from: string; to: string }[]>;
 
 const colors = ["bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5", "bg-chart-1"];
@@ -298,7 +298,7 @@ export function useAvailability() {
 
 /* ---------- Public booking pages ---------- */
 
-export type PublicHost = { id: string | null; name: string; username: string; timezone: string; events: EventTypeRow[]; weekly: WeeklyHours; daysOff: string[]; live: boolean };
+export type PublicHost = { id: string | null; name: string; avatar?: string | null; username: string; timezone: string; events: EventTypeRow[]; weekly: WeeklyHours; daysOff: string[]; live: boolean };
 
 export async function loadPublicHost(username: string): Promise<PublicHost | null> {
   const supabase = getSupabase();
@@ -313,6 +313,7 @@ export async function loadPublicHost(username: string): Promise<PublicHost | nul
       return {
         id: p.id,
         name: p.full_name ?? p.username ?? username,
+        avatar: p.avatar_url ?? null,
         username: p.username ?? username,
         timezone: av?.timezone ?? p.timezone ?? "Africa/Lagos",
         events: ((ev as DbEventType[]) ?? []).map(fromDbEvent),

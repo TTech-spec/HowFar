@@ -34,7 +34,11 @@ export default function PublicProfilePage() {
       <div className="mx-auto max-w-2xl px-4 pt-10 sm:pt-16">
         <motion.div variants={stagger} initial="hidden" animate="show">
           <motion.div variants={fadeUp} className="flex flex-col items-center text-center">
-            <div className="grid size-24 place-items-center rounded-3xl bg-primary text-3xl font-bold text-primary-foreground shadow-lg ring-4 ring-background">{host.name[0]}</div>
+            {host.avatar ? (
+              <img src={host.avatar} alt={host.name} className="size-24 rounded-3xl object-cover shadow-lg ring-4 ring-background" />
+            ) : (
+              <div className="grid size-24 place-items-center rounded-3xl bg-primary text-3xl font-bold text-primary-foreground shadow-lg ring-4 ring-background">{host.name[0]}</div>
+            )}
             <h1 className="mt-4 flex items-center gap-1.5 text-2xl font-semibold tracking-tight">
               {host.name} <BadgeCheck className="size-5 text-primary" />
             </h1>

@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { Logo } from "@/components/logo";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase/client";
+import { uploadAvatar } from "@/lib/avatar";
 import { allCountries, allCurrencies, POPULAR, type Country } from "@/lib/countries";
 
 function timezones(current: string) {
@@ -138,18 +139,6 @@ type Values = z.infer<typeof schema>;
 const stepFields: (keyof Values)[][] = [["username", "language"], ["business_size", "team", "industry", "industry_other"], ["country", "currency", "timezone"], ["channels", "bank", "account"]];
 
 
-/** Square-crops and shrinks a photo to 512px JPEG so uploads are small on mobile data. */
-async function shrink(file: File): Promise<Blob> {
-  const img = await createImageBitmap(file).catch(() => null);
-  if (!img) return file;
-  const side = Math.min(img.width, img.height);
-  const size = Math.min(512, side);
-  const c = document.createElement("canvas");
-  c.width = c.height = size;
-  c.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
-  return new Promise((res) => c.toBlob((b) => res(b ?? file), "image/jpeg", 0.85));
-}
-
 function Box({ label, children, error, active }: { label: string; children: React.ReactNode; error?: string; active?: boolean }) {
   return (
     <div>
@@ -248,21 +237,11 @@ export default function OnboardingPage() {
     });
   }, []);
   async function uploadPhoto(file: File) {
-    if (!file.type.startsWith("image/")) return void toast.error("That isn’t a photo", { description: "Pick a JPG or PNG picture." });
-    const supabase = getSupabase();
-    const { data } = (await supabase?.auth.getUser()) ?? { data: { user: null } };
-    if (!supabase || !data.user) return void toast.error("Sign in again to add a photo");
     setUploading(true);
     const local = URL.createObjectURL(file);
     setPhoto(local);
     try {
-      const blob = await shrink(file);
-      const path = `${data.user.id}/avatar-${Date.now()}.jpg`;
-      const { error } = await supabase.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg", upsert: true });
-      if (error) throw error;
-      const url = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
-      const { error: e2 } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", data.user.id);
-      if (e2) throw e2;
+      const url = await uploadAvatar(file);
       setPhoto(url);
       toast.success("Photo added");
     } catch (e) {

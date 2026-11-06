@@ -36,7 +36,7 @@ import { industryToVertical, verticalOrder, verticalToIndustry, verticals, type 
 import { useApp } from "@/components/providers";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -171,12 +171,20 @@ function UserMenu() {
   const router = useRouter();
   const { profile, live } = useSession();
   const name = profile?.full_name || "You";
+  const [photo, setPhoto] = React.useState<string | null>(null);
+  React.useEffect(() => setPhoto(profile?.avatar_url ?? null), [profile?.avatar_url]);
+  React.useEffect(() => {
+    const on = (e: Event) => setPhoto((e as CustomEvent<string>).detail);
+    window.addEventListener("hf-avatar", on);
+    return () => window.removeEventListener("hf-avatar", on);
+  }, []);
   const handle = profile?.username ?? "";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button className="rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40">
           <Avatar className="size-9 ring-2 ring-background">
+            {photo && <AvatarImage src={photo} alt="" className="object-cover" />}
             <AvatarFallback className="bg-accent font-bold text-accent-foreground">{name.split(" ").map((p) => p[0]).slice(0, 2).join("")}</AvatarFallback>
           </Avatar>
         </button>

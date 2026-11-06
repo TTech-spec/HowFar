@@ -19,3 +19,12 @@ create policy "avatars update own" on storage.objects for update to authenticate
 drop policy if exists "avatars delete own" on storage.objects;
 create policy "avatars delete own" on storage.objects for delete to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Public booking page shows the host's photo.
+drop function if exists public.public_profile(text);
+create function public.public_profile(name text)
+returns table (id uuid, full_name text, username text, timezone text, avatar_url text)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.full_name, p.username, p.timezone, p.avatar_url from public.profiles p where p.username = lower(name);
+$$;
+grant execute on function public.public_profile(text) to anon, authenticated;

@@ -200,7 +200,7 @@ export default function BookingFlowPage() {
               <ArrowLeft className="size-4" /> {host?.name ?? "Back"}
             </Link>
             <div className="flex items-center gap-3 lg:block">
-              <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-lg font-bold text-primary-foreground lg:mb-4">{host.name[0]}</div>
+              {host.avatar ? <img src={host.avatar} alt={host.name} className="size-12 shrink-0 rounded-2xl object-cover lg:mb-4" /> : <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-lg font-bold text-primary-foreground lg:mb-4">{host.name[0]}</div>}
               <div>
                 <h1 className="text-lg font-semibold tracking-tight lg:text-xl">{event.title}</h1>
                 <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground lg:mt-3 lg:flex-col">
