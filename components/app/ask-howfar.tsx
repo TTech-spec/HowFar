@@ -38,7 +38,7 @@ export function AskHowFar() {
     try {
       const res = await fetch("/api/ai/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });
       const body = await res.json();
-      text = res.ok ? body.answer : res.status === 503 ? "AI help isn’t switched on yet. Add ANTHROPIC_API_KEY in your Vercel settings to turn it on." : body?.error?.message ?? "Something went wrong. Try again.";
+      text = res.ok ? body.answer : res.status === 503 ? "AI help isn’t switched on yet. Add your OpenRouter key (OPENROUTER_API_KEY) in Vercel, then redeploy." : body?.error?.message ?? "Something went wrong. Try again.";
     } catch {
       text = "I couldn’t reach HowFar. Check your connection and try again.";
     }

@@ -15,7 +15,7 @@ const tones = {
 
 /** "Write with AI": drafts a reminder or announcement for the host to edit. Never sends anything. */
 export async function POST(request: Request) {
-  if (!aiConfigured()) return NextResponse.json({ error: { code: "not_configured", message: "AI is not set up yet (ANTHROPIC_API_KEY)." } }, { status: 503 });
+  if (!aiConfigured()) return NextResponse.json({ error: { code: "not_configured", message: "AI is not set up yet. Add your OpenRouter key (OPENROUTER_API_KEY) in Vercel, then redeploy." } }, { status: 503 });
   if (isSupabaseConfigured) {
     const { user } = await currentUser();
     if (!user) return NextResponse.json({ error: { code: "unauthorized", message: "Log in to use AI" } }, { status: 401 });

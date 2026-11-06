@@ -19,7 +19,7 @@ const GUIDE = `HowFar help guide (answer only from this):
 
 /** "Ask HowFar": answers how-to questions from the help guide. */
 export async function POST(request: Request) {
-  if (!aiConfigured()) return NextResponse.json({ error: { code: "not_configured", message: "AI is not set up yet (ANTHROPIC_API_KEY)." } }, { status: 503 });
+  if (!aiConfigured()) return NextResponse.json({ error: { code: "not_configured", message: "AI is not set up yet. Add your OpenRouter key (OPENROUTER_API_KEY) in Vercel, then redeploy." } }, { status: 503 });
   const parsed = body.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: { code: "invalid", message: "Ask a question" } }, { status: 400 });
   try {
