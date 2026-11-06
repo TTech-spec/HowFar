@@ -1,4 +1,5 @@
 "use client";
+import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -15,6 +16,11 @@ const schema = z.object({
 
 export default function LoginPage() {
   const router = useRouter();
+  // Errors handed back from an email or Google link (e.g. an expired link).
+  React.useEffect(() => {
+    const err = new URLSearchParams(window.location.search).get("error");
+    if (err) toast.error("That link didn’t work", { description: /expired|invalid/i.test(err) ? "It may have expired. Ask for a new one." : err });
+  }, []);
   const { register, handleSubmit, formState } = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), mode: "onTouched" });
 
   return (
@@ -51,7 +57,7 @@ export default function LoginPage() {
           autoComplete="current-password"
           error={formState.errors.password?.message}
           trailing={
-            <Link href="#forgot" className="text-[13px] font-bold underline-offset-2 hover:underline">
+            <Link href="/forgot-password" className="text-[13px] font-bold underline-offset-2 hover:underline">
               Forgot?
             </Link>
           }
