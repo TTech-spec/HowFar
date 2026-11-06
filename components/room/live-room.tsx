@@ -23,6 +23,7 @@ import {
   useParticipants,
   useRemoteParticipants,
   useRoomContext,
+  useSpeakingParticipants,
   useTracks,
   type TrackReferenceOrPlaceholder,
 } from "@livekit/components-react";
@@ -97,21 +98,21 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, i
 
 type Floater = { id: number; emoji: string; x: number };
 
-function Tile({ trackRef, raised, saver }: { trackRef: TrackReferenceOrPlaceholder; raised: boolean; saver: boolean }) {
+function Tile({ trackRef, raised, saver, handOrder, className, compact }: { trackRef: TrackReferenceOrPlaceholder; raised: boolean; saver: boolean; handOrder?: number; className?: string; compact?: boolean }) {
   const p = trackRef.participant;
   const name = p.name || p.identity;
   const isScreen = trackRef.source === Track.Source.ScreenShare;
   const showVideo = isTrackReference(trackRef) && !trackRef.publication.isMuted && (!saver || isScreen || p.isLocal);
   return (
-    <div className={cn("relative overflow-hidden rounded-3xl bg-stage-tile ring-2 transition-shadow", p.isSpeaking ? "ring-accent shadow-[0_0_0_4px_rgb(247_210_30/0.25)]" : "ring-white/5", isScreen && "col-span-full")}>
+    <div className={cn("relative size-full min-h-0 overflow-hidden rounded-2xl bg-stage-tile ring-2 transition-shadow sm:rounded-3xl", p.isSpeaking ? "ring-accent shadow-[0_0_0_4px_rgb(247_210_30/0.25)]" : p.isLocal ? "ring-white/25" : "ring-white/5", className)}>
       {showVideo ? (
         <VideoTrack trackRef={trackRef} className={cn("size-full object-cover", isScreen && "object-contain", p.isLocal && !isScreen && "-scale-x-100")} />
       ) : (
-        <div className="grid size-full min-h-40 place-items-center">
+        <div className={cn("grid size-full place-items-center", !compact && "min-h-24")}>
           <motion.span
             animate={p.isSpeaking ? { scale: [1, 1.06, 1] } : { scale: 1 }}
             transition={{ repeat: p.isSpeaking ? Infinity : 0, duration: 1 }}
-            className="grid size-20 place-items-center rounded-full bg-accent text-2xl font-extrabold text-stage"
+            className={cn("grid place-items-center rounded-full bg-accent font-extrabold text-stage", compact ? "size-11 text-base" : "size-16 text-xl sm:size-20 sm:text-2xl")}
           >
             {initials(name)}
           </motion.span>
@@ -121,7 +122,11 @@ function Tile({ trackRef, raised, saver }: { trackRef: TrackReferenceOrPlacehold
         {!p.isMicrophoneEnabled && <MicOff className="size-3 text-red-400" />}
         {isScreen ? `${name} is presenting` : p.isLocal ? `${name} (you)` : name}
       </span>
-      {raised && <span className="absolute top-2 right-2 text-xl">✋</span>}
+      {raised && (
+        <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute top-2 right-2 rounded-full bg-accent px-2 py-0.5 text-xs font-extrabold text-[#1c1b17]">
+          ✋{handOrder ? ` ${ordinal(handOrder)}` : ""}
+        </motion.span>
+      )}
     </div>
   );
 }
@@ -247,7 +252,6 @@ function Stage({ roomName, title, initialSaver, wantCam }: { roomName: string; t
       </div>
     );
 
-  const cols = tracks.length <= 1 ? "grid-cols-1" : tracks.length <= 4 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2 lg:grid-cols-3";
 
   return (
     <>
@@ -271,12 +275,8 @@ function Stage({ roomName, title, initialSaver, wantCam }: { roomName: string; t
       </header>
 
       <div className="flex min-h-0 flex-1 gap-3 px-3 pb-3 sm:px-5">
-        <div className="relative min-w-0 flex-1 overflow-y-auto">
-          <div className={cn("grid auto-rows-[minmax(180px,1fr)] gap-3", cols, tracks.length <= 2 && "h-full")}>
-            {tracks.map((t) => (
-              <Tile key={`${t.participant.identity}-${t.source}`} trackRef={t} raised={!!hands[t.participant.identity]} saver={saver} />
-            ))}
-          </div>
+        <div className="relative min-w-0 flex-1">
+          <CallLayout tracks={tracks} hands={hands} saver={saver} onShowPeople={() => setPanel("people")} />
           {participants.length === 1 && (
             <div className="absolute inset-x-0 top-4 mx-auto flex w-fit items-center gap-3 rounded-full bg-black/50 py-1.5 pr-1.5 pl-4 text-sm text-white/85 backdrop-blur">
               You’re the first one here
@@ -566,5 +566,192 @@ function Stage({ roomName, title, initialSaver, wantCam }: { roomName: string; t
         <p className="mt-1 text-center text-[11px] text-white/40">Room {roomName}</p>
       </footer>
     </>
+  );
+}
+
+/* ---------------------------------- Layout ---------------------------------- */
+
+const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"}`;
+
+function useIsPhone() {
+  const [phone, setPhone] = React.useState(false);
+  React.useEffect(() => {
+    const m = window.matchMedia("(max-width: 639px)");
+    const on = () => setPhone(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return phone;
+}
+
+/**
+ * The call's video area. Changes by itself with the number of people:
+ * desktop gallery (up to 16), desktop speaker view (17+ or someone presenting),
+ * phone pages of 6 with your own face in a floating window you can drag.
+ */
+export function CallLayout({ tracks, hands, saver, onShowPeople }: { tracks: TrackReferenceOrPlaceholder[]; hands: Record<string, boolean>; saver: boolean; onShowPeople: () => void }) {
+  const phone = useIsPhone();
+  const speaking = useSpeakingParticipants();
+  const [mode, setMode] = React.useState<"auto" | "gallery" | "speaker">("auto");
+
+  // Remember who spoke last and when each hand went up (for ordering).
+  const lastSpoke = React.useRef(new Map<string, number>());
+  speaking.forEach((p) => lastSpoke.current.set(p.identity, Date.now()));
+  const handAt = React.useRef(new Map<string, number>());
+  const handSeq = React.useRef(0);
+  Object.entries(hands).forEach(([id, up]) => {
+    if (up && !handAt.current.has(id)) handAt.current.set(id, ++handSeq.current);
+    if (!up) handAt.current.delete(id);
+  });
+  const handOrder = (id: string) => {
+    const t = handAt.current.get(id);
+    if (!t) return undefined;
+    return [...handAt.current.values()].filter((x) => x <= t).length;
+  };
+
+  const key = (t: TrackReferenceOrPlaceholder) => `${t.participant.identity}-${t.source}`;
+  const screen = tracks.find((t) => t.source === Track.Source.ScreenShare);
+  const cams = tracks.filter((t) => t.source === Track.Source.Camera);
+  const me = cams.find((t) => t.participant.isLocal);
+  const others = cams.filter((t) => !t.participant.isLocal);
+  const tile = (t: TrackReferenceOrPlaceholder, extra?: { className?: string; compact?: boolean }) => (
+    <Tile key={key(t)} trackRef={t} raised={!!hands[t.participant.identity]} handOrder={handOrder(t.participant.identity)} saver={saver} {...extra} />
+  );
+
+  /* ----- phone ----- */
+  if (phone) {
+    const list = screen ? [screen, ...others] : others;
+    if (list.length === 0) return <div className="h-full">{me && tile(me)}</div>;
+    return <PhoneLayout pages={chunk(list, 6)} me={me} tile={tile} />;
+  }
+
+  /* ----- desktop ----- */
+  const effective = mode === "auto" ? (screen || cams.length > 16 ? "speaker" : "gallery") : mode;
+  const toggle = cams.length > 2 && (
+    <div className="absolute top-2 left-2 z-10 flex rounded-full bg-black/60 p-1 text-xs font-bold backdrop-blur">
+      {(["gallery", "speaker"] as const).map((m) => (
+        <button key={m} onClick={() => setMode(m)} aria-pressed={effective === m} className={cn("rounded-full px-3 py-1 capitalize", effective === m ? "bg-white text-stage" : "text-white/70")}>
+          {m}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (effective === "gallery") {
+    const all = [...(screen ? [screen] : []), ...others, ...(me ? [me] : [])];
+    const n = all.length;
+    const cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4;
+    const shown = all.slice(0, 16);
+    const rows = Math.ceil(shown.length / cols);
+    return (
+      <div className="relative h-full">
+        {toggle}
+        <motion.div layout className="grid h-full gap-2 sm:gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
+          <AnimatePresence>
+            {shown.map((t) => (
+              <motion.div key={key(t)} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ type: "spring", stiffness: 300, damping: 30 }} className="min-h-0">
+                {tile(t)}
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </motion.div>
+        {n > 16 && (
+          <button onClick={onShowPeople} className="absolute right-3 bottom-3 rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold backdrop-blur">
+            +{n - 16} more
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  // Speaker view: whoever is presenting or talking fills the screen.
+  const byRecent = [...others].sort((a, b) => (lastSpoke.current.get(b.participant.identity) ?? 0) - (lastSpoke.current.get(a.participant.identity) ?? 0));
+  const main = screen ?? byRecent[0] ?? me;
+  const rest = cams.filter((t) => t !== main);
+  const raised = rest.filter((t) => hands[t.participant.identity]).sort((a, b) => (handOrder(a.participant.identity) ?? 99) - (handOrder(b.participant.identity) ?? 99));
+  const side = Array.from(new Set([...raised, ...byRecent.filter((t) => t !== main), ...(me && me !== main ? [me] : [])])).slice(0, 4);
+  const hidden = cams.length - side.length - (main && main.source === Track.Source.Camera ? 1 : 0);
+  return (
+    <div className="relative grid h-full grid-cols-[minmax(0,1fr)_200px] gap-3 lg:grid-cols-[minmax(0,1fr)_240px]">
+      {toggle}
+      <AnimatePresence mode="popLayout">
+        <motion.div key={main ? key(main) : "none"} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-0">
+          {main && tile(main)}
+        </motion.div>
+      </AnimatePresence>
+      <div className="grid min-h-0 gap-2" style={{ gridTemplateRows: `repeat(${side.length + (hidden > 0 ? 1 : 0)}, minmax(0, 1fr))` }}>
+        {side.map((t) => (
+          <motion.div key={key(t)} layout className="min-h-0">
+            {tile(t, { compact: true })}
+          </motion.div>
+        ))}
+        {hidden > 0 && (
+          <button onClick={onShowPeople} className="grid min-h-0 place-items-center rounded-2xl bg-white/5 text-sm font-bold hover:bg-white/10">
+            +{hidden} more
+            <span className="block text-xs font-normal text-white/50">See everyone</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function chunk<T>(list: T[], size: number) {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
+
+function PhoneLayout({ pages, me, tile }: { pages: TrackReferenceOrPlaceholder[][]; me?: TrackReferenceOrPlaceholder; tile: (t: TrackReferenceOrPlaceholder, extra?: { className?: string; compact?: boolean }) => React.ReactNode }) {
+  const box = React.useRef<HTMLDivElement>(null);
+  const scroller = React.useRef<HTMLDivElement>(null);
+  const [page, setPage] = React.useState(0);
+  return (
+    <div ref={box} className="relative flex h-full flex-col gap-2">
+      <div
+        ref={scroller}
+        onScroll={(e) => setPage(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+        className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto scrollbar-none"
+      >
+        {pages.map((p, i) => {
+          const one = p.length === 1;
+          return (
+            <div key={i} className={cn("grid h-full w-full shrink-0 snap-center gap-1.5", one ? "grid-cols-1" : "grid-cols-2")} style={{ gridTemplateRows: `repeat(${one ? 1 : Math.min(3, Math.ceil(p.length / 2))}, minmax(0, 1fr))` }}>
+              {p.map((t) => (
+                <div key={`${t.participant.identity}-${t.source}`} className={cn("min-h-0", t.source === Track.Source.ScreenShare && !one && "col-span-2")}>
+                  {tile(t, { compact: !one })}
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+      {pages.length > 1 && (
+        <div className="flex justify-center gap-1.5" aria-label={`Page ${page + 1} of ${pages.length}`}>
+          {pages.map((_, i) => (
+            <button
+              key={i}
+              aria-label={`Page ${i + 1}`}
+              onClick={() => scroller.current?.scrollTo({ left: i * (scroller.current?.clientWidth ?? 0), behavior: "smooth" })}
+              className={cn("h-1.5 rounded-full transition-all", i === page ? "w-5 bg-accent" : "w-1.5 bg-white/30")}
+            />
+          ))}
+        </div>
+      )}
+      {me && (
+        <motion.div
+          drag
+          dragConstraints={box}
+          dragMomentum={false}
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="absolute right-2 bottom-8 z-10 h-36 w-24 cursor-grab touch-none overflow-hidden rounded-2xl shadow-xl ring-2 ring-white/40 active:cursor-grabbing"
+          aria-label="You (drag to move)"
+        >
+          {tile(me, { compact: true })}
+        </motion.div>
+      )}
+    </div>
   );
 }
