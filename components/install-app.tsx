@@ -2,7 +2,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Download, Share, SquarePlus, X } from "lucide-react";
+import { ArrowDown, Check, Download, Share, SquarePlus, X } from "lucide-react";
 
 type PromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -68,6 +68,7 @@ export function InstallAppButton({
 }) {
   const { standalone, ios } = useInstall();
   const [help, setHelp] = React.useState(false);
+  const [installed, setInstalled] = React.useState(false);
   if (standalone) return fallbackHref ? <a href={fallbackHref} className={className}>{children}</a> : null;
   async function install() {
     if (deferred) {
@@ -75,7 +76,8 @@ export function InstallAppButton({
       const { outcome } = await deferred.userChoice;
       deferred = null;
       listeners.forEach((l) => l());
-      if (outcome !== "accepted" && fallbackHref) window.location.href = fallbackHref;
+      if (outcome === "accepted") setInstalled(true);
+      else if (fallbackHref) window.location.href = fallbackHref;
     } else setHelp(true);
   }
   return (
@@ -90,6 +92,23 @@ export function InstallAppButton({
       {typeof document !== "undefined" &&
         createPortal(
           <AnimatePresence>
+            {installed && (
+              <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] grid place-items-center bg-[#fdf6e7] p-6 text-center text-[#1c1b17]">
+                <div className="flex max-w-xs flex-col items-center gap-3">
+                  <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="grid size-20 place-items-center rounded-full bg-[#f7d21e]">
+                    <Check className="size-9" strokeWidth={3} />
+                  </motion.span>
+                  <h2 className="text-2xl font-extrabold tracking-tight">HowFar is on your phone</h2>
+                  <p className="text-[15px] text-[#1c1b17]/65">Open it from your home screen any time.</p>
+                  <a href={fallbackHref ?? "/dashboard"} className="mt-2 w-full rounded-full bg-[#1c1b17] py-3.5 font-extrabold text-[#fdf6e7]">
+                    Open HowFar
+                  </a>
+                  <button onClick={() => setInstalled(false)} className="text-sm font-bold text-[#1c1b17]/60">
+                    Close
+                  </button>
+                </div>
+              </motion.div>
+            )}
             {help && (
               <motion.div
                 initial={{ opacity: 0 }}
@@ -98,6 +117,12 @@ export function InstallAppButton({
                 className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 p-3 sm:items-center"
                 onClick={() => setHelp(false)}
               >
+                {ios && (
+                  // Points at Safari's Share button at the bottom of the screen.
+                  <motion.span aria-hidden animate={{ y: [0, 10, 0] }} transition={{ repeat: Infinity, duration: 1.1, ease: "easeInOut" }} className="pointer-events-none fixed bottom-1 left-1/2 z-[101] -translate-x-1/2 text-[#f7d21e] drop-shadow">
+                    <ArrowDown className="size-8" strokeWidth={3} />
+                  </motion.span>
+                )}
                 <motion.div
                   role="dialog"
                   aria-label="Install HowFar"
@@ -122,8 +147,9 @@ export function InstallAppButton({
                     </button>
                   </div>
                   <h2 className="mt-4 text-2xl font-extrabold tracking-tight">
-                    Install HowFar
+                    Add HowFar to your phone
                   </h2>
+                  <p className="mt-0.5 text-sm text-muted-foreground">Takes 10 seconds.</p>
                   {ios ? (
                     <ol className="mt-3 space-y-3 text-[15px]">
                       <li className="flex items-center gap-3">
