@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Mic, MicOff, Send, Sparkles, Volume2, VolumeX, X } from "lucide-react";
+import { Mic, MicOff, Send, Volume2, VolumeX, X } from "lucide-react";
 import { useBookings, useSession } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
@@ -184,7 +184,6 @@ export function VoiceAssistant() {
     <AnimatePresence>
       {open && (
         <>
-          <motion.div key="dim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close} className="fixed inset-0 z-[60] bg-[#1c1b17]/30 lg:bg-transparent" />
           <motion.div
             key="card"
             role="dialog"
@@ -280,20 +279,19 @@ export function VoiceAssistant() {
 
 function Orb({ phase }: { phase: Phase }) {
   const talking = phase === "speaking" || phase === "listening";
+  const thinking = phase === "thinking";
   return (
-    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#f7d21e] text-[#1c1b17]">
-      {talking ? (
-        <span className="flex h-6 items-center gap-[3px]">
-          {[0, 1, 2, 3].map((i) => (
-            <motion.i key={i} className="block w-[3.5px] rounded-full bg-[#1c1b17]" animate={{ height: [6, 20, 9, 16, 6] }} transition={{ repeat: Infinity, duration: 0.9, delay: i * 0.12 }} />
-          ))}
-        </span>
-      ) : phase === "thinking" ? (
-        <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.4, ease: "linear" }}>
-          <Sparkles className="size-5" />
-        </motion.span>
-      ) : (
-        <Sparkles className="size-5" />
+    <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-[#1c1b17]" aria-hidden>
+      {/* The orb picture: its black background blends away on the dark card. */}
+      <motion.img
+        src="/images/orb.jpg"
+        alt=""
+        className="absolute size-[150%] max-w-none mix-blend-screen"
+        animate={talking ? { rotate: [0, 360], scale: [1, 1.18, 0.96, 1.12, 1] } : thinking ? { rotate: [0, 360], scale: 1 } : { rotate: [0, 360], scale: [1, 1.04, 1] }}
+        transition={talking ? { rotate: { repeat: Infinity, duration: 6, ease: "linear" }, scale: { repeat: Infinity, duration: 1.1, ease: "easeInOut" } } : thinking ? { rotate: { repeat: Infinity, duration: 1.6, ease: "linear" } } : { rotate: { repeat: Infinity, duration: 18, ease: "linear" }, scale: { repeat: Infinity, duration: 3, ease: "easeInOut" } }}
+      />
+      {talking && (
+        <motion.span className="absolute inset-0 rounded-full" style={{ boxShadow: "inset 0 0 0 2px rgba(120,180,255,.6)" }} animate={{ opacity: [0.2, 0.9, 0.2] }} transition={{ repeat: Infinity, duration: 1.1 }} />
       )}
     </span>
   );
