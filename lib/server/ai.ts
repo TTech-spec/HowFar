@@ -31,31 +31,31 @@ export function aiConfigured() {
 const BASE = () => process.env.OPENROUTER_BASE_URL?.trim() || "https://openrouter.ai/api/v1";
 const PREFERRED = [/llama-3\.3-70b/, /deepseek.*(chat|v3)/, /gemini.*flash/, /qwen.*(72b|235b)/, /mistral-small/, /llama/];
 let freeCache: { at: number; ids: string[] } | null = null;
+// Models OpenRouter lists as free but refuses (e.g. "unavailable for free"). Skipped from then on.
+const bad = new Set<string>(["meta-llama/llama-3.3-70b-instruct:free"]);
 
 async function freeModels(): Promise<string[]> {
-  if (freeCache && Date.now() - freeCache.at < 3_600_000) return freeCache.ids;
-  try {
-    const r = await fetch(`${BASE()}/models`, { headers: { Authorization: `Bearer ${openRouterKey()}` } });
-    const j = (await r.json()) as { data?: { id: string; pricing?: { prompt?: string; completion?: string } }[] };
-    const free = (j.data ?? [])
-      .filter((m) => m.id.endsWith(":free") || (Number(m.pricing?.prompt) === 0 && Number(m.pricing?.completion) === 0))
-      .map((m) => m.id);
-    const rank = (id: string) => {
-      const i = PREFERRED.findIndex((re) => re.test(id));
-      return i === -1 ? 99 : i;
-    };
-    const ids = free.sort((a, b) => rank(a) - rank(b)).slice(0, 3);
-    if (ids.length) freeCache = { at: Date.now(), ids };
-    return ids;
-  } catch {
-    return [];
+  if (!freeCache || Date.now() - freeCache.at > 3_600_000) {
+    try {
+      const r = await fetch(`${BASE()}/models`, { headers: { Authorization: `Bearer ${openRouterKey()}` } });
+      const j = (await r.json()) as { data?: { id: string; pricing?: { prompt?: string; completion?: string } }[] };
+      const free = (j.data ?? [])
+        .filter((m) => m.id.endsWith(":free") || (Number(m.pricing?.prompt) === 0 && Number(m.pricing?.completion) === 0))
+        .map((m) => m.id)
+        .filter((id) => id !== "openrouter/auto");
+      const rank = (id: string) => {
+        const i = PREFERRED.findIndex((re) => re.test(id));
+        return i === -1 ? 99 : i;
+      };
+      if (free.length) freeCache = { at: Date.now(), ids: free.sort((x, y) => rank(x) - rank(y)) };
+    } catch {}
   }
+  return (freeCache?.ids ?? []).filter((id) => !bad.has(id));
 }
 
-async function askOpenRouter(system: string, user: string, maxTokens: number, retry = true): Promise<string> {
-  const chosen = retry ? process.env.OPENROUTER_MODEL?.trim() : undefined;
-  const FREE_MODELS = await freeModels();
-  if (!chosen && !FREE_MODELS.length) throw new Error("No free AI models are available on OpenRouter right now. Try again later.");
+type Out = { choices?: { message?: { content?: string } }[]; error?: { message?: string; code?: number } } | null;
+
+async function callModel(model: string, system: string, user: string, maxTokens: number) {
   const res = await fetch(`${BASE()}/chat/completions`, {
     method: "POST",
     headers: {
@@ -65,7 +65,7 @@ async function askOpenRouter(system: string, user: string, maxTokens: number, re
       "X-Title": "HowFar",
     },
     body: JSON.stringify({
-      ...(chosen ? { model: chosen } : { model: FREE_MODELS[0], models: FREE_MODELS }),
+      model,
       max_tokens: maxTokens,
       messages: [
         { role: "system", content: system },
@@ -73,22 +73,31 @@ async function askOpenRouter(system: string, user: string, maxTokens: number, re
       ],
     }),
   });
-  const out = (await res.json().catch(() => null)) as { choices?: { message?: { content?: string } }[]; error?: { message?: string; code?: number } } | null;
-  if (!res.ok || out?.error) {
-    const msg = out?.error?.message ?? `OpenRouter error ${res.status}`;
-    // The chosen/free model was retired or made paid: refresh the free list and try once more.
-    if (retry && (res.status === 404 || res.status === 400 || /unavailable for free|no endpoints|not a valid model/i.test(msg))) {
-      freeCache = null;
-      return askOpenRouter(system, user, maxTokens, false);
+  const out = (await res.json().catch(() => null)) as Out;
+  return { res, out, msg: out?.error?.message ?? (res.ok ? "" : `OpenRouter error ${res.status}`) };
+}
+
+async function askOpenRouter(system: string, user: string, maxTokens: number): Promise<string> {
+  const chosen = process.env.OPENROUTER_MODEL?.trim();
+  const candidates = [...new Set([...(chosen && !bad.has(chosen) ? [chosen] : []), ...(await freeModels())])].slice(0, 6);
+  if (!candidates.length) throw new Error("No free AI models are available on OpenRouter right now. Try again later.");
+  let last = "";
+  let busy = false;
+  for (const model of candidates) {
+    const { res, out, msg } = await callModel(model, system, user, maxTokens);
+    if (res.ok && !out?.error) {
+      const text = out?.choices?.[0]?.message?.content?.trim();
+      if (text) return text;
+      last = "The AI didn’t return an answer. Try again.";
+      continue;
     }
     if (res.status === 401) throw new Error("The OpenRouter key was rejected. Check it in Vercel.");
-    if (res.status === 402) throw new Error("Your OpenRouter account needs credit for this model. Use a free model or add credit.");
-    if (res.status === 429) throw new Error("The free AI is busy right now. Try again in a minute.");
-    throw new Error(msg);
+    if (res.status === 429) busy = true;
+    else bad.add(model); // retired, made paid, or broken: never try it again
+    last = msg;
   }
-  const text = out?.choices?.[0]?.message?.content?.trim();
-  if (!text) throw new Error("The AI didn’t return an answer. Try again.");
-  return text;
+  if (busy) throw new Error("The free AI is busy right now. Try again in a minute.");
+  throw new Error(/unavailable for free|credit|402/i.test(last) ? "The free AI models are unavailable right now. Try again later." : last);
 }
 
 /** One short AI call: Claude if configured, else OpenRouter. */
