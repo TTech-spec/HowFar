@@ -19,10 +19,11 @@ import {
   useLocalParticipant,
   useParticipants,
   useRemoteParticipants,
+  useRoomContext,
   useTracks,
   type TrackReferenceOrPlaceholder,
 } from "@livekit/components-react";
-import { ConnectionState, Track } from "livekit-client";
+import { ConnectionState, RoomEvent, Track, type RemoteTrackPublication } from "livekit-client";
 import { Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X } from "lucide-react";
 import { toast } from "sonner";
 import { MusicPanel, NowPlayingBar, useRoomMusic } from "@/components/room/music";
@@ -184,9 +185,19 @@ function Stage({ roomName, title, initialSaver }: { roomName: string; title: str
   });
 
   // Data saver: stop downloading other people's camera video; voice keeps flowing.
+  const room = useRoomContext();
   React.useEffect(() => {
     remotes.forEach((p) => p.trackPublications.forEach((pub) => pub.source === Track.Source.Camera && "setSubscribed" in pub && (pub as { setSubscribed: (v: boolean) => void }).setSubscribed(!saver)));
-  }, [saver, remotes]);
+    if (!saver) return;
+    // Someone turns their camera on later: don't download it either.
+    const onPublished = (pub: RemoteTrackPublication) => {
+      if (pub.source === Track.Source.Camera) pub.setSubscribed(false);
+    };
+    room.on(RoomEvent.TrackPublished, onPublished);
+    return () => {
+      room.off(RoomEvent.TrackPublished, onPublished);
+    };
+  }, [saver, remotes, room]);
 
   React.useEffect(() => {
     if (panel === "chat") {
