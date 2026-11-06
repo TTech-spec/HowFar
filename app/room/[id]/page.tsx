@@ -1,4 +1,5 @@
 "use client";
+import { useCallPrefs } from "@/lib/call-prefs";
 import { FriendlyFace } from "@/components/ui/friendly-face";
 import { shareLink } from "@/lib/share";
 import { useSession } from "@/lib/data";
@@ -79,6 +80,15 @@ function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (o
   const [cam, setCam] = React.useState(true);
   const [saver, setSaver] = React.useState(false);
   const { profile } = useSession();
+  // Start the way this person chose in Settings → Calls.
+  const { prefs: callPrefs } = useCallPrefs();
+  const touched = React.useRef(false);
+  React.useEffect(() => {
+    if (touched.current) return;
+    setMic(callPrefs.joinMic);
+    setCam(callPrefs.joinCam);
+    setSaver(callPrefs.saver);
+  }, [callPrefs.joinMic, callPrefs.joinCam, callPrefs.saver]);
   // Real camera preview before joining.
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const streamRef = React.useRef<MediaStream | null>(null);
@@ -132,10 +142,10 @@ function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (o
             )}
           </AnimatePresence>
           <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-3">
-            <Button size="icon-lg" variant={mic ? "stage" : "destructive"} onClick={() => setMic(!mic)} aria-label={mic ? "Mute" : "Unmute"}>
+            <Button size="icon-lg" variant={mic ? "stage" : "destructive"} onClick={() => ((touched.current = true), setMic(!mic))} aria-label={mic ? "Mute" : "Unmute"}>
               {mic ? <Mic /> : <MicOff />}
             </Button>
-            <Button size="icon-lg" variant={cam ? "stage" : "destructive"} onClick={() => setCam(!cam)} aria-label={cam ? "Camera off" : "Camera on"}>
+            <Button size="icon-lg" variant={cam ? "stage" : "destructive"} onClick={() => ((touched.current = true), setCam(!cam))} aria-label={cam ? "Camera off" : "Camera on"}>
               {cam ? <Video /> : <VideoOff />}
             </Button>
             <Button size="icon-lg" variant="stage" aria-label="Share meeting link" onClick={() => shareLink()}>

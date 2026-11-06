@@ -4,6 +4,9 @@
  * issues the room token (spec §5). Chat, reactions and raised hands use LiveKit data
  * messages, so they need no extra backend.
  */
+import { useCallPrefs, themeVars } from "@/lib/call-prefs";
+import { LayoutPanel } from "@/components/room/layout-panel";
+import { DEFAULT_CALL_PREFS, type CallPrefs } from "@/lib/call-prefs";
 import { FriendlyFace } from "@/components/ui/friendly-face";
 import { WaitingRequests } from "@/components/room/waiting-room";
 import { shareLink } from "@/lib/share";
@@ -29,7 +32,7 @@ import {
   type TrackReferenceOrPlaceholder,
 } from "@livekit/components-react";
 import { ConnectionState, RoomEvent, Track, type RemoteTrackPublication } from "livekit-client";
-import { MoreHorizontal, Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X } from "lucide-react";
+import { LayoutGrid, MoreHorizontal, Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X } from "lucide-react";
 import { toast } from "sonner";
 import { MusicPanel, NowPlayingBar, useRoomMusic } from "@/components/room/music";
 import { cn, initials } from "@/lib/utils";
@@ -42,6 +45,7 @@ const decoder = new TextDecoder();
 
 export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, isHost = false }: { token: string; serverUrl: string; roomName: string; title: string; mic: boolean; cam: boolean; saver: boolean; isHost?: boolean }) {
   const wasConnected = React.useRef(false);
+  const callPrefs = useCallPrefs();
   const [failed, setFailed] = React.useState<string | null>(null);
   if (failed)
     return (
@@ -86,21 +90,23 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, i
           setFailed(`Couldn’t reach the call server at ${serverUrl}. Check LIVEKIT_URL in Vercel matches your LiveKit project URL (it starts with wss://).`);
         else setFailed(m || "Something went wrong joining the call.");
       }}
-      className="flex h-dvh flex-col overflow-hidden bg-stage text-white"
+      className="flex h-dvh flex-col overflow-hidden bg-stage text-white transition-colors duration-500"
+      style={themeVars(callPrefs.prefs)}
+      data-call-theme={callPrefs.prefs.theme}
     >
       <RoomAudioRenderer />
       {/* Some phones (mostly iPhone) block video/sound until the person taps once. */}
       <StartMediaButton label="Tap to start video and sound" className="fixed inset-x-0 bottom-28 z-50 mx-auto w-fit rounded-full bg-accent px-5 py-3 text-sm font-extrabold text-[#1c1b17] shadow-lg" />
       <StartAudio label="Tap to hear the call" className="fixed inset-x-0 bottom-40 z-50 mx-auto w-fit rounded-full bg-white px-5 py-3 text-sm font-extrabold text-[#1c1b17] shadow-lg" />
       {isHost && <WaitingRequests room={roomName} />}
-      <Stage roomName={roomName} title={title} initialSaver={saver} wantCam={cam} />
+      <Stage roomName={roomName} title={title} initialSaver={saver} wantCam={cam} callPrefs={callPrefs} />
     </LiveKitRoom>
   );
 }
 
 type Floater = { id: number; emoji: string; x: number };
 
-function Tile({ trackRef, raised, saver, handOrder, className, compact }: { trackRef: TrackReferenceOrPlaceholder; raised: boolean; saver: boolean; handOrder?: number; className?: string; compact?: boolean }) {
+function Tile({ trackRef, raised, saver, handOrder, className, compact, mirror = true }: { trackRef: TrackReferenceOrPlaceholder; raised: boolean; saver: boolean; handOrder?: number; className?: string; compact?: boolean; mirror?: boolean }) {
   const p = trackRef.participant;
   const name = p.name || p.identity;
   const isScreen = trackRef.source === Track.Source.ScreenShare;
@@ -108,7 +114,7 @@ function Tile({ trackRef, raised, saver, handOrder, className, compact }: { trac
   return (
     <div className={cn("relative size-full min-h-0 overflow-hidden rounded-2xl bg-stage-tile ring-2 transition-shadow sm:rounded-3xl", p.isSpeaking ? "ring-accent shadow-[0_0_0_4px_rgb(247_210_30/0.25)]" : p.isLocal ? "ring-white/25" : "ring-white/5", className)}>
       {showVideo ? (
-        <VideoTrack trackRef={trackRef} className={cn("size-full object-cover", isScreen && "object-contain", p.isLocal && !isScreen && "-scale-x-100")} />
+        <VideoTrack trackRef={trackRef} className={cn("size-full object-cover", isScreen && "object-contain", p.isLocal && !isScreen && mirror && "-scale-x-100")} />
       ) : (
         <div className={cn("grid size-full place-items-center", !compact && "min-h-24")}>
           <motion.span
@@ -133,7 +139,7 @@ function Tile({ trackRef, raised, saver, handOrder, className, compact }: { trac
   );
 }
 
-function Stage({ roomName, title, initialSaver, wantCam }: { roomName: string; title: string; initialSaver: boolean; wantCam: boolean }) {
+function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName: string; title: string; initialSaver: boolean; wantCam: boolean; callPrefs: ReturnType<typeof useCallPrefs> }) {
   const state = useConnectionState();
   const participants = useParticipants();
   const remotes = useRemoteParticipants();
@@ -222,6 +228,8 @@ function Stage({ roomName, title, initialSaver, wantCam }: { roomName: string; t
 
   const me = localParticipant.identity;
   const [moreOpen, setMoreOpen] = React.useState(false);
+  const [layoutOpen, setLayoutOpen] = React.useState(false);
+  const [layoutSheet, setLayoutSheet] = React.useState(false);
   // Screen sharing needs getDisplayMedia (desktop browsers, Chrome on Android; not iPhone).
   const [canShare, setCanShare] = React.useState(false);
   React.useEffect(() => setCanShare(typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getDisplayMedia === "function"), []);
@@ -282,7 +290,7 @@ function Stage({ roomName, title, initialSaver, wantCam }: { roomName: string; t
 
       <div className="flex min-h-0 flex-1 gap-3 px-3 pb-3 sm:px-5">
         <div className="relative min-w-0 flex-1">
-          <CallLayout tracks={tracks} hands={hands} saver={saver} onShowPeople={() => setPanel("people")} />
+          <CallLayout tracks={tracks} hands={hands} saver={saver} onShowPeople={() => setPanel("people")} prefs={callPrefs.prefs} />
           {participants.length === 1 && (
             <div className="absolute inset-x-0 top-4 mx-auto flex w-fit items-center gap-3 rounded-full bg-black/50 py-1.5 pr-1.5 pl-4 text-sm text-white/85 backdrop-blur">
               You’re the first one here
@@ -562,6 +570,16 @@ function Stage({ roomName, title, initialSaver, wantCam }: { roomName: string; t
             <Music2 />
             {music.nowPlaying?.playing && <span className="absolute -top-1 -right-1 size-3 animate-pulse rounded-full bg-accent" />}
           </motion.button>
+          <Popover open={layoutOpen} onOpenChange={setLayoutOpen}>
+            <PopoverTrigger asChild>
+              <motion.button whileTap={{ scale: 0.9 }} aria-label="Layout and colours" className={cn(btn(layoutOpen), "max-sm:hidden")}>
+                <LayoutGrid />
+              </motion.button>
+            </PopoverTrigger>
+            <PopoverContent side="top" align="center" sideOffset={12} className="w-[420px] rounded-[22px] border-0 bg-[#fdf6e7] p-4 shadow-2xl">
+              <LayoutPanel prefs={callPrefs.prefs} set={callPrefs.set} saveDefault={callPrefs.saveDefault} />
+            </PopoverContent>
+          </Popover>
           {/* Phones: Share screen, Q&A and Polls live in “More” to save space. */}
           <Popover open={moreOpen} onOpenChange={setMoreOpen}>
             <PopoverTrigger asChild>
@@ -580,6 +598,9 @@ function Stage({ roomName, title, initialSaver, wantCam }: { roomName: string; t
                   <MonitorUp className="size-5 shrink-0 opacity-50" /> Screen sharing isn’t available in this phone’s browser. On Android, use Chrome; on iPhone, share from a computer.
                 </p>
               )}
+              <button onClick={() => (setMoreOpen(false), setLayoutSheet(true))} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-white/10">
+                <LayoutGrid className="size-5" /> Layout &amp; colours
+              </button>
               <button onClick={() => (setMoreOpen(false), setPanel("qa"))} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-white/10">
                 <MessageCircleQuestion className="size-5" /> Q&amp;A
               </button>
@@ -591,6 +612,29 @@ function Stage({ roomName, title, initialSaver, wantCam }: { roomName: string; t
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "people" ? null : "people")} aria-label="People" className={btn(panel === "people")}>
             <Users />
           </motion.button>
+          <AnimatePresence>
+            {layoutSheet && (
+              <motion.div key="layout-sheet" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-end bg-black/50 sm:hidden" onClick={() => setLayoutSheet(false)}>
+                <motion.div
+                  role="dialog"
+                  aria-label="Layout and colours"
+                  initial={{ y: "100%" }}
+                  animate={{ y: 0 }}
+                  exit={{ y: "100%" }}
+                  transition={{ type: "spring", stiffness: 380, damping: 36 }}
+                  drag="y"
+                  dragConstraints={{ top: 0, bottom: 0 }}
+                  dragElastic={{ top: 0, bottom: 0.6 }}
+                  onDragEnd={(_, i) => i.offset.y > 100 && setLayoutSheet(false)}
+                  onClick={(e) => e.stopPropagation()}
+                  className="max-h-[85dvh] w-full overflow-y-auto rounded-t-[28px] bg-[#fdf6e7] p-4 pb-[max(env(safe-area-inset-bottom),16px)]"
+                >
+                  <span className="mx-auto mb-3 block h-1 w-10 rounded-full bg-[#d8cfb5]" />
+                  <LayoutPanel prefs={callPrefs.prefs} set={callPrefs.set} saveDefault={callPrefs.saveDefault} phone />
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
           <Link href="/" aria-label="Leave" className="grid h-12 w-14 place-items-center rounded-2xl bg-destructive hover:bg-destructive/90 [&_svg]:size-5">
             <PhoneOff />
           </Link>
@@ -622,10 +666,9 @@ function useIsPhone() {
  * desktop gallery (up to 16), desktop speaker view (17+ or someone presenting),
  * phone pages of 6 with your own face in a floating window you can drag.
  */
-export function CallLayout({ tracks, hands, saver, onShowPeople }: { tracks: TrackReferenceOrPlaceholder[]; hands: Record<string, boolean>; saver: boolean; onShowPeople: () => void }) {
+export function CallLayout({ tracks, hands, saver, onShowPeople, prefs = DEFAULT_CALL_PREFS }: { tracks: TrackReferenceOrPlaceholder[]; hands: Record<string, boolean>; saver: boolean; onShowPeople: () => void; prefs?: CallPrefs }) {
   const phone = useIsPhone();
   const speaking = useSpeakingParticipants();
-  const [mode, setMode] = React.useState<"auto" | "gallery" | "speaker">("auto");
 
   // Remember who spoke last and when each hand went up (for ordering).
   const lastSpoke = React.useRef(new Map<string, number>());
@@ -645,40 +688,53 @@ export function CallLayout({ tracks, hands, saver, onShowPeople }: { tracks: Tra
   const key = (t: TrackReferenceOrPlaceholder) => `${t.participant.identity}-${t.source}`;
   const screen = tracks.find((t) => t.source === Track.Source.ScreenShare);
   const cams = tracks.filter((t) => t.source === Track.Source.Camera);
-  const me = cams.find((t) => t.participant.isLocal);
-  const others = cams.filter((t) => !t.participant.isLocal);
+  const meTrack = cams.find((t) => t.participant.isLocal);
+  const me = prefs.selfView ? meTrack : undefined;
+  const hasVideo = (t: TrackReferenceOrPlaceholder) => isTrackReference(t) && !t.publication.isMuted;
+  const others = cams.filter((t) => !t.participant.isLocal && (!prefs.hideNoVideo || hasVideo(t) || t.participant.isSpeaking));
   const tile = (t: TrackReferenceOrPlaceholder, extra?: { className?: string; compact?: boolean }) => (
-    <Tile key={key(t)} trackRef={t} raised={!!hands[t.participant.identity]} handOrder={handOrder(t.participant.identity)} saver={saver} {...extra} />
+    <Tile key={key(t)} trackRef={t} raised={!!hands[t.participant.identity]} handOrder={handOrder(t.participant.identity)} saver={saver} mirror={prefs.mirror} {...extra} />
   );
 
   /* ----- phone ----- */
   if (phone) {
     const list = screen ? [screen, ...others] : others;
-    if (list.length === 0) return <div className="h-full">{me && tile(me)}</div>;
+    if (list.length === 0) return <div className="h-full">{(me ?? meTrack) && tile((me ?? meTrack)!)}</div>;
+    if (prefs.layout === "speaker" || prefs.layout === "focus") {
+      const byTalk = [...others].sort((a, b) => (lastSpoke.current.get(b.participant.identity) ?? 0) - (lastSpoke.current.get(a.participant.identity) ?? 0));
+      const main = screen ?? byTalk[0];
+      const strip = prefs.layout === "speaker" ? [...byTalk.filter((t) => t !== main), ...(me ? [me] : [])] : [];
+      return (
+        <div className="flex h-full flex-col gap-2">
+          <motion.div key={main ? key(main) : "none"} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="min-h-0 flex-1">
+            {main && tile(main)}
+          </motion.div>
+          {strip.length > 0 && (
+            <div className="flex h-28 shrink-0 gap-2 overflow-x-auto scrollbar-none">
+              {strip.map((t) => (
+                <div key={key(t)} className="h-full w-24 shrink-0">
+                  {tile(t, { compact: true })}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
     return <PhoneLayout pages={chunk(list, 6)} me={me} tile={tile} />;
   }
 
   /* ----- desktop ----- */
-  const effective = mode === "auto" ? (screen || cams.length > 16 ? "speaker" : "gallery") : mode;
-  const toggle = cams.length > 2 && (
-    <div className="absolute top-2 left-2 z-10 flex rounded-full bg-black/60 p-1 text-xs font-bold backdrop-blur">
-      {(["gallery", "speaker"] as const).map((m) => (
-        <button key={m} onClick={() => setMode(m)} aria-pressed={effective === m} className={cn("rounded-full px-3 py-1 capitalize", effective === m ? "bg-white text-stage" : "text-white/70")}>
-          {m}
-        </button>
-      ))}
-    </div>
-  );
-
+  const effective = prefs.layout === "auto" ? (screen || cams.length > prefs.tiles ? "speaker" : "gallery") : prefs.layout;
   if (effective === "gallery") {
     const all = [...(screen ? [screen] : []), ...others, ...(me ? [me] : [])];
     const n = all.length;
-    const cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4;
-    const shown = all.slice(0, 16);
+    const shown = all.slice(0, prefs.tiles);
+    const k = shown.length;
+    const cols = k <= 1 ? 1 : k <= 4 ? 2 : k <= 9 ? 3 : 4;
     const rows = Math.ceil(shown.length / cols);
     return (
       <div className="relative h-full">
-        {toggle}
         <motion.div layout className="grid h-full gap-2 sm:gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
           <AnimatePresence>
             {shown.map((t) => (
@@ -688,9 +744,9 @@ export function CallLayout({ tracks, hands, saver, onShowPeople }: { tracks: Tra
             ))}
           </AnimatePresence>
         </motion.div>
-        {n > 16 && (
+        {n > prefs.tiles && (
           <button onClick={onShowPeople} className="absolute right-3 bottom-3 rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold backdrop-blur">
-            +{n - 16} more
+            +{n - prefs.tiles} more
           </button>
         )}
       </div>
@@ -699,14 +755,21 @@ export function CallLayout({ tracks, hands, saver, onShowPeople }: { tracks: Tra
 
   // Speaker view: whoever is presenting or talking fills the screen.
   const byRecent = [...others].sort((a, b) => (lastSpoke.current.get(b.participant.identity) ?? 0) - (lastSpoke.current.get(a.participant.identity) ?? 0));
-  const main = screen ?? byRecent[0] ?? me;
+  const main = screen ?? byRecent[0] ?? me ?? meTrack;
+  if (effective === "focus")
+    return (
+      <AnimatePresence mode="popLayout">
+        <motion.div key={main ? key(main) : "none"} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="h-full">
+          {main && tile(main)}
+        </motion.div>
+      </AnimatePresence>
+    );
   const rest = cams.filter((t) => t !== main);
   const raised = rest.filter((t) => hands[t.participant.identity]).sort((a, b) => (handOrder(a.participant.identity) ?? 99) - (handOrder(b.participant.identity) ?? 99));
   const side = Array.from(new Set([...raised, ...byRecent.filter((t) => t !== main), ...(me && me !== main ? [me] : [])])).slice(0, 4);
   const hidden = cams.length - side.length - (main && main.source === Track.Source.Camera ? 1 : 0);
   return (
     <div className="relative grid h-full grid-cols-[minmax(0,1fr)_200px] gap-3 lg:grid-cols-[minmax(0,1fr)_240px]">
-      {toggle}
       <AnimatePresence mode="popLayout">
         <motion.div key={main ? key(main) : "none"} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-0">
           {main && tile(main)}

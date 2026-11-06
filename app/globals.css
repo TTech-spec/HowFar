@@ -191,3 +191,17 @@
   0%, 50% { opacity: 1; }
   50.01%, 100% { opacity: 0; }
 }
+
+/* Call screen in the light "Cream" colour: flip white text and glass to dark. */
+[data-call-theme="cream"] { color: #1c1b17; }
+[data-call-theme="cream"] .text-white { color: #1c1b17; }
+[data-call-theme="cream"] .text-white\/40,
+[data-call-theme="cream"] .text-white\/50,
+[data-call-theme="cream"] .text-white\/55,
+[data-call-theme="cream"] .text-white\/60,
+[data-call-theme="cream"] .text-white\/70 { color: rgb(28 27 23 / 0.6); }
+[data-call-theme="cream"] .bg-white\/10,
+[data-call-theme="cream"] .bg-white\/5 { background-color: rgb(28 27 23 / 0.08); }
+[data-call-theme="cream"] .hover\:bg-white\/20:hover { background-color: rgb(28 27 23 / 0.14); }
+[data-call-theme="cream"] .ring-white\/5,
+[data-call-theme="cream"] .ring-white\/25 { --tw-ring-color: rgb(28 27 23 / 0.12); }
