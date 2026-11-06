@@ -23,15 +23,16 @@ export const DEFAULT_CALL_PREFS: CallPrefs = { layout: "auto", tiles: 16, selfVi
 export const THEMES: Record<CallTheme, { label: string; stage: string; tile: string; light?: boolean }> = {
   night: { label: "Night", stage: "#141310", tile: "#24221c" },
   cream: { label: "Cream", stage: "#fdf6e7", tile: "#ece2c8", light: true },
-  ocean: { label: "Ocean", stage: "#0c2233", tile: "#163a52" },
-  forest: { label: "Forest", stage: "#16211a", tile: "#243a2b" },
+  ocean: { label: "Dusk", stage: "#1a2328", tile: "#28363d" },
+  forest: { label: "Olive", stage: "#1c1f17", tile: "#2c3124" },
 };
+/** Soft, earthy highlights that sit with HowFar's cream, ink and yellow. */
 export const ACCENTS = [
   { label: "Yellow", value: "#f7d21e" },
-  { label: "Green", value: "#2fbf71" },
-  { label: "Blue", value: "#3b82f6" },
-  { label: "Pink", value: "#ec4899" },
-  { label: "Orange", value: "#f97316" },
+  { label: "Sand", value: "#e6cf9a" },
+  { label: "Sage", value: "#a8b89a" },
+  { label: "Clay", value: "#c99a76" },
+  { label: "Mist", value: "#a9b6bd" },
 ];
 
 const KEY = "hf-call-prefs";
@@ -49,18 +50,27 @@ export function themeVars(p: CallPrefs): React.CSSProperties {
   return { ["--stage" as string]: t.stage, ["--stage-tile" as string]: t.tile, ["--accent" as string]: p.accent, ["--ring" as string]: p.accent } as React.CSSProperties;
 }
 
+const allowed = new Set(ACCENTS.map((a) => a.value));
+const clean = (p: CallPrefs): CallPrefs => (allowed.has(p.accent) ? p : { ...p, accent: DEFAULT_CALL_PREFS.accent });
+
 export function useCallPrefs() {
   const [prefs, setState] = React.useState<CallPrefs>(DEFAULT_CALL_PREFS);
   const [userId, setUserId] = React.useState<string | null>(null);
   React.useEffect(() => {
-    setState((p) => ({ ...p, ...read() }));
+    const stored = read();
+    if (stored.accent && !allowed.has(stored.accent)) {
+      try {
+        localStorage.setItem(KEY, JSON.stringify({ ...stored, accent: DEFAULT_CALL_PREFS.accent }));
+      } catch {}
+    }
+    setState((p) => clean({ ...p, ...stored }));
     const supabase = getSupabase();
     supabase?.auth.getUser().then(async ({ data }) => {
       if (!data.user) return;
       setUserId(data.user.id);
       const { data: row } = await supabase.from("profiles").select("call_prefs").eq("id", data.user.id).maybeSingle();
       const saved = (row as { call_prefs?: Partial<CallPrefs> } | null)?.call_prefs;
-      if (saved && Object.keys(saved).length) setState((p) => ({ ...p, ...saved }));
+      if (saved && Object.keys(saved).length) setState((p) => clean({ ...p, ...saved }));
     });
   }, []);
   /** Change for this call (remembered on this device). */
