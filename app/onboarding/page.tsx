@@ -136,7 +136,7 @@ const schema = z.object({
   .refine((v) => !!(v.business_size || v.team || v.industry), { message: "Pick at least one", path: ["industry"] })
   .refine((v) => v.industry !== "other" || !!v.industry_other?.trim(), { message: "Tell us what you do", path: ["industry_other"] });
 type Values = z.infer<typeof schema>;
-const stepFields: (keyof Values)[][] = [["username", "language"], ["business_size", "team", "industry", "industry_other"], ["country", "currency", "timezone"], ["channels", "bank", "account"]];
+const stepFields: (keyof Values)[][] = [["username", "language"], ["business_size", "team", "industry", "industry_other"], ["country", "currency", "timezone"], ["channels"]];
 
 
 function Box({ label, children, error, active }: { label: string; children: React.ReactNode; error?: string; active?: boolean }) {
@@ -224,7 +224,6 @@ export default function OnboardingPage() {
   }, [form]);
   const { errors } = form.formState;
   const usernameOk = !errors.username && !taken && (v.username?.length ?? 0) >= 3;
-  const accountOk = /^\d{10}$/.test(v.account ?? "");
 
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = React.useState<string | null>(null);
@@ -279,8 +278,6 @@ export default function OnboardingPage() {
             currency: val.currency,
             timezone: val.timezone.split(" ")[0],
             reminder_channels: val.channels,
-            payout_bank: val.account ? val.bank : null,
-            payout_account_last4: val.account ? val.account.slice(-4) : null,
             onboarded_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           })
@@ -511,8 +508,8 @@ export default function OnboardingPage() {
 
                 {step === 3 && (
                   <>
-                    <h1 className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.03em]">Reminders &amp; payments</h1>
-                    <p className="-mt-1 text-base text-muted-foreground">How should we remind people, and where should money go?</p>
+                    <h1 className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.03em]">Reminders</h1>
+                    <p className="-mt-1 text-base text-muted-foreground">How should we remind people who book you?</p>
                     <p className="mt-1 text-xs font-extrabold tracking-[0.1em] text-muted-foreground uppercase">Send reminders by</p>
                     <div className="-mt-2 flex flex-wrap gap-2">
                       {[
@@ -544,26 +541,6 @@ export default function OnboardingPage() {
                     </div>
                     {errors.channels && <p className="-mt-2 px-2 text-[13px] font-semibold text-destructive">{errors.channels.message}</p>}
 
-                    <p className="mt-2 text-xs font-extrabold tracking-[0.1em] text-muted-foreground uppercase">Where should payments go?</p>
-                    <div className="-mt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-3">
-                      <Box label="Bank">
-                        <select {...form.register("bank")} className="w-full bg-transparent py-0.5 text-[17px] outline-none">
-                          {["GTBank", "Access", "Zenith", "First Bank", "UBA", "Opay", "Kuda", "Moniepoint"].map((b) => (
-                            <option key={b}>{b}</option>
-                          ))}
-                        </select>
-                      </Box>
-                      <Box label="Account number" error={errors.account?.message} active={accountOk}>
-                        <input {...form.register("account")} inputMode="numeric" maxLength={10} placeholder="0123456789" className="w-full min-w-0 bg-transparent py-0.5 text-[17px] outline-none" />
-                      </Box>
-                    </div>
-                    <AnimatePresence>
-                      {accountOk && (
-                        <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="-mt-1 flex items-center gap-1.5 px-2 text-[13px] font-bold text-success">
-                          <Check className="size-4" strokeWidth={3} /> Account number looks right
-                        </motion.p>
-                      )}
-                    </AnimatePresence>
                   </>
                 )}
               </motion.div>
@@ -575,18 +552,6 @@ export default function OnboardingPage() {
               <button type="submit" className="pressable h-14 rounded-full bg-foreground text-[17px] font-bold text-background">
                 {step === 3 ? "Finish setup" : "Continue"}
               </button>
-              {step === 3 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    form.setValue("account", "");
-                    next();
-                  }}
-                  className="py-2 text-[15px] font-bold text-muted-foreground"
-                >
-                  I’ll add payments later
-                </button>
-              )}
               {step === 0 && (
                 <Link href="/dashboard" className="py-2 text-center text-[15px] font-bold text-muted-foreground">
                   Skip for now

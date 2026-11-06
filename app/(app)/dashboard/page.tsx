@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useApp } from "@/components/providers";
 import { verticals } from "@/lib/verticals";
 import { useBookings, useSession } from "@/lib/data";
+import { VoiceAssistant } from "@/components/app/voice-assistant";
 import { useMeetings, startInstantMeeting } from "@/lib/meetings";
 import { formatMoney, initials } from "@/lib/utils";
 import { stagger, fadeUp } from "@/lib/motion";
@@ -84,6 +85,7 @@ export default function DashboardPage() {
 
   return (
     <motion.div variants={stagger} initial="hidden" animate="show" className="space-y-6">
+      <VoiceAssistant />
       <motion.div variants={fadeUp} className="flex flex-col gap-1">
         <p className="text-sm text-muted-foreground">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
