@@ -1,4 +1,5 @@
 "use client";
+import { shareLink } from "@/lib/share";
 import { useSession } from "@/lib/data";
 import { getSupabase } from "@/lib/supabase/client";
 import * as React from "react";
@@ -30,6 +31,7 @@ import {
   X,
   Captions,
   ShieldCheck,
+  Share2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn, initials, formatMoney } from "@/lib/utils";
@@ -73,9 +75,35 @@ type Floater = { id: number; emoji: string; x: number };
 
 function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (opts: { mic: boolean; cam: boolean; saver: boolean; name: string }) => void; joining?: boolean }) {
   const [mic, setMic] = React.useState(true);
-  const [cam, setCam] = React.useState(false);
-  const [saver, setSaver] = React.useState(true);
+  const [cam, setCam] = React.useState(true);
+  const [saver, setSaver] = React.useState(false);
   const { profile } = useSession();
+  // Real camera preview before joining.
+  const videoRef = React.useRef<HTMLVideoElement>(null);
+  const streamRef = React.useRef<MediaStream | null>(null);
+  const stopPreview = React.useCallback(() => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+  }, []);
+  React.useEffect(() => {
+    if (!cam) return stopPreview();
+    let cancelled = false;
+    navigator.mediaDevices
+      ?.getUserMedia({ video: { facingMode: "user" }, audio: false })
+      .then((stream) => {
+        if (cancelled) return stream.getTracks().forEach((t) => t.stop());
+        streamRef.current = stream;
+        if (videoRef.current) videoRef.current.srcObject = stream;
+      })
+      .catch(() => {
+        setCam(false);
+        toast.error("Camera not available", { description: "Allow camera access in your browser to be seen." });
+      });
+    return () => {
+      cancelled = true;
+      stopPreview();
+    };
+  }, [cam, stopPreview]);
   const [name, setName] = React.useState("");
   React.useEffect(() => {
     if (profile?.full_name) setName((n) => n || profile.full_name!);
@@ -95,7 +123,7 @@ function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (o
         <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="relative aspect-video overflow-hidden rounded-3xl bg-stage-tile ring-1 ring-white/10">
           <AnimatePresence mode="wait">
             {cam ? (
-              <motion.div key="cam" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-gradient-to-br from-amber-700 to-stone-950" />
+              <motion.video key="cam" ref={videoRef} autoPlay playsInline muted initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 size-full -scale-x-100 object-cover" />
             ) : (
               <motion.div key="nocam" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 grid place-items-center">
                 <div className="grid size-24 place-items-center rounded-full bg-white/10 text-3xl font-semibold">{initials(name || "?")}</div>
@@ -109,8 +137,8 @@ function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (o
             <Button size="icon-lg" variant={cam ? "stage" : "destructive"} onClick={() => setCam(!cam)} aria-label={cam ? "Camera off" : "Camera on"}>
               {cam ? <Video /> : <VideoOff />}
             </Button>
-            <Button size="icon-lg" variant="stage" aria-label="Device settings">
-              <Settings2 />
+            <Button size="icon-lg" variant="stage" aria-label="Share meeting link" onClick={() => shareLink()}>
+              <Share2 />
             </Button>
           </div>
           {mic && (
@@ -135,23 +163,24 @@ function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (o
             <Input id="display-name" value={name} onChange={(e) => setName(e.target.value)} className="border-white/15 bg-white/5 text-white placeholder:text-white/40" />
           </div>
           <div className="space-y-3 rounded-2xl bg-white/5 p-4 ring-1 ring-white/10">
-            <div className="flex items-center gap-3 text-sm">
-              <Wifi className="size-4 text-accent" />
-              <span className="flex-1">Network: good (3G/4G)</span>
-              <span className="text-xs text-white/50">38 ms</span>
-            </div>
             <label className="flex items-center gap-3 text-sm">
               <WifiLow className="size-4 text-amber-300" />
               <span className="flex-1">
                 Data saver
-                <span className="block text-xs text-white/50">Audio first: video and music drop before voice</span>
+                <span className="block text-xs text-white/50">For slow data: you won’t see other people’s video, only hear them</span>
               </span>
               <Switch checked={saver} onCheckedChange={setSaver} />
             </label>
           </div>
-          <Button size="lg" variant="accent" className="w-full" disabled={joining || !name.trim()} onClick={() => onJoin({ mic, cam, saver, name: name.trim() })}>
+          <Button size="lg" variant="accent" className="w-full" disabled={joining || !name.trim()} onClick={() => {
+              stopPreview();
+              onJoin({ mic, cam, saver, name: name.trim() });
+            }}>
             Join now
           </Button>
+          <button onClick={() => shareLink()} className="flex w-full items-center justify-center gap-2 rounded-full bg-white/10 py-3 text-sm font-bold text-white hover:bg-white/15">
+            <Share2 className="size-4" /> Share meeting link
+          </button>
           <p className="text-center text-xs text-white/50">
             No account or app needed. By joining you agree to the room&apos;s{" "}
             <span className="underline">recording &amp; privacy notice</span>.

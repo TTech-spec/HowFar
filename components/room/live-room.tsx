@@ -4,6 +4,7 @@
  * issues the room token (spec §5). Chat, reactions and raised hands use LiveKit data
  * messages, so they need no extra backend.
  */
+import { shareLink } from "@/lib/share";
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -22,7 +23,7 @@ import {
   type TrackReferenceOrPlaceholder,
 } from "@livekit/components-react";
 import { ConnectionState, Track } from "livekit-client";
-import { Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X } from "lucide-react";
+import { Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X } from "lucide-react";
 import { toast } from "sonner";
 import { MusicPanel, NowPlayingBar, useRoomMusic } from "@/components/room/music";
 import { cn, initials } from "@/lib/utils";
@@ -59,8 +60,9 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver }:
       serverUrl={serverUrl}
       connect
       audio={mic}
-      video={cam && !saver}
+      video={cam}
       options={{ adaptiveStream: true, dynacast: true }}
+      onMediaDeviceFailure={() => toast.error("Couldn’t use your camera or microphone", { description: "Allow access in your browser settings, then tap the camera or mic button." })}
       onConnected={() => {
         wasConnected.current = true;
       }}
@@ -236,14 +238,8 @@ function Stage({ roomName, title, initialSaver }: { roomName: string; title: str
         <button onClick={() => setSaver((s) => !s)} className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs", saver ? "bg-accent/20 text-accent" : "bg-white/10")}>
           <WifiLow className="size-3.5" /> Data saver {saver ? "on" : "off"}
         </button>
-        <button
-          onClick={() => {
-            navigator.clipboard?.writeText(window.location.href).catch(() => {});
-            toast.success("Invite link copied");
-          }}
-          className="hidden items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs sm:flex"
-        >
-          <Copy className="size-3.5" /> Invite
+        <button onClick={() => shareLink(title)} className="flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-xs font-bold text-[#1c1b17]">
+          <Share2 className="size-3.5" /> Share link
         </button>
       </header>
 
@@ -255,7 +251,12 @@ function Stage({ roomName, title, initialSaver }: { roomName: string; title: str
             ))}
           </div>
           {participants.length === 1 && (
-            <p className="pointer-events-none absolute inset-x-0 top-4 mx-auto w-fit rounded-full bg-black/40 px-4 py-2 text-sm text-white/80 backdrop-blur">You’re the first one here. Share the invite link.</p>
+            <div className="absolute inset-x-0 top-4 mx-auto flex w-fit items-center gap-3 rounded-full bg-black/50 py-1.5 pr-1.5 pl-4 text-sm text-white/85 backdrop-blur">
+              You’re the first one here
+              <button onClick={() => shareLink(title)} className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-bold text-[#1c1b17]">
+                <Share2 className="size-3.5" /> Share link
+              </button>
+            </div>
           )}
           <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
             <AnimatePresence>
