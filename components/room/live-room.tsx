@@ -28,7 +28,7 @@ import {
   type TrackReferenceOrPlaceholder,
 } from "@livekit/components-react";
 import { ConnectionState, RoomEvent, Track, type RemoteTrackPublication } from "livekit-client";
-import { Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X } from "lucide-react";
+import { MoreHorizontal, Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X } from "lucide-react";
 import { toast } from "sonner";
 import { MusicPanel, NowPlayingBar, useRoomMusic } from "@/components/room/music";
 import { cn, initials } from "@/lib/utils";
@@ -219,6 +219,10 @@ function Stage({ roomName, title, initialSaver, wantCam }: { roomName: string; t
   }, [chatMessages.length, panel]);
 
   const me = localParticipant.identity;
+  const [moreOpen, setMoreOpen] = React.useState(false);
+  // Screen sharing needs getDisplayMedia (desktop browsers, Chrome on Android; not iPhone).
+  const [canShare, setCanShare] = React.useState(false);
+  React.useEffect(() => setCanShare(typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getDisplayMedia === "function"), []);
 
   // Make sure your own camera is really on once connected (if you chose it in the lobby).
   const camTried = React.useRef(false);
@@ -538,7 +542,7 @@ function Stage({ roomName, title, initialSaver, wantCam }: { roomName: string; t
           >
             <Hand />
           </motion.button>
-          <motion.button whileTap={{ scale: 0.9 }} onClick={() => toggle("screen")} aria-label="Share screen" aria-pressed={isScreenShareEnabled} className={cn(btn(isScreenShareEnabled), "max-md:hidden")}>
+          <motion.button whileTap={{ scale: 0.9 }} onClick={() => toggle("screen")} aria-label="Share screen" aria-pressed={isScreenShareEnabled} className={cn(btn(isScreenShareEnabled), "max-sm:hidden", !canShare && "hidden")}>
             <MonitorUp />
           </motion.button>
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "chat" ? null : "chat")} aria-label="Chat" className={btn(panel === "chat")}>
@@ -556,6 +560,32 @@ function Stage({ roomName, title, initialSaver, wantCam }: { roomName: string; t
             <Music2 />
             {music.nowPlaying?.playing && <span className="absolute -top-1 -right-1 size-3 animate-pulse rounded-full bg-accent" />}
           </motion.button>
+          {/* Phones: Share screen, Q&A and Polls live in “More” to save space. */}
+          <Popover open={moreOpen} onOpenChange={setMoreOpen}>
+            <PopoverTrigger asChild>
+              <motion.button whileTap={{ scale: 0.9 }} aria-label="More" className={cn(btn(moreOpen || isScreenShareEnabled || panel === "qa" || panel === "poll"), "sm:hidden")}>
+                <MoreHorizontal />
+                {poll && !poll.closed && <span className="absolute -top-1 -right-1 size-3 rounded-full bg-accent" />}
+              </motion.button>
+            </PopoverTrigger>
+            <PopoverContent side="top" align="end" className="w-60 rounded-2xl border-white/10 bg-stage-tile p-1.5 text-white">
+              {canShare ? (
+                <button onClick={() => (setMoreOpen(false), toggle("screen"))} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-white/10">
+                  <MonitorUp className="size-5" /> {isScreenShareEnabled ? "Stop sharing screen" : "Share screen"}
+                </button>
+              ) : (
+                <p className="flex items-start gap-3 rounded-xl px-3 py-3 text-xs text-white/60">
+                  <MonitorUp className="size-5 shrink-0 opacity-50" /> Screen sharing isn’t available in this phone’s browser. On Android, use Chrome; on iPhone, share from a computer.
+                </p>
+              )}
+              <button onClick={() => (setMoreOpen(false), setPanel("qa"))} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-white/10">
+                <MessageCircleQuestion className="size-5" /> Q&amp;A
+              </button>
+              <button onClick={() => (setMoreOpen(false), setPanel("poll"))} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-white/10">
+                <ChartColumn className="size-5" /> Polls {poll && !poll.closed && <span className="ml-auto size-2 rounded-full bg-accent" />}
+              </button>
+            </PopoverContent>
+          </Popover>
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "people" ? null : "people")} aria-label="People" className={btn(panel === "people")}>
             <Users />
           </motion.button>
