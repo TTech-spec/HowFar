@@ -129,6 +129,7 @@ export function LayoutPanel({ prefs, set, saveDefault, inCall = true, phone = fa
         <Switch label="Show my own video" on={prefs.selfView} onChange={(v) => set({ selfView: v })} />
         <Switch label="Hide people without video" on={prefs.hideNoVideo} onChange={(v) => set({ hideNoVideo: v })} />
         <Switch label="Mirror my video" on={prefs.mirror} onChange={(v) => set({ mirror: v })} />
+        <Switch label="Reduce background noise" on={prefs.noise} onChange={(v) => set({ noise: v })} />
         {!inCall && (
           <>
             <Switch label="Join with camera on" on={prefs.joinCam} onChange={(v) => set({ joinCam: v })} />

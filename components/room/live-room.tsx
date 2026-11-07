@@ -31,8 +31,9 @@ import {
   useTracks,
   type TrackReferenceOrPlaceholder,
 } from "@livekit/components-react";
-import { ConnectionState, RoomEvent, Track, type RemoteTrackPublication } from "livekit-client";
-import { LayoutGrid, MoreHorizontal, Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X } from "lucide-react";
+import { ConnectionState, RoomEvent, Track, type LocalAudioTrack, type LocalVideoTrack, type RemoteTrackPublication } from "livekit-client";
+import { NoiseFilter, noiseFilterSupported } from "@/lib/noise-filter";
+import { LayoutGrid, MoreHorizontal, Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X, AudioLines } from "lucide-react";
 import { toast } from "sonner";
 import { MusicPanel, NowPlayingBar, useRoomMusic } from "@/components/room/music";
 import { cn, initials } from "@/lib/utils";
@@ -72,7 +73,12 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, i
       connect
       audio={mic}
       video={cam}
-      options={{ adaptiveStream: true, dynacast: true }}
+      options={{
+        adaptiveStream: true,
+        dynacast: true,
+        // Browser's own clean-up, always on: removes steady hum and echo, evens out volume.
+        audioCaptureDefaults: { noiseSuppression: true, echoCancellation: true, autoGainControl: true },
+      }}
       onMediaDeviceFailure={() => toast.error("Couldn’t use your camera or microphone", { description: "Allow access in your browser settings, then tap the camera or mic button." })}
       onConnected={() => {
         wasConnected.current = true;
@@ -206,6 +212,24 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
 
   // Data saver: stop downloading other people's camera video; voice keeps flowing.
   const room = useRoomContext();
+  // Data saver also sends my own camera small (320×180, 15 fps) so it uses less upload.
+  const camTrack = localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack as LocalVideoTrack | undefined;
+  React.useEffect(() => {
+    const t = camTrack?.mediaStreamTrack;
+    if (!t || t.readyState !== "live") return;
+    t.applyConstraints(saver ? { width: { ideal: 320 }, height: { ideal: 180 }, frameRate: { max: 15 } } : { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { max: 30 } }).catch(() => {});
+  }, [saver, camTrack]);
+
+  // AI noise filter on my mic (free RNNoise on this device), switchable in Layout & colours.
+  const micTrack = localParticipant.getTrackPublication(Track.Source.Microphone)?.audioTrack as LocalAudioTrack | undefined;
+  const wantNoise = callPrefs.prefs.noise && noiseFilterSupported();
+  React.useEffect(() => {
+    if (!micTrack) return;
+    const has = micTrack.getProcessor()?.name === "howfar-rnnoise";
+    if (wantNoise && !has) micTrack.setProcessor(new NoiseFilter()).catch((e: Error) => console.warn("[HowFar] noise filter off:", e.message));
+    if (!wantNoise && has) micTrack.stopProcessor().catch(() => {});
+  }, [micTrack, wantNoise]);
+
   React.useEffect(() => {
     remotes.forEach((p) => p.trackPublications.forEach((pub) => pub.source === Track.Source.Camera && "setSubscribed" in pub && (pub as { setSubscribed: (v: boolean) => void }).setSubscribed(!saver)));
     if (!saver) return;
@@ -291,6 +315,11 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
         <button onClick={() => setSaver((s) => !s)} className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs", saver ? "bg-accent/20 text-accent" : "bg-white/10")}>
           <WifiLow className="size-3.5" /> Data saver {saver ? "on" : "off"}
         </button>
+        {noiseFilterSupported() && (
+          <button onClick={() => callPrefs.set({ noise: !callPrefs.prefs.noise })} aria-pressed={callPrefs.prefs.noise} className={cn("hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs sm:flex", callPrefs.prefs.noise ? "bg-accent/20 text-accent" : "bg-white/10")}>
+            <AudioLines className="size-3.5" /> Noise filter {callPrefs.prefs.noise ? "on" : "off"}
+          </button>
+        )}
         <button onClick={() => shareLink(title)} className="flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-xs font-bold text-[#1c1b17]">
           <Share2 className="size-3.5" /> Share link
         </button>

@@ -16,9 +16,10 @@ export type CallPrefs = {
   joinCam: boolean;
   joinMic: boolean;
   saver: boolean;
+  noise: boolean;
 };
 
-export const DEFAULT_CALL_PREFS: CallPrefs = { layout: "auto", tiles: 16, selfView: true, hideNoVideo: false, mirror: true, theme: "night", accent: "#f7d21e", joinCam: true, joinMic: true, saver: false };
+export const DEFAULT_CALL_PREFS: CallPrefs = { layout: "auto", tiles: 16, selfView: true, hideNoVideo: false, mirror: true, theme: "night", accent: "#f7d21e", joinCam: true, joinMic: true, saver: false, noise: true };
 
 export const THEMES: Record<CallTheme, { label: string; stage: string; tile: string; light?: boolean }> = {
   night: { label: "Night", stage: "#141310", tile: "#24221c" },
