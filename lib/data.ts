@@ -35,6 +35,8 @@ export type BookingRow = {
   amount: number;
   method?: string;
   noShowRisk?: "low" | "medium" | "high";
+  phone?: string | null;
+  whatsappSentAt?: string | null;
 };
 
 export type Profile = { id: string; full_name: string | null; username: string | null; timezone: string | null; industry?: string | null; avatar_url?: string | null };
@@ -215,12 +217,12 @@ export function useBookings() {
     }
     supabase
       .from("bookings")
-      .select("id, invitee_name, invitee_email, start_at, status, amount_minor, payment_method, event_types(title)")
+      .select("*, event_types(title)")
       .eq("host_id", user.id)
       .order("start_at")
       .then(({ data, error }) => {
         if (error) reportDbError("bookings", error);
-        type Row = { id: string; invitee_name: string; invitee_email: string; start_at: string; status: BookingStatus; amount_minor: number; payment_method: string | null; event_types: { title: string } | { title: string }[] | null };
+        type Row = { id: string; invitee_name: string; invitee_email: string; start_at: string; status: BookingStatus; amount_minor: number; payment_method: string | null; invitee_phone?: string | null; whatsapp_sent_at?: string | null; event_types: { title: string } | { title: string }[] | null };
         setRows(
           ((data as Row[]) ?? []).map((b) => ({
             id: b.id,
@@ -231,6 +233,8 @@ export function useBookings() {
             status: b.status,
             amount: Number(b.amount_minor),
             method: b.payment_method ?? undefined,
+            phone: b.invitee_phone ?? null,
+            whatsappSentAt: b.whatsapp_sent_at ?? null,
           }))
         );
         setLoading(false);

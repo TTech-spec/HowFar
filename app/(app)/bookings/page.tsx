@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { WhatsAppReminder } from "@/components/app/whatsapp-reminder";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const groups: Record<string, BookingStatus[]> = {
@@ -169,7 +170,10 @@ export default function BookingsPage() {
                       )}
                     </td>
                     <td className="px-3 py-3">
-                      <BookingStatusBadge status={b.status} />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <BookingStatusBadge status={b.status} />
+                        <WhatsAppReminder booking={b} compact />
+                      </div>
                     </td>
                     <td className="px-3 py-3">
                       <Actions id={b.id} status={b.status} />
@@ -208,6 +212,9 @@ export default function BookingsPage() {
                         </span>
                         <BookingStatusBadge status={b.status} />
                         {b.amount > 0 && <span className="ml-auto font-medium tabular-nums">{formatMoney(b.amount)}</span>}
+                      </div>
+                      <div className="mt-2 empty:hidden">
+                        <WhatsAppReminder booking={b} />
                       </div>
                       {b.status === "pending_approval" && (
                         <div className="mt-3 grid grid-cols-2 gap-2">

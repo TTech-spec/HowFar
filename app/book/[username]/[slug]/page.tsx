@@ -466,14 +466,14 @@ export default function BookingFlowPage() {
                       Join the call at {time && to12(time)}
                     </Link>
                   )}
+                  {bookingId && <TelegramButton bookingId={bookingId} />}
                   {paid && (
                     <p className="mt-4 w-full rounded-xl border-[1.5px] border-foreground bg-accent/40 p-3 text-sm">
                       This session costs <b>{formatMoney(event.price)}</b>. {host.name.split(" ")[0]} will tell you how to pay.
                     </p>
                   )}
                   <p className="mt-6 text-sm text-muted-foreground">
-                    We’re emailing your confirmation to {form.getValues("email")}
-                    {form.getValues("phone") ? " and sending it on WhatsApp" : ""}.
+                    We’re emailing your confirmation and a calendar invite to {form.getValues("email")}. You’ll get a reminder before it starts.
                   </p>
                   <div className="mt-2 flex gap-4 text-sm">
                     <button className="font-semibold hover:underline" disabled={saving} onClick={() => cancel(true)}>
@@ -512,5 +512,23 @@ export default function BookingFlowPage() {
         <PublicFooter />
       </div>
     </div>
+  );
+}
+
+/** "Get reminders on Telegram": free, automatic. Only shows when the HowFar bot is set up. */
+function TelegramButton({ bookingId }: { bookingId: string }) {
+  const [url, setUrl] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    fetch(`/api/telegram/link?booking=${bookingId}`)
+      .then((r) => r.json())
+      .then((j) => setUrl(j.url ?? null))
+      .catch(() => {});
+  }, [bookingId]);
+  if (!url) return null;
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="pressable mt-2 flex w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-foreground py-3 text-center font-bold">
+      <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden><path d="M21.9 4.3 18.6 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.3-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L5.9 13.5 1 12c-1.1-.3-1.1-1.1.2-1.6L20.6 3c.9-.3 1.7.2 1.3 1.3Z"/></svg>
+      Get reminders on Telegram
+    </a>
   );
 }
