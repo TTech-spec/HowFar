@@ -84,6 +84,9 @@ export function VoiceAssistant() {
   const [muted, setMuted] = React.useState(false);
   const [canListen, setCanListen] = React.useState(false);
   const recRef = React.useRef<Rec | null>(null);
+  const handsFree = React.useRef(false); // keep listening after each answer until they stop or close
+  const silence = React.useRef(0);
+  const [hint, setHint] = React.useState("");
   const first = (profile?.full_name || "").trim().split(/\s+/)[0] || "there";
 
   const today = React.useMemo(() => {
@@ -152,6 +155,7 @@ export function VoiceAssistant() {
     rec.continuous = false;
     let final = "";
     setHeard("");
+    setHint("");
     setPhase("listening");
     rec.onresult = (e) => {
       let text = "";
@@ -161,10 +165,24 @@ export function VoiceAssistant() {
       }
       setHeard(text);
     };
-    rec.onerror = () => setPhase("idle");
+    rec.onerror = (e) => {
+      handsFree.current = false;
+      setPhase("idle");
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") setHint("Allow the microphone in your browser so we can talk. You can type meanwhile.");
+      else if (e.error !== "aborted" && e.error !== "no-speech") setHint("I couldn’t hear you. Tap the mic to try again.");
+    };
     rec.onend = () => {
-      if (final.trim()) ask(final.trim());
-      else setPhase((p) => (p === "listening" ? "idle" : p));
+      if (final.trim()) {
+        silence.current = 0;
+        ask(final.trim());
+      } else if (handsFree.current && silence.current < 2) {
+        silence.current++;
+        listen(); // quiet for a moment: keep listening
+      } else {
+        handsFree.current = false;
+        setPhase((p) => (p === "listening" ? "idle" : p));
+        setHint("Tap the mic when you want to talk again.");
+      }
     };
     try {
       rec.start();
@@ -186,7 +204,7 @@ export function VoiceAssistant() {
     } catch {
       text = "I couldn’t reach HowFar. Check your connection and try again.";
     }
-    speak(text);
+    speak(text, () => handsFree.current && canListen && listen());
   }
 
   // Does what the AI decided: open a page, start a meeting, share, switch theme. Client-side keyword fallback for free models that forget the action.
@@ -221,10 +239,13 @@ export function VoiceAssistant() {
 
   function accept() {
     const plan = today.length === 0 ? "Your day is free so far." : today.length === 1 ? `You have one meeting today: ${today[0].event} with ${today[0].name}.` : `You have ${today.length} meetings today.`;
-    speak(`Hi ${first}! ${plan} What should I help you with?`, () => canListen && listen());
+    handsFree.current = canListen;
+    silence.current = 0;
+    speak(`Hi ${first}! ${plan} What should I help you with?`, () => handsFree.current && listen());
   }
 
   function close() {
+    handsFree.current = false;
     stopAll();
     setOpen(false);
   }
@@ -265,7 +286,7 @@ export function VoiceAssistant() {
                     <p className="text-[12px] font-bold text-[#fdf6e7]/60">{phase === "speaking" ? "Speaking…" : phase === "listening" ? "Listening…" : phase === "thinking" ? "Thinking…" : "Your assistant"}</p>
                     <AnimatePresence mode="wait">
                       <motion.p key={phase === "listening" || phase === "thinking" ? "h" + heard : "s" + said} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="text-[15px] leading-snug font-semibold">
-                        {phase === "listening" ? heard || "Go ahead, I’m listening." : phase === "thinking" ? `“${heard}”` : said}
+                        {phase === "listening" ? heard || "Go ahead, I’m listening…" : phase === "thinking" ? `“${heard}”` : said}
                       </motion.p>
                     </AnimatePresence>
                   </>
@@ -290,10 +311,11 @@ export function VoiceAssistant() {
               </div>
             ) : (
               <>
+                {hint && phase === "idle" && <p className="-mt-1 text-[12.5px] text-[#fdf6e7]/60">{hint}</p>}
                 {phase === "idle" && (
                   <div className="flex flex-wrap gap-1.5">
                     {chips.map((c) => (
-                      <button key={c.label} onClick={() => ask(c.q)} className="rounded-full border-[1.5px] border-[#fdf6e7]/25 px-3 py-1.5 text-[12.5px] font-bold">
+                      <button key={c.label} onClick={() => { handsFree.current = canListen; ask(c.q); }} className="rounded-full border-[1.5px] border-[#fdf6e7]/25 px-3 py-1.5 text-[12.5px] font-bold">
                         {c.label}
                       </button>
                     ))}
@@ -317,7 +339,16 @@ export function VoiceAssistant() {
                     <motion.button
                       type="button"
                       aria-label={phase === "listening" ? "Stop listening" : "Talk"}
-                      onClick={() => (phase === "listening" ? recRef.current?.stop() : listen())}
+                      onClick={() => {
+                        if (phase === "listening") {
+                          handsFree.current = false;
+                          recRef.current?.stop();
+                        } else {
+                          handsFree.current = true;
+                          silence.current = 0;
+                          listen();
+                        }
+                      }}
                       animate={phase === "listening" ? { boxShadow: ["0 0 0 0 rgba(247,210,30,.5)", "0 0 0 10px rgba(247,210,30,0)"] } : {}}
                       transition={{ repeat: Infinity, duration: 1.2 }}
                       className="grid size-11 place-items-center rounded-full bg-[#f7d21e] text-[#1c1b17]"
