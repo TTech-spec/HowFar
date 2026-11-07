@@ -230,9 +230,12 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
   const [moreOpen, setMoreOpen] = React.useState(false);
   const [layoutOpen, setLayoutOpen] = React.useState(false);
   const [layoutSheet, setLayoutSheet] = React.useState(false);
-  // Screen sharing needs getDisplayMedia (desktop browsers, Chrome on Android; not iPhone).
+  // Screen sharing needs getDisplayMedia. Phone browsers (iPhone and Android) don't support it, even where the function exists.
   const [canShare, setCanShare] = React.useState(false);
-  React.useEffect(() => setCanShare(typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getDisplayMedia === "function"), []);
+  React.useEffect(() => {
+    const phone = /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent) || (navigator.userAgent.includes("Mac") && navigator.maxTouchPoints > 1);
+    setCanShare(!phone && typeof navigator.mediaDevices?.getDisplayMedia === "function");
+  }, []);
 
   // Make sure your own camera is really on once connected (if you chose it in the lobby).
   const camTried = React.useRef(false);
@@ -250,7 +253,12 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
       if (kind === "cam") await localParticipant.setCameraEnabled(!isCameraEnabled);
       if (kind === "screen") await localParticipant.setScreenShareEnabled(!isScreenShareEnabled);
     } catch (e) {
-      toast.error(kind === "screen" ? "Couldn’t share your screen" : "Couldn’t reach your microphone or camera", { description: (e as Error).message });
+      const m = (e as Error).message;
+      if (kind === "screen")
+        toast.error("Couldn’t share your screen", {
+          description: /NotAllowed|denied|Permission/i.test(m) ? "You (or your computer) said no to sharing. On a Mac, allow your browser in System Settings → Privacy → Screen Recording." : /NotSupported|not supported|getDisplayMedia/i.test(m) ? "This browser can’t share the screen. Use Chrome or Edge on a computer." : m,
+        });
+      else toast.error("Couldn’t reach your microphone or camera", { description: m });
     }
   }
 
@@ -595,7 +603,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                 </button>
               ) : (
                 <p className="flex items-start gap-3 rounded-xl px-3 py-3 text-xs text-white/60">
-                  <MonitorUp className="size-5 shrink-0 opacity-50" /> Screen sharing isn’t available in this phone’s browser. On Android, use Chrome; on iPhone, share from a computer.
+                  <MonitorUp className="size-5 shrink-0 opacity-50" /> Phones can’t share their screen from a browser (iPhone and Android block it). Join from a computer to share your screen.
                 </p>
               )}
               <button onClick={() => (setMoreOpen(false), setLayoutSheet(true))} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-white/10">
