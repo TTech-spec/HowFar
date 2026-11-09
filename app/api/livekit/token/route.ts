@@ -35,7 +35,10 @@ export async function GET(request: Request) {
     uid = auth.user?.id ?? null;
     // my_room_role needs migration 0015; before that, fall back to "is this the host".
     role = (myRole as "host" | "cohost" | null) ?? (hostId && uid === hostId ? "host" : null);
-    if (hostId && !role) {
+    // A room nobody created (no meeting or booking on record) can't be used: stops strangers
+    // running free calls on HowFar's LiveKit bill with made-up room names.
+    if (!hostId) return NextResponse.json({ error: { code: "bad_room", message: "This meeting link isn’t valid. Ask the host for the right link." } }, { status: 404 });
+    if (!role) {
       if (!requestId) return NextResponse.json({ error: { code: "needs_request", message: "Ask the host to let you in." } }, { status: 403 });
       const { data: status } = await supabase.rpc("join_status", { p_id: requestId });
       if (status !== "admitted") {

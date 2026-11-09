@@ -127,6 +127,7 @@ export function Copilot({ open, onClose, roomName, sharing }: { open: boolean; o
   const [voice, setVoice] = React.useState(false);
   const [phone, setPhone] = React.useState(false);
   const [away, setAway] = React.useState<number | null>(null);
+  const [blocked, setBlocked] = React.useState<string | null>(null);
   const linesRef = React.useRef<Line[]>([]);
   linesRef.current = lines;
   const lastSuggest = React.useRef(0);
@@ -213,11 +214,14 @@ export function Copilot({ open, onClose, roomName, sharing }: { open: boolean; o
       setThinking(true);
       try {
         const j = await ai({ task: "suggest", mode, me, transcript: transcript() });
+        setBlocked(null);
         if (j.suggestion) {
           setSug({ id: lastLine.id, suggestion: j.suggestion, heads_up: j.heads_up ?? "", trigger: `${lastLine.who}: “${lastLine.text}”`, mention });
           say(j.suggestion);
         }
-      } catch {}
+      } catch (e) {
+        if (/log in/i.test((e as Error).message)) setBlocked((e as Error).message);
+      }
       setThinking(false);
     }, 1200);
   }, [lastLine, open, mode, first, me, transcript, say]);
@@ -317,6 +321,7 @@ export function Copilot({ open, onClose, roomName, sharing }: { open: boolean; o
             </button>
           </div>
 
+          {blocked && <p className="rounded-2xl bg-white/[0.08] px-3 py-2 text-[12.5px] text-[#fdf6e7]/80">{blocked} Sign in to HowFar, then rejoin the call.</p>}
           {showCatchup && (
             <button onClick={() => run("catchup")} className="rounded-2xl bg-[#f7d21e] px-3 py-2 text-left text-[13px] font-bold text-[#1c1b17]">
               You were away. {missed} things were said. <u>Catch me up</u>

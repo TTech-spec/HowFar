@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { currentUser } from "@/lib/server/auth";
 import { sendEmail, sendSms } from "@/lib/server/notify";
+import { rateLimit } from "@/lib/server/security";
 
 const body = z.object({
   audience: z.enum(["all", "upcoming", "past"]),
@@ -14,6 +15,8 @@ const body = z.object({
 export async function POST(request: Request) {
   const { supabase, user } = await currentUser();
   if (!supabase || !user) return NextResponse.json({ error: { code: "unauthorized", message: "Log in to send messages" } }, { status: 401 });
+  const rl = rateLimit(`broadcast:${user.id}`, 5, 60 * 60_000);
+  if (!rl.ok) return NextResponse.json({ error: { code: "rate_limited", message: `You’ve sent a lot of messages. Try again in ${Math.ceil(rl.retryAfter / 60)} min.` } }, { status: 429 });
   const parsed = body.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: { code: "invalid", message: "Check the message", details: parsed.error.issues } }, { status: 400 });
   const v = parsed.data;

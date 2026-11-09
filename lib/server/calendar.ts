@@ -1,5 +1,6 @@
 import "server-only";
-import ical from "node-ical";
+import ical, { type VEvent } from "node-ical";
+import { safeFetchText } from "@/lib/server/security";
 
 type Busy = { start: number; end: number };
 const cache = new Map<string, { at: number; busy: Busy[] }>();
@@ -14,9 +15,7 @@ export async function calendarBusy(url: string, from: Date, to: Date): Promise<B
   let busy: Busy[];
   if (hit && Date.now() - hit.at < 5 * 60e3) busy = hit.busy;
   else {
-    const res = await fetch(url.replace(/^webcal:/i, "https:"), { headers: { Accept: "text/calendar" }, signal: AbortSignal.timeout(8000) });
-    if (!res.ok) throw new Error(`Calendar link answered ${res.status}`);
-    const text = await res.text();
+    const text = await safeFetchText(url.replace(/^webcal:/i, "https:"));
     if (!text.includes("BEGIN:VCALENDAR")) throw new Error("That link isn’t a calendar (.ics) address");
     busy = expand(text, new Date(Date.now() - 864e5), new Date(Date.now() + 120 * 864e5));
     cache.set(url, { at: Date.now(), busy });
@@ -30,7 +29,7 @@ function expand(text: string, from: Date, to: Date): Busy[] {
   const data = ical.sync.parseICS(text);
   const out: Busy[] = [];
   for (const k in data) {
-    const ev = data[k] as ical.VEvent & { transparency?: string; status?: string; recurrences?: Record<string, ical.VEvent>; exdate?: Record<string, Date> };
+    const ev = data[k] as VEvent & { transparency?: string; status?: string; recurrences?: Record<string, VEvent>; exdate?: Record<string, Date> };
     if (ev.type !== "VEVENT" || !ev.start) continue;
     if (ev.transparency === "TRANSPARENT" || ev.status === "CANCELLED") continue; // "Free" or cancelled
     const len = (ev.end ? +new Date(ev.end) : +new Date(ev.start) + 3600e3) - +new Date(ev.start);

@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/server/admin";
 import { parseStart, sendTelegram, webhookSecret } from "@/lib/server/telegram";
 import { formatWhen } from "@/lib/server/notify";
+import { safeEqual } from "@/lib/server/security";
 
 type Update = { message?: { chat: { id: number }; text?: string; from?: { first_name?: string } } };
 
 /** Telegram calls this when someone writes to the HowFar bot. "/start <code>" links their chat to a booking or a host account. */
 export async function POST(request: Request) {
-  if (!process.env.TELEGRAM_BOT_TOKEN || request.headers.get("x-telegram-bot-api-secret-token") !== webhookSecret()) return NextResponse.json({ ok: false }, { status: 401 });
+  if (!process.env.TELEGRAM_BOT_TOKEN || !safeEqual(request.headers.get("x-telegram-bot-api-secret-token"), webhookSecret())) return NextResponse.json({ ok: false }, { status: 401 });
   const u = (await request.json().catch(() => ({}))) as Update;
   const msg = u.message;
   if (!msg?.text) return NextResponse.json({ ok: true });

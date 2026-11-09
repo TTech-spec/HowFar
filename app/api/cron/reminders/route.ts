@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/server/admin";
 import { appUrl, formatWhen, sendEmail, sendSms } from "@/lib/server/notify";
 import { sendTelegram } from "@/lib/server/telegram";
+import { safeEqual } from "@/lib/server/security";
 
 type Prefs = { email?: boolean; day?: boolean; hour?: boolean; ten?: boolean };
 type Host = { full_name: string | null; email: string | null; timezone: string | null; notify_prefs?: { starting?: boolean } | null; reminder_prefs?: Prefs | null; telegram_chat_id?: number | null };
@@ -14,7 +15,7 @@ type Host = { full_name: string | null; email: string | null; timezone: string |
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   const given = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? new URL(request.url).searchParams.get("secret");
-  if (!secret || given !== secret) {
+  if (!safeEqual(given, secret)) {
     return NextResponse.json({ error: { code: "unauthorized", message: "Missing or wrong cron secret" } }, { status: 401 });
   }
   const admin = getAdmin();

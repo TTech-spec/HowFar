@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import Anthropic from "@anthropic-ai/sdk";
 import { aiConfigured, askClaude } from "@/lib/server/ai";
+import { currentUser } from "@/lib/server/auth";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { clientIp, rateLimit } from "@/lib/server/security";
+
 
 const body = z.object({ question: z.string().min(2).max(800), context: z.string().max(1500).optional(), voice: z.boolean().optional() });
 
@@ -24,6 +28,10 @@ const GUIDE = `HowFar help guide (answer only from this):
 /** "Ask HowFar": answers how-to questions from the help guide. */
 export async function POST(request: Request) {
   if (!aiConfigured()) return NextResponse.json({ error: { code: "not_configured", message: "AI is not set up yet. Add your OpenRouter key (OPENROUTER_API_KEY) in Vercel, then redeploy." } }, { status: 503 });
+  const { user } = await currentUser();
+  if (isSupabaseConfigured && !user) return NextResponse.json({ error: { code: "unauthorized", message: "Log in to use the assistant." } }, { status: 401 });
+  const rl = rateLimit(`ask:${user?.id ?? clientIp(request)}`, 20, 60_000);
+  if (!rl.ok) return NextResponse.json({ error: { code: "rate_limited", message: `Slow down a little. Try again in ${rl.retryAfter}s.` } }, { status: 429 });
   const parsed = body.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: { code: "invalid", message: "Ask a question" } }, { status: 400 });
   try {

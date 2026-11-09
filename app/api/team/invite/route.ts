@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { currentUser } from "@/lib/server/auth";
 import { appUrl, emailConfigured, sendEmail } from "@/lib/server/notify";
+import { rateLimit } from "@/lib/server/security";
 
 const body = z.object({ name: z.string().trim().max(80).optional(), email: z.string().trim().email().max(200).optional().or(z.literal("")), role: z.enum(["host", "helper"]) });
 
@@ -9,6 +10,8 @@ const body = z.object({ name: z.string().trim().max(80).optional(), email: z.str
 export async function POST(request: Request) {
   const { user, supabase } = await currentUser();
   if (!user || !supabase) return NextResponse.json({ error: { code: "unauthorized", message: "Log in again." } }, { status: 401 });
+  const rl = rateLimit(`invite:${user.id}`, 20, 60 * 60_000);
+  if (!rl.ok) return NextResponse.json({ error: { code: "rate_limited", message: "That’s a lot of invites. Try again later." } }, { status: 429 });
   const parsed = body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: { code: "invalid", message: "Check the email address." } }, { status: 400 });
   const { name, email, role } = parsed.data;

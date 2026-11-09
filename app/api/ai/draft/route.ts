@@ -4,6 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { aiConfigured, askClaude } from "@/lib/server/ai";
 import { currentUser } from "@/lib/server/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { clientIp, rateLimit } from "@/lib/server/security";
 
 const body = z.object({ instruction: z.string().min(3).max(600), tone: z.enum(["Formal", "Warm", "Pidgin"]) });
 
@@ -20,6 +21,8 @@ export async function POST(request: Request) {
     const { user } = await currentUser();
     if (!user) return NextResponse.json({ error: { code: "unauthorized", message: "Log in to use AI" } }, { status: 401 });
   }
+  const rl = rateLimit(`draft:${clientIp(request)}`, 10, 60_000);
+  if (!rl.ok) return NextResponse.json({ error: { code: "rate_limited", message: `Slow down a little. Try again in ${rl.retryAfter}s.` } }, { status: 429 });
   const parsed = body.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: { code: "invalid", message: "Describe the message you want" } }, { status: 400 });
   try {

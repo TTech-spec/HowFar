@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdmin } from "@/lib/server/admin";
+import { clientIp, rateLimit } from "@/lib/server/security";
 
 /**
  * Creates the account already confirmed, so people go straight in without
@@ -17,6 +18,8 @@ const body = z.object({
 export async function POST(req: Request) {
   const admin = getAdmin();
   if (!admin) return NextResponse.json({ error: { code: "not_configured" } }, { status: 503 });
+  const rl = rateLimit(`signup:${clientIp(req)}`, 5, 10 * 60_000);
+  if (!rl.ok) return NextResponse.json({ error: { message: "Too many sign-ups from this connection. Try again in a few minutes." } }, { status: 429 });
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: { message: "Check your details and try again." } }, { status: 400 });
   const { email, password, full_name, phone } = parsed.data;
