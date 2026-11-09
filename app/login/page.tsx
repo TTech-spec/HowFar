@@ -42,7 +42,11 @@ export default function LoginPage() {
           const supabase = getSupabase();
           if (supabase) {
             const { error } = await supabase.auth.signInWithPassword(v);
-            if (error) return void toast.error(error.message === "Invalid login credentials" ? "That email and password don’t match" : error.message);
+            if (error)
+              return void toast.error(
+                error.message === "Invalid login credentials" ? "That email and password don’t match" : /not confirmed/i.test(error.message) ? "Confirm your email first" : error.message,
+                /not confirmed/i.test(error.message) ? { description: "Tap the link we emailed you when you signed up. Check Spam too." } : undefined
+              );
           } else {
             await new Promise((r) => setTimeout(r, 500));
           }
