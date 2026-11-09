@@ -21,13 +21,21 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: { code: "bad_room", message: "That meeting link is not valid." } }, { status: 400 });
   }
 
-  let isHost = false;
+  // host / cohost come straight in; everyone else needs an admitted join request.
+  let role: "host" | "cohost" | null = null;
+  let uid: string | null = null;
   const supabase = await getServerSupabase();
   if (supabase) {
-    const [{ data: host }, { data: auth }] = await Promise.all([supabase.rpc("room_host", { p_room: room }), supabase.auth.getUser()]);
+    const [{ data: host }, { data: auth }, { data: myRole }] = await Promise.all([
+      supabase.rpc("room_host", { p_room: room }),
+      supabase.auth.getUser(),
+      supabase.rpc("my_room_role", { p_room: room }),
+    ]);
     const hostId = (host as string | null) ?? null;
-    isHost = !!hostId && auth.user?.id === hostId;
-    if (hostId && !isHost) {
+    uid = auth.user?.id ?? null;
+    // my_room_role needs migration 0015; before that, fall back to "is this the host".
+    role = (myRole as "host" | "cohost" | null) ?? (hostId && uid === hostId ? "host" : null);
+    if (hostId && !role) {
       if (!requestId) return NextResponse.json({ error: { code: "needs_request", message: "Ask the host to let you in." } }, { status: 403 });
       const { data: status } = await supabase.rpc("join_status", { p_id: requestId });
       if (status !== "admitted") {
@@ -35,13 +43,14 @@ export async function GET(request: Request) {
       }
     }
   }
+  const isHost = role === "host";
 
   const at = new AccessToken(key, secret, {
     identity: `${name.replace(/\s+/g, "-").toLowerCase()}-${crypto.randomUUID().slice(0, 8)}`,
     name,
     ttl: "2h",
-    metadata: JSON.stringify({ host: isHost }),
+    metadata: JSON.stringify({ host: isHost, role, uid }),
   });
-  at.addGrant({ room, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true, roomAdmin: isHost });
-  return NextResponse.json({ token: await at.toJwt(), url: wsUrl, isHost });
+  at.addGrant({ room, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true, roomAdmin: !!role });
+  return NextResponse.json({ token: await at.toJwt(), url: wsUrl, isHost, role });
 }

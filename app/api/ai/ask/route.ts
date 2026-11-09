@@ -14,7 +14,11 @@ const GUIDE = `HowFar help guide (answer only from this):
 - Attendance: saved automatically from who joined each call; open Attendance to review and mark people present, late, absent or excused.
 - Reminders: confirmations go out when someone books; reminders 24 hours and 1 hour before, by email and WhatsApp/SMS when a phone number was given.
 - Messages: send an announcement to everyone who booked you, by email, SMS or WhatsApp. "Write with AI" drafts it; you always review before sending.
-- Settings: change your name, link and timezone.
+- Settings: change your name, link, timezone, photo, headline, "About you", languages and website (shown on your booking page).
+- Calendar: Settings → Your calendar → paste your Google/Outlook/iPhone "secret iCal address"; busy times can't be booked.
+- Team: Settings → Team → invite people as Host (runs meetings, manages bookings) or Helper (co-host, sees bookings). Switch workspaces from the top-left switcher.
+- Co-hosts: in a call, open People → ⋯ next to a signed-in person → Make co-host. Hosts and co-hosts can mute, mute everyone and remove people.
+- Delete account: Settings → Delete my account (type DELETE). Terms are at /terms, privacy at /privacy.
 - Payments are coming soon; paid bookings currently stay "Awaiting payment".`;
 
 /** "Ask HowFar": answers how-to questions from the help guide. */

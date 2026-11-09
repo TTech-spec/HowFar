@@ -31,7 +31,7 @@ import {
   useTracks,
   type TrackReferenceOrPlaceholder,
 } from "@livekit/components-react";
-import { ConnectionState, RoomEvent, Track, type LocalAudioTrack, type LocalVideoTrack, type RemoteTrackPublication } from "livekit-client";
+import { ConnectionState, RoomEvent, Track, type LocalAudioTrack, type LocalVideoTrack, type Participant, type RemoteTrackPublication } from "livekit-client";
 import { NoiseFilter, noiseFilterSupported } from "@/lib/noise-filter";
 import { Copilot, NotesRelay } from "@/components/room/copilot";
 import { LayoutGrid, MoreHorizontal, Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X, AudioLines, Sparkles } from "lucide-react";
@@ -105,13 +105,64 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, i
       {/* Some phones (mostly iPhone) block video/sound until the person taps once. */}
       <StartMediaButton label="Tap to start video and sound" className="fixed inset-x-0 bottom-28 z-50 mx-auto w-fit rounded-full bg-accent px-5 py-3 text-sm font-extrabold text-[#1c1b17] shadow-lg" />
       <StartAudio label="Tap to hear the call" className="fixed inset-x-0 bottom-40 z-50 mx-auto w-fit rounded-full bg-white px-5 py-3 text-sm font-extrabold text-[#1c1b17] shadow-lg" />
-      {isHost && <WaitingRequests room={roomName} />}
+      <HostGate room={roomName} initial={isHost} />
       <Stage roomName={roomName} title={title} initialSaver={saver} wantCam={cam} callPrefs={callPrefs} />
     </LiveKitRoom>
   );
 }
 
 type Floater = { id: number; emoji: string; x: number };
+
+/* ---------- Roles: host / co-host (from each person's token metadata, updated live by the server) ---------- */
+export type CallRole = "host" | "cohost" | null;
+export function roleOf(p: { metadata?: string }): CallRole {
+  try {
+    const m = JSON.parse(p.metadata || "{}") as { role?: CallRole; host?: boolean };
+    return m.role ?? (m.host ? "host" : null);
+  } catch {
+    return null;
+  }
+}
+/** Re-render when anyone's role changes. */
+function useRoleTick() {
+  const room = useRoomContext();
+  const [, tick] = React.useReducer((x: number) => x + 1, 0);
+  React.useEffect(() => {
+    room.on(RoomEvent.ParticipantMetadataChanged, tick);
+    return () => {
+      room.off(RoomEvent.ParticipantMetadataChanged, tick);
+    };
+  }, [room]);
+}
+async function manage(room: string, action: "cohost" | "uncohost" | "mute" | "muteAll" | "remove", identity?: string) {
+  const res = await fetch("/api/livekit/manage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room, action, identity }) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j?.error?.message ?? "That didn’t work. Try again.");
+  return j as { muted?: number };
+}
+
+/** Waiting room for the host and co-hosts, plus "you're a co-host now" and "the host dropped" notices. */
+function HostGate({ room, initial }: { room: string; initial: boolean }) {
+  useRoleTick();
+  const { localParticipant } = useLocalParticipant();
+  const remotes = useRemoteParticipants();
+  const role = roleOf(localParticipant) ?? (initial ? "host" : null);
+  const prev = React.useRef<CallRole>(role);
+  React.useEffect(() => {
+    if (prev.current !== role) {
+      if (role === "cohost") toast.success("⭐ You’re now a co-host", { description: "You can let people in, mute people and help run the call." });
+      else if (prev.current === "cohost" && !role) toast("You’re no longer a co-host");
+      prev.current = role;
+    }
+  }, [role]);
+  const hostHere = remotes.some((p) => roleOf(p) === "host") || role === "host";
+  const wasHere = React.useRef(hostHere);
+  React.useEffect(() => {
+    if (wasHere.current && !hostHere && role === "cohost") toast("The host’s connection dropped", { description: "You’re running the call until they’re back." });
+    wasHere.current = hostHere;
+  }, [hostHere, role]);
+  return role ? <WaitingRequests room={room} /> : null;
+}
 
 function Tile({ trackRef, raised, saver, handOrder, className, compact, mirror = true }: { trackRef: TrackReferenceOrPlaceholder; raised: boolean; saver: boolean; handOrder?: number; className?: string; compact?: boolean; mirror?: boolean }) {
   const p = trackRef.participant;
@@ -136,6 +187,7 @@ function Tile({ trackRef, raised, saver, handOrder, className, compact, mirror =
       <span className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-1 text-xs backdrop-blur">
         {!p.isMicrophoneEnabled && <MicOff className="size-3 text-red-400" />}
         {isScreen ? `${name} is presenting` : p.isLocal ? `${name} (you)` : name}
+        {!isScreen && roleOf(p) && <span className="rounded-full bg-accent px-1.5 py-px text-[10px] font-extrabold text-[#1c1b17]">{roleOf(p) === "host" ? "Host" : "Co-host"}</span>}
       </span>
       {raised && (
         <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute top-2 right-2 rounded-full bg-accent px-2 py-0.5 text-xs font-extrabold text-[#1c1b17]">
@@ -529,19 +581,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                   </form>
                 </>
               ) : (
-                <ul className="flex-1 overflow-y-auto p-2">
-                  {participants.map((p) => (
-                    <li key={p.identity} className="flex items-center gap-3 rounded-xl px-2 py-2">
-                      <span className="grid size-9 place-items-center rounded-full bg-accent text-xs font-extrabold text-[#1c1b17]">{initials(p.name || p.identity)}</span>
-                      <span className="flex-1 text-sm">
-                        {p.name || p.identity}
-                        {p.isLocal && " (you)"}
-                      </span>
-                      {hands[p.identity] && <span>✋</span>}
-                      {p.isMicrophoneEnabled ? <Mic className="size-4 text-muted-foreground" /> : <MicOff className="size-4 text-destructive" />}
-                    </li>
-                  ))}
-                </ul>
+                <PeopleList room={roomName} participants={participants} hands={hands} />
               )}
             </motion.aside>
           )}
@@ -894,6 +934,82 @@ function PhoneLayout({ pages, me, tile }: { pages: TrackReferenceOrPlaceholder[]
           {tile(me, { compact: true })}
         </motion.div>
       )}
+    </div>
+  );
+}
+
+/** People panel. Hosts and co-hosts get tools: mute, remove, mute everyone; the host can also make co-hosts. */
+function PeopleList({ room, participants, hands }: { room: string; participants: Participant[]; hands: Record<string, boolean> }) {
+  useRoleTick();
+  const { localParticipant } = useLocalParticipant();
+  const me = roleOf(localParticipant);
+  const [openId, setOpenId] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const run = async (action: "cohost" | "uncohost" | "mute" | "muteAll" | "remove", p?: Participant) => {
+    if (action === "remove" && p && !confirm(`Remove ${p.name || "this person"} from the call?`)) return;
+    setBusy(true);
+    try {
+      const r = await manage(room, action, p?.identity);
+      const name = p?.name || "They";
+      toast.success(
+        action === "muteAll" ? `Muted ${r.muted ?? 0} ${r.muted === 1 ? "person" : "people"}` : action === "cohost" ? `${name} is now a co-host` : action === "uncohost" ? `${name} is no longer a co-host` : action === "mute" ? `${name} is muted` : `${name} was removed`
+      );
+      setOpenId(null);
+    } catch (e) {
+      toast.error("Couldn’t do that", { description: (e as Error).message });
+    }
+    setBusy(false);
+  };
+  const order = (p: Participant) => (roleOf(p) === "host" ? 0 : roleOf(p) === "cohost" ? 1 : hands[p.identity] ? 2 : 3);
+  const sorted = [...participants].sort((a, b) => order(a) - order(b));
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {me && (
+        <button disabled={busy} onClick={() => run("muteAll")} className="mx-2 mt-2 flex items-center justify-center gap-2 rounded-xl bg-accent py-2.5 text-sm font-extrabold text-[#1c1b17] disabled:opacity-50">
+          <MicOff className="size-4" /> Mute everyone
+        </button>
+      )}
+      <ul className="flex-1 overflow-y-auto p-2">
+        {sorted.map((p) => {
+          const r = roleOf(p);
+          const canAct = !!me && !p.isLocal && !(r === "host" && me !== "host");
+          const open = openId === p.identity;
+          return (
+            <li key={p.identity} className="rounded-xl">
+              <div className="flex items-center gap-3 px-2 py-2">
+                <span className="grid size-9 place-items-center rounded-full bg-accent text-xs font-extrabold text-[#1c1b17]">{initials(p.name || p.identity)}</span>
+                <span className="min-w-0 flex-1 text-sm">
+                  <span className="truncate">{p.name || p.identity}</span>
+                  {p.isLocal && " (you)"}
+                  {r && <span className="ml-1.5 rounded-full bg-accent px-1.5 py-px text-[10px] font-extrabold text-[#1c1b17]">{r === "host" ? "Host" : "Co-host"}</span>}
+                </span>
+                {hands[p.identity] && <span>✋</span>}
+                {p.isMicrophoneEnabled ? <Mic className="size-4 text-muted-foreground" /> : <MicOff className="size-4 text-destructive" />}
+                {canAct && (
+                  <button onClick={() => setOpenId(open ? null : p.identity)} aria-label={`Options for ${p.name || "this person"}`} className="grid size-8 place-items-center rounded-full hover:bg-muted">
+                    <MoreHorizontal className="size-4" />
+                  </button>
+                )}
+              </div>
+              <AnimatePresence initial={false}>
+                {open && (
+                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                    <div className="mx-2 mb-2 grid gap-1 rounded-xl bg-muted/60 p-1.5 text-sm font-semibold">
+                      {me === "host" && r !== "host" && (
+                        <button disabled={busy} onClick={() => run(r === "cohost" ? "uncohost" : "cohost", p)} className="rounded-lg px-3 py-2 text-left hover:bg-background">
+                          {r === "cohost" ? "Remove co-host" : "⭐ Make co-host"}
+                        </button>
+                      )}
+                      {p.isMicrophoneEnabled && <button disabled={busy} onClick={() => run("mute", p)} className="rounded-lg px-3 py-2 text-left hover:bg-background">🔇 Mute</button>}
+                      <button disabled={busy} onClick={() => run("remove", p)} className="rounded-lg px-3 py-2 text-left text-destructive hover:bg-background">Remove from call</button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

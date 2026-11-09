@@ -13,7 +13,7 @@ import { uploadAvatar } from "@/lib/avatar";
 /** Your own profile: name, booking-link username and timezone. Saves to Supabase. */
 export function ProfileCard() {
   const { user, profile, loading } = useSession();
-  const [v, setV] = React.useState({ full_name: "", username: "", timezone: "" });
+  const [v, setV] = React.useState({ full_name: "", username: "", timezone: "", headline: "", bio: "", languages: "", website: "" });
   const [saving, setSaving] = React.useState(false);
   const [photo, setPhoto] = React.useState<string | null>(null);
   const [uploading, setUploading] = React.useState(false);
@@ -36,7 +36,7 @@ export function ProfileCard() {
     }
   }
   React.useEffect(() => {
-    if (profile) setV({ full_name: profile.full_name ?? "", username: profile.username ?? "", timezone: profile.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone });
+    if (profile) setV({ full_name: profile.full_name ?? "", username: profile.username ?? "", timezone: profile.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, headline: profile.headline ?? "", bio: profile.bio ?? "", languages: profile.languages ?? "", website: profile.website ?? "" });
   }, [profile]);
   if (loading || !user) return null;
 
@@ -53,10 +53,22 @@ export function ProfileCard() {
     if (!supabase || !user) return;
     const username = v.username.trim().toLowerCase();
     if (!/^[a-z0-9-]{3,30}$/.test(username)) return void toast.error("Username: 3–30 letters, numbers or dashes");
+    let website = v.website.trim();
+    if (website && !/^https?:\/\//i.test(website)) website = "https://" + website;
+    if (website && !/^https:\/\/[^\s.]+\.[^\s]+$/i.test(website)) return void toast.error("That website doesn’t look right", { description: "Use something like mysite.com" });
     setSaving(true);
     const { error } = await supabase.from("profiles").update({ full_name: v.full_name.trim(), username, timezone: v.timezone }).eq("id", user.id);
+    if (error) {
+      setSaving(false);
+      return void toast.error(error.code === "23505" ? "That username is taken" : "Couldn’t save", { description: error.code === "23505" ? undefined : error.message });
+    }
+    // Saved separately so the basics still save before migration 0014 adds these columns.
+    const { error: e2 } = await supabase
+      .from("profiles")
+      .update({ headline: v.headline.trim() || null, bio: v.bio.trim() || null, languages: v.languages.trim() || null, website: website || null })
+      .eq("id", user.id);
     setSaving(false);
-    if (error) toast.error(error.code === "23505" ? "That username is taken" : "Couldn’t save", { description: error.code === "23505" ? undefined : error.message });
+    if (e2) toast.error("Saved your name and link, but not your bio", { description: /headline|bio|column/i.test(e2.message) ? "Run migration 0014 in Supabase first." : e2.message });
     else toast.success("Profile saved");
   }
 
@@ -96,7 +108,30 @@ export function ProfileCard() {
             ))}
           </select>
         </div>
-        <div className="sm:col-span-3">
+        <div className="grid gap-1.5 sm:col-span-3">
+          <Label htmlFor="pf-headline">Headline</Label>
+          <Input id="pf-headline" maxLength={80} placeholder="e.g. Career coach for young professionals in Lagos" value={v.headline} onChange={(e) => setV({ ...v, headline: e.target.value })} />
+          <p className="text-xs text-muted-foreground">One line under your name on your booking page.</p>
+        </div>
+        <div className="grid gap-1.5 sm:col-span-3">
+          <Label htmlFor="pf-bio">About you</Label>
+          <textarea id="pf-bio" maxLength={600} rows={4} placeholder="What you help people with, who you work with, and what to expect from a session." value={v.bio} onChange={(e) => setV({ ...v, bio: e.target.value })} className="rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/40" />
+          <p className="text-right text-xs text-muted-foreground">{v.bio.length}/600</p>
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="pf-lang">Languages</Label>
+          <Input id="pf-lang" maxLength={80} placeholder="English, Yorùbá" value={v.languages} onChange={(e) => setV({ ...v, languages: e.target.value })} />
+        </div>
+        <div className="grid gap-1.5 sm:col-span-2">
+          <Label htmlFor="pf-web">Website or social link</Label>
+          <Input id="pf-web" maxLength={200} placeholder="instagram.com/yourname" value={v.website} onChange={(e) => setV({ ...v, website: e.target.value })} />
+        </div>
+        <div className="flex flex-wrap items-center gap-3 sm:col-span-3">
+          {v.username && (
+            <a href={`/book/${v.username}`} target="_blank" className="text-sm font-bold underline underline-offset-4">
+              See your booking page
+            </a>
+          )}
           <Button onClick={save} disabled={saving}>
             {saving ? "Saving…" : "Save profile"}
           </Button>

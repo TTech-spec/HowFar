@@ -30,7 +30,7 @@ export default function SignUpPage() {
       </form>
       <p className="mt-4 text-center text-[12.5px] leading-snug text-[#6b675c] lg:order-5">
         By continuing you agree to our{" "}
-        <Link href="/privacy?doc=terms" className="font-bold underline">
+        <Link href="/terms" className="font-bold underline">
           terms
         </Link>{" "}
         and{" "}

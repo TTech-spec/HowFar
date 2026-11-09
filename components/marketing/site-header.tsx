@@ -80,7 +80,7 @@ export function SiteHeader({ overHero = false }: { overHero?: boolean }) {
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
             className="absolute top-20 left-4 w-60 origin-top-left rounded-3xl bg-card p-2 shadow-2xl ring-1 ring-border md:hidden"
           >
-            {[{ href: "/", label: "Home" }, ...marketingLinks, { href: "/privacy", label: "Privacy" }, { href: "/login", label: "Log in" }].map((l, i) => (
+            {[{ href: "/", label: "Home" }, ...marketingLinks, { href: "/privacy", label: "Privacy" }, { href: "/terms", label: "Terms" }, { href: "/login", label: "Log in" }].map((l, i) => (
               <motion.div key={l.href} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.03 * i }}>
                 <Link href={l.href} className={cn("block rounded-2xl px-4 py-3 text-lg font-bold hover:bg-muted", pathname === l.href && "bg-accent")}>
                   {l.label}
@@ -100,7 +100,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-7xl flex-col-reverse items-center gap-3 px-4 py-8 text-[13px] sm:flex-row sm:justify-between sm:px-8">
         <p className="opacity-70">© {new Date().getFullYear()} HowFar</p>
         <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-6 gap-y-1 font-bold">
-          {[...marketingLinks, { href: "/about#faq", label: "FAQs" }, { href: "/privacy", label: "Privacy" }].map((l) => (
+          {[...marketingLinks, { href: "/about#faq", label: "FAQs" }, { href: "/privacy", label: "Privacy" }, { href: "/terms", label: "Terms" }].map((l) => (
             <Link key={l.label} href={l.href} className="hover:underline">
               {l.label}
             </Link>

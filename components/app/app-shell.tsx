@@ -48,6 +48,7 @@ import {
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { AskHowFar } from "@/components/app/ask-howfar";
 import { VoiceAssistant } from "@/components/app/voice-assistant";
+import { switchWorkspace, useWorkspace } from "@/lib/team";
 import { NewActionSheet } from "@/components/app/new-action-sheet";
 import { useSession } from "@/lib/data";
 import { getSupabase } from "@/lib/supabase/client";
@@ -109,8 +110,9 @@ function NavLink({ item, onClick }: { item: NavItem; onClick?: () => void }) {
 }
 
 function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
-  const { profile: wsProfile } = useSession();
-  const wsName = wsProfile?.full_name || "My workspace";
+  const { profile: wsProfile, user } = useSession();
+  const ws = useWorkspace(user);
+  const wsName = ws.team ? ws.team.owner_name || "Team workspace" : wsProfile?.full_name || "My workspace";
   const { vertical, setVertical } = useApp();
   const t = verticals[vertical];
   // The workspace follows the industry saved on the profile (chosen in onboarding).
@@ -140,13 +142,37 @@ function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
           {!compact && (
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{wsName}</span>
-              <span className="block truncate text-xs text-muted-foreground">{t.label} workspace</span>
+              <span className="block truncate text-xs text-muted-foreground">{ws.team ? `Team · you’re a ${ws.team.role}` : `${t.label} workspace`}</span>
             </span>
           )}
           <ChevronsUpDown className="size-4 text-muted-foreground" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
+        {ws.teams.length > 0 && (
+          <>
+            <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
+            <DropdownMenuItem onSelect={() => switchWorkspace(null)}>
+              <span className="grid size-6 place-items-center rounded-full bg-accent text-[11px] font-extrabold text-[#1c1b17]">{(wsProfile?.full_name || "Me").slice(0, 1)}</span>
+              <span className="flex-1">
+                <span className="block text-foreground">{wsProfile?.full_name || "My workspace"}</span>
+                <span className="block text-xs text-muted-foreground">Yours</span>
+              </span>
+              {!ws.team && <Check className="!text-primary" />}
+            </DropdownMenuItem>
+            {ws.teams.map((tm) => (
+              <DropdownMenuItem key={tm.owner_id} onSelect={() => switchWorkspace(tm.owner_id)}>
+                {tm.owner_avatar ? <img src={tm.owner_avatar} alt="" className="size-6 rounded-full object-cover" /> : <span className="grid size-6 place-items-center rounded-full bg-muted text-[11px] font-extrabold">{(tm.owner_name || "T").slice(0, 1)}</span>}
+                <span className="flex-1">
+                  <span className="block text-foreground">{tm.owner_name || "Team workspace"}</span>
+                  <span className="block text-xs text-muted-foreground capitalize">{tm.role}</span>
+                </span>
+                {ws.team?.owner_id === tm.owner_id && <Check className="!text-primary" />}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuLabel>Workspace type</DropdownMenuLabel>
         {verticalOrder.map((v) => {
           const it = verticals[v];
@@ -352,6 +378,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { theme, toggleTheme } = useApp();
   const [drawer, setDrawer] = React.useState(false);
+  const { user } = useSession();
+  const ws = useWorkspace(user);
+  const router = useRouter();
+  // Came from a team invite link before logging in: go back to it.
+  React.useEffect(() => {
+    if (!user) return;
+    try {
+      const t = localStorage.getItem("hf-pending-team");
+      if (t) {
+        localStorage.removeItem("hf-pending-team");
+        router.push(`/team/${t}`);
+      }
+    } catch {}
+  }, [user, router]);
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
@@ -414,6 +454,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-24"
           >
             <ConnectionBanner />
+            {ws.team && (
+              <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl bg-accent/40 px-4 py-2.5 text-sm">
+                <span>
+                  You’re working in <b>{ws.team.owner_name || "a team"}</b>’s workspace as a <b className="capitalize">{ws.team.role}</b>.
+                </span>
+                <button onClick={() => switchWorkspace(null)} className="ml-auto rounded-full bg-foreground px-3 py-1 text-xs font-extrabold text-background">
+                  Back to mine
+                </button>
+              </div>
+            )}
             {children}
           </motion.main>
         </AnimatePresence>

@@ -230,6 +230,9 @@ export default function Landing() {
             <Link href="/privacy" className="hover:underline">
               Privacy
             </Link>
+            <Link href="/terms" className="hover:underline">
+              Terms
+            </Link>
           </nav>
         </footer>
 

@@ -2,13 +2,17 @@
 import * as React from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { useSession, reportDbError } from "@/lib/data";
+import { useWorkspace } from "@/lib/team";
 
 export type MeetingRow = { room: string; title: string; booking_id: string | null; started_at: string | null; ended_at: string | null; created_at: string; scheduled_for?: string | null };
 export type AttendanceRow = { id: string; identity: string; display_name: string; joined_at: string; seconds_present: number; status: "present" | "late" | "absent" | "excused"; marked_manually: boolean };
 
 /** The signed-in host's rooms, newest first. `live` is false in demo mode. */
 export function useMeetings() {
-  const { user, loading: sessionLoading } = useSession();
+  const { user, loading: sessionLoading0 } = useSession();
+  const ws = useWorkspace(user);
+  const sessionLoading = sessionLoading0 || !ws.ready;
+  const owner = ws.ownerId ?? user?.id ?? null;
   const [rows, setRows] = React.useState<MeetingRow[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [tick, setTick] = React.useState(0);
@@ -19,7 +23,7 @@ export function useMeetings() {
     supabase
       .from("meetings")
       .select("*")
-      .eq("host_id", user.id)
+      .eq("host_id", owner!)
       .order("created_at", { ascending: false })
       .limit(50)
       .then(({ data, error }) => {
@@ -27,9 +31,9 @@ export function useMeetings() {
         setRows((data as MeetingRow[]) ?? []);
         setLoading(false);
       });
-  }, [user, sessionLoading, tick]);
+  }, [user, owner, sessionLoading, tick]);
   const reload = React.useCallback(() => setTick((t) => t + 1), []);
-  return { rows, loading: loading || sessionLoading, live: !!user, userId: user?.id ?? null, reload };
+  return { rows, loading: loading || sessionLoading, live: !!user, userId: owner, reload };
 }
 
 export async function startInstantMeeting(hostId: string, title: string, scheduledFor?: Date | null) {

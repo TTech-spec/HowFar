@@ -194,7 +194,7 @@ function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (o
           </button>
           <p className="text-center text-xs text-white/50">
             No account or app needed. Calls on HowFar may use private AI notes. By joining you agree to the room&apos;s{" "}
-            <span className="underline">recording &amp; privacy notice</span>.
+            <a href="/privacy" target="_blank" className="underline">privacy notice</a>.
           </p>
         </motion.div>
       </div>

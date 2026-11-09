@@ -42,7 +42,11 @@ export default function PublicProfilePage() {
             <h1 className="mt-4 flex items-center gap-1.5 text-2xl font-semibold tracking-tight">
               {host.name} <BadgeCheck className="size-5 text-primary" />
             </h1>
-            {!host.live && <p className="mt-1 max-w-md text-muted-foreground">Business &amp; career coach. Helping founders in Lagos build calm, profitable companies.</p>}
+            {host.live ? (
+              host.headline && <p className="mt-1 max-w-md text-[17px] font-semibold text-foreground/80">{host.headline}</p>
+            ) : (
+              <p className="mt-1 max-w-md text-muted-foreground">Business &amp; career coach. Helping founders in Lagos build calm, profitable companies.</p>
+            )}
             <div className="mt-3 flex flex-wrap justify-center gap-2 text-xs">
               {!host.live && (
               <>
@@ -54,10 +58,21 @@ export default function PublicProfilePage() {
               </Badge>
               </>
             )}
+              {host.live && host.languages && (
+                <Badge variant="secondary">
+                  <Globe /> {host.languages}
+                </Badge>
+              )}
               <Badge variant="secondary">
                 <MapPin /> {host.timezone}
               </Badge>
             </div>
+            {host.bio && <p className="mt-4 max-w-lg text-[15px] leading-relaxed whitespace-pre-line text-muted-foreground">{host.bio}</p>}
+            {host.website && /^https?:\/\//.test(host.website) && (
+              <a href={host.website} target="_blank" rel="noopener noreferrer nofollow" className="mt-2 text-sm font-bold underline underline-offset-4">
+                {host.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
+              </a>
+            )}
           </motion.div>
 
           <div className="mt-8 space-y-3">
