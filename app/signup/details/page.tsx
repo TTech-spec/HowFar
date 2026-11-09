@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, Eye, EyeOff, MailCheck } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase/client";
 import { AuthScene, FieldBox, PrimaryButton } from "@/components/auth/auth-scene";
@@ -32,7 +32,6 @@ type Values = z.input<typeof schema>;
 export default function SignUpDetailsPage() {
   const router = useRouter();
   const [show, setShow] = React.useState(false);
-  const [sentTo, setSentTo] = React.useState<string | null>(null);
   const { register, handleSubmit, formState, setValue } = useForm<Values>({
     resolver: zodResolver(schema),
     mode: "onTouched",
@@ -45,18 +44,6 @@ export default function SignUpDetailsPage() {
 
   return (
     <AuthScene panelTitle="Almost there" panelText="We use your phone number for WhatsApp and SMS reminders before every call and appointment." scene="dusk" pill={{ href: "/login", label: "Log in", prompt: "Already have an account?" }} step={2} steps={2} photoLabel="PHOTO: host holding phone, warm light">
-      {sentTo ? (
-        <div className="flex flex-col items-center gap-3 py-6 text-center">
-          <span className="grid size-16 place-items-center rounded-full bg-[#f7d21e] text-[#1c1b17]"><MailCheck className="size-8" /></span>
-          <h1 className="text-[28px] font-extrabold tracking-[-0.02em]">Check your email</h1>
-          <p className="max-w-xs text-[15px] text-[#6b675c]">
-            We sent a link to <b className="text-[#1c1b17]">{sentTo}</b>. Tap it to confirm your email and finish setting up.
-          </p>
-          <p className="max-w-xs text-[13px] text-[#6b675c]">Can’t see it? Check Spam or Promotions. It can take a minute.</p>
-          <button onClick={() => setSentTo(null)} className="mt-2 text-sm font-bold underline underline-offset-4">Use a different email</button>
-        </div>
-      ) : (
-      <>
       <Link href="/signup" aria-label="Back" className="absolute top-4 left-4 lg:top-8 lg:left-auto lg:right-8 grid size-10 place-items-center rounded-full transition-colors hover:bg-black/5">
         <ArrowLeft className="size-5" />
       </Link>
@@ -70,20 +57,17 @@ export default function SignUpDetailsPage() {
           const phone = `${v.dial}${v.phone.replace(/^0/, "")}`;
           const supabase = getSupabase();
           if (supabase) {
-            try {
-              sessionStorage.setItem("hf-first-name", v.name.split(" ")[0]);
-            } catch {}
-            // HowFar emails a confirmation link; the account works once it's clicked.
+            // 1. Create the account already confirmed (no email link needed).
             const res = await fetch("/api/signup", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ email: v.email, password: v.password, full_name: v.name, phone }),
             });
             if (res.ok) {
-              setSentTo(v.email);
-              return;
+              const { error } = await supabase.auth.signInWithPassword({ email: v.email, password: v.password });
+              if (error) return void toast.error(error.message);
             } else if (res.status === 503) {
-              // HowFar email not set up yet: Supabase sends the confirmation link itself.
+              // Server key not set: normal sign-up (works without a link if "Confirm email" is off in Supabase).
               const { data, error } = await supabase.auth.signUp({
                 email: v.email,
                 password: v.password,
@@ -91,7 +75,7 @@ export default function SignUpDetailsPage() {
               });
               if (error) return void toast.error(error.message);
               if (!data.session) {
-                setSentTo(v.email);
+                toast.success("Check your email", { description: `We sent a confirmation link to ${v.email}.` });
                 return;
               }
             } else {
@@ -143,8 +127,7 @@ export default function SignUpDetailsPage() {
           Create account
         </PrimaryButton>
       </form>
-      </>
-      )}
+      
     </AuthScene>
   );
 }
