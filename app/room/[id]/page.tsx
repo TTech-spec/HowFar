@@ -193,7 +193,7 @@ function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (o
             <Share2 className="size-4" /> Share meeting link
           </button>
           <p className="text-center text-xs text-white/50">
-            No account or app needed. By joining you agree to the room&apos;s{" "}
+            No account or app needed. Calls on HowFar may use private AI notes. By joining you agree to the room&apos;s{" "}
             <span className="underline">recording &amp; privacy notice</span>.
           </p>
         </motion.div>

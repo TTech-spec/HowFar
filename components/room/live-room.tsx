@@ -33,7 +33,8 @@ import {
 } from "@livekit/components-react";
 import { ConnectionState, RoomEvent, Track, type LocalAudioTrack, type LocalVideoTrack, type RemoteTrackPublication } from "livekit-client";
 import { NoiseFilter, noiseFilterSupported } from "@/lib/noise-filter";
-import { LayoutGrid, MoreHorizontal, Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X, AudioLines } from "lucide-react";
+import { Copilot, NotesRelay } from "@/components/room/copilot";
+import { LayoutGrid, MoreHorizontal, Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X, AudioLines, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { MusicPanel, NowPlayingBar, useRoomMusic } from "@/components/room/music";
 import { cn, initials } from "@/lib/utils";
@@ -159,6 +160,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
   );
   const { chatMessages, send: sendChat } = useChat();
   const [panel, setPanel] = React.useState<"chat" | "people" | "qa" | "poll" | "music" | null>(null);
+  const [copilot, setCopilot] = React.useState(false);
   const music = useRoomMusic();
   // Q&A and polls travel over LiveKit data messages (everyone in the call sees them live).
   const [questions, setQuestions] = React.useState<{ id: string; text: string; by: string; voters: string[] }[]>([]);
@@ -328,6 +330,8 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
       <div className="flex min-h-0 flex-1 gap-3 px-3 pb-3 sm:px-5">
         <div className="relative min-w-0 flex-1">
           <CallLayout tracks={tracks} hands={hands} saver={saver} onShowPeople={() => setPanel("people")} prefs={callPrefs.prefs} />
+          <NotesRelay />
+          <Copilot open={copilot} onClose={() => setCopilot(false)} roomName={roomName} sharing={isScreenShareEnabled} />
           {participants.length === 1 && (
             <div className="absolute inset-x-0 top-4 mx-auto flex w-fit items-center gap-3 rounded-full bg-black/50 py-1.5 pr-1.5 pl-4 text-sm text-white/85 backdrop-blur">
               You’re the first one here
@@ -603,6 +607,9 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
             <ChartColumn />
             {poll && !poll.closed && <span className="absolute -top-1 -right-1 size-3 rounded-full bg-accent" />}
           </motion.button>
+          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setCopilot((c) => !c)} aria-label="Your private assistant" aria-pressed={copilot} title="Your private assistant (only you can see it)" className={cn(btn(copilot), "max-sm:hidden")}>
+            <Sparkles />
+          </motion.button>
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "music" ? null : "music")} aria-label="Music" className={btn(panel === "music")}>
             <Music2 />
             {music.nowPlaying?.playing && <span className="absolute -top-1 -right-1 size-3 animate-pulse rounded-full bg-accent" />}
@@ -635,6 +642,9 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                   <MonitorUp className="size-5 shrink-0 opacity-50" /> Phones can’t share their screen from a browser (iPhone and Android block it). Join from a computer to share your screen.
                 </p>
               )}
+              <button onClick={() => (setMoreOpen(false), setCopilot(true))} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-white/10">
+                <Sparkles className="size-5" /> Private assistant <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-extrabold">Only you</span>
+              </button>
               <button onClick={() => (setMoreOpen(false), setLayoutSheet(true))} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-white/10">
                 <LayoutGrid className="size-5" /> Layout &amp; colours
               </button>
