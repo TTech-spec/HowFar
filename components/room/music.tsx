@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { PersonalMusic } from "./personal-music";
 
 type Song = { id: string; title: string; url: string; artist?: string; artwork?: string | null; fallback?: string };
-export type FoundTrack = { id: string; title: string; artist: string; duration: number; artwork: string | null; link: string | null; stream: string };
+export type FoundTrack = { id: string; title: string; artist: string; duration: number; artwork: string | null; link: string | null; stream: string; fallback?: string; source?: "audius" | "jamendo" };
 type NowPlaying = { title: string; by: string; playing: boolean } | null;
 
 const encoder = new TextEncoder();
@@ -130,14 +130,14 @@ export function useRoomMusic() {
   }
   /** Add an Audius song to the list and start playing it. */
   function playFound(t: FoundTrack) {
-    const song: Song = { id: `audius-${t.id}-${Date.now()}`, title: t.title, artist: t.artist, artwork: t.artwork, url: t.stream, fallback: `/api/music/stream/${t.id}` };
+    const song: Song = { id: `${t.source ?? "audius"}-${t.id}-${Date.now()}`, title: t.title, artist: t.artist, artwork: t.artwork, url: t.stream, fallback: t.fallback ?? `/api/music/stream/${t.id}` };
     const i = queueRef.current.length;
     queueRef.current = [...queueRef.current, song];
     setQueue(queueRef.current);
     playAt(i);
   }
   function queueFound(t: FoundTrack) {
-    setQueue((q) => [...q, { id: `audius-${t.id}-${Date.now()}`, title: t.title, artist: t.artist, artwork: t.artwork, url: t.stream, fallback: `/api/music/stream/${t.id}` }]);
+    setQueue((q) => [...q, { id: `${t.source ?? "audius"}-${t.id}-${Date.now()}`, title: t.title, artist: t.artist, artwork: t.artwork, url: t.stream, fallback: t.fallback ?? `/api/music/stream/${t.id}` }]);
     toast.success("Added to the list");
   }
   function remove(id: string) {
@@ -362,7 +362,7 @@ function MusicSearch({ music }: { music: RoomMusic }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{t.title}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {t.artist} · {fmt(t.duration)}
+                  {t.artist} · {fmt(t.duration)}{t.source === "jamendo" ? " · Jamendo" : ""}
                 </p>
               </div>
               <button onClick={() => music.queueFound(t)} aria-label={`Add ${t.title} to the list`} className="grid size-8 shrink-0 place-items-center rounded-full border">
@@ -378,6 +378,10 @@ function MusicSearch({ music }: { music: RoomMusic }) {
         Music from{" "}
         <a href="https://audius.co" target="_blank" rel="noreferrer" className="underline">
           Audius
+        </a>{" "}
+        and{" "}
+        <a href="https://www.jamendo.com" target="_blank" rel="noreferrer" className="underline">
+          Jamendo
         </a>
         , by independent artists.
       </p>
