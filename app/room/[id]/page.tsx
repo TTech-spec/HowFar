@@ -87,7 +87,9 @@ function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (o
     if (touched.current) return;
     setMic(callPrefs.joinMic);
     setCam(callPrefs.joinCam);
-    setSaver(callPrefs.saver);
+    // Also switch it on when the phone says data is tight (Data Saver / Lite mode, or a 2G connection).
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    setSaver(callPrefs.saver || !!conn?.saveData || conn?.effectiveType === "2g" || conn?.effectiveType === "slow-2g");
   }, [callPrefs.joinMic, callPrefs.joinCam, callPrefs.saver]);
   // Real camera preview before joining.
   const videoRef = React.useRef<HTMLVideoElement>(null);

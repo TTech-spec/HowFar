@@ -86,6 +86,7 @@ Pick one. Set a monthly spending limit with the provider.
 |---|---|
 | `TERMII_API_KEY`, `TERMII_SENDER_ID` | Paid automatic WhatsApp/SMS. Leave empty to use free one-tap WhatsApp |
 | `AUDIUS_APP_NAME` | Name shown to Audius for in-call music |
+| `JAMENDO_CLIENT_ID` | Optional. Free key from developer.jamendo.com — adds Jamendo songs to in-call music |
 
 ## 9. Deploy
 
