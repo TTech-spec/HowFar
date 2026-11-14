@@ -6,16 +6,16 @@ import { NextResponse } from "next/server";
  *   GET /api/music/personal?service=apple&q=asake
  *   GET /api/music/personal?service=spotify&q=asake   (needs SPOTIFY_CLIENT_ID + SPOTIFY_CLIENT_SECRET)
  */
-type Result = { id: string; title: string; artist: string; artwork: string | null; url: string };
+type Result = { id: string; title: string; artist: string; artwork: string | null; url: string; preview?: string | null };
 
 async function apple(q: string, country: string): Promise<Result[]> {
   // Apple's public search: free, no key.
   const res = await fetch(`https://itunes.apple.com/search?${new URLSearchParams({ term: q, media: "music", entity: "song", limit: "20", country })}`, { next: { revalidate: 600 } });
   if (!res.ok) throw new Error(`Apple search ${res.status}`);
-  const data = (await res.json()) as { results?: { trackId: number; trackName: string; artistName: string; artworkUrl100?: string; trackViewUrl?: string }[] };
+  const data = (await res.json()) as { results?: { trackId: number; trackName: string; artistName: string; artworkUrl100?: string; trackViewUrl?: string; previewUrl?: string }[] };
   return (data.results ?? [])
     .filter((r) => r.trackViewUrl)
-    .map((r) => ({ id: String(r.trackId), title: r.trackName, artist: r.artistName, artwork: r.artworkUrl100 ?? null, url: r.trackViewUrl!.replace("://itunes.apple.com", "://music.apple.com").split("&uo=")[0] }));
+    .map((r) => ({ id: String(r.trackId), title: r.trackName, artist: r.artistName, artwork: r.artworkUrl100 ?? null, url: r.trackViewUrl!.replace("://itunes.apple.com", "://music.apple.com").split("&uo=")[0], preview: r.previewUrl?.startsWith("https://") ? r.previewUrl : null }));
 }
 
 let spotifyToken: { value: string; until: number } | null = null;
