@@ -10,6 +10,7 @@ import { RoomEvent, Track, type LocalTrackPublication, type RemoteTrackPublicati
 import { Loader2, Music2, Pause, Play, Plus, Search, SkipForward, Trash2, Upload, Volume2, VolumeX, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { PersonalMusic } from "./personal-music";
 
 type Song = { id: string; title: string; url: string; artist?: string; artwork?: string | null; fallback?: string };
 export type FoundTrack = { id: string; title: string; artist: string; duration: number; artwork: string | null; link: string | null; stream: string };
@@ -195,8 +196,20 @@ const fmt = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String
 export function MusicPanel({ music }: { music: RoomMusic }) {
   const fileRef = React.useRef<HTMLInputElement>(null);
   const { queue, index, playing, volume, progress, nowPlaying, iAmPlaying } = music;
+  const [tab, setTab] = React.useState<"everyone" | "me">("everyone");
   return (
     <div className="flex-1 space-y-4 overflow-y-auto p-3">
+      <div role="tablist" aria-label="Who hears the music" className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
+        {(["everyone", "me"] as const).map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cn("rounded-full py-1.5 text-sm font-bold", tab === t ? "bg-background shadow-sm" : "text-muted-foreground")}>
+            {t === "everyone" ? "For everyone" : "Just me"}
+          </button>
+        ))}
+      </div>
+      <div hidden={tab !== "me"}>
+        <PersonalMusic />
+      </div>
+      <div hidden={tab !== "everyone"} className="space-y-4">
       {nowPlaying && !iAmPlaying && (
         <div className="rounded-2xl border p-3">
           <p className="text-xs text-muted-foreground">{nowPlaying.playing ? "Now playing" : "Paused"}</p>
@@ -273,6 +286,7 @@ export function MusicPanel({ music }: { music: RoomMusic }) {
           ))}
         </ol>
       )}
+      </div>
     </div>
   );
 }
