@@ -465,7 +465,7 @@ function MusicSearch({ music }: { music: RoomMusic }) {
   );
 }
 
-type PersonalResult = { id: string; title: string; artist: string; artwork: string | null; url: string };
+type PersonalResult = { id: string; title: string; artist: string; artwork: string | null; url: string; preview?: string | null };
 
 /** Search Apple Music or Spotify and play the song in their player, here, just for me. */
 function PersonalSearch({ onPlay }: { onPlay: (url: string) => void }) {
@@ -473,6 +473,8 @@ function PersonalSearch({ onPlay }: { onPlay: (url: string) => void }) {
   const [q, setQ] = React.useState("");
   const [state, setState] = React.useState<{ loading: boolean; results: PersonalResult[]; error?: string; notSetUp?: boolean; searched?: string }>({ loading: false, results: [] });
   const term = q.trim();
+  // Apple songs play as a 30-second preview right here (Apple's embedded player often won't play inside other apps).
+  const [preview, setPreview] = React.useState<PersonalResult | null>(null);
   const run = React.useCallback(async (svc: "apple" | "spotify", query: string) => {
     if (!query) return setState({ loading: false, results: [] });
     setState((s) => ({ ...s, loading: true, error: undefined, notSetUp: false }));
@@ -534,11 +536,29 @@ function PersonalSearch({ onPlay }: { onPlay: (url: string) => void }) {
         </div>
       )}
       {!state.loading && !state.error && !state.notSetUp && state.searched && state.results.length === 0 && <p className="py-2 text-sm text-muted-foreground">No songs found. Try another name.</p>}
+      {preview && (
+        <div className="space-y-2 rounded-2xl bg-accent/40 p-3">
+          <div className="flex items-center gap-2">
+            {preview.artwork ? <img src={preview.artwork} alt="" className="size-10 shrink-0 rounded-lg object-cover" /> : <Music2 className="size-5" />}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold">{preview.title}</p>
+              <p className="truncate text-xs">{preview.artist} · 30-second preview</p>
+            </div>
+            <button onClick={() => setPreview(null)} aria-label="Close preview" className="grid size-8 shrink-0 place-items-center rounded-full border">
+              <X className="size-4" />
+            </button>
+          </div>
+          <audio key={preview.id} src={preview.preview!} controls autoPlay className="w-full" onError={() => toast.error("Couldn’t play this preview. Try “Full song in Apple Music”.")} />
+          <a href={preview.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-bold underline">
+            <ExternalLink className="size-3.5" /> Full song in Apple Music
+          </a>
+        </div>
+      )}
       <ul className="max-h-72 space-y-1 overflow-y-auto">
         {!state.loading &&
           state.results.map((r) => (
             <li key={r.id}>
-              <button onClick={() => onPlay(r.url)} aria-label={`Play ${r.title} just for me`} className="flex w-full items-center gap-2 rounded-xl p-1.5 text-left hover:bg-muted">
+              <button onClick={() => (r.preview ? setPreview(r) : (setPreview(null), onPlay(r.url)))} aria-label={`Play ${r.title} just for me`} className="flex w-full items-center gap-2 rounded-xl p-1.5 text-left hover:bg-muted">
                 {r.artwork ? <img src={r.artwork} alt="" className="size-10 shrink-0 rounded-lg object-cover" loading="lazy" /> : <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted"><Music2 className="size-4" /></span>}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{r.title}</span>
