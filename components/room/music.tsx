@@ -313,10 +313,8 @@ export function toEmbedUrl(raw: string): { url: string; service: "spotify" | "ap
 
 /** Private listening: open songs in Spotify / Apple Music, or play a pasted link here. Nobody else hears it. */
 function JustForMe({ music }: { music: RoomMusic }) {
-  const [q, setQ] = React.useState("");
   const [link, setLink] = React.useState("");
   const [embed, setEmbed] = React.useState<{ url: string; service: "spotify" | "apple" } | null>(null);
-  const term = q.trim();
   const roomPlaying = music.nowPlaying?.playing && !music.iAmPlaying;
   return (
     <div className="space-y-4">
@@ -327,31 +325,7 @@ function JustForMe({ music }: { music: RoomMusic }) {
         </button>
       )}
 
-      <div className="space-y-2">
-        <p className="text-sm font-bold">Find a song</p>
-        <div className="flex items-center gap-2 rounded-full border bg-background px-3 focus-within:border-foreground">
-          <Search className="size-4 shrink-0 text-muted-foreground" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Song, artist or album" aria-label="Song, artist or album" className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none md:text-sm" />
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <a
-            href={term ? `https://open.spotify.com/search/${encodeURIComponent(term)}` : "https://open.spotify.com"}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center justify-center gap-2 rounded-full bg-[#1DB954] py-2.5 text-sm font-bold text-black"
-          >
-            <ExternalLink className="size-4" /> Spotify
-          </a>
-          <a
-            href={term ? `https://music.apple.com/search?term=${encodeURIComponent(term)}` : "https://music.apple.com"}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center justify-center gap-2 rounded-full bg-[#FA2D48] py-2.5 text-sm font-bold text-white"
-          >
-            <ExternalLink className="size-4" /> Apple Music
-          </a>
-        </div>
-      </div>
+      <PersonalSearch onPlay={(url) => setEmbed(toEmbedUrl(url))} />
 
       <form
         className="space-y-2 border-t pt-3"
@@ -487,6 +461,96 @@ function MusicSearch({ music }: { music: RoomMusic }) {
         </a>
         , by independent artists.
       </p>
+    </div>
+  );
+}
+
+type PersonalResult = { id: string; title: string; artist: string; artwork: string | null; url: string };
+
+/** Search Apple Music or Spotify and play the song in their player, here, just for me. */
+function PersonalSearch({ onPlay }: { onPlay: (url: string) => void }) {
+  const [service, setService] = React.useState<"apple" | "spotify">("apple");
+  const [q, setQ] = React.useState("");
+  const [state, setState] = React.useState<{ loading: boolean; results: PersonalResult[]; error?: string; notSetUp?: boolean; searched?: string }>({ loading: false, results: [] });
+  const term = q.trim();
+  const run = React.useCallback(async (svc: "apple" | "spotify", query: string) => {
+    if (!query) return setState({ loading: false, results: [] });
+    setState((s) => ({ ...s, loading: true, error: undefined, notSetUp: false }));
+    try {
+      const res = await fetch(`/api/music/personal?service=${svc}&q=${encodeURIComponent(query)}`);
+      const out = await res.json();
+      if (out?.error?.code === "not_configured") return setState({ loading: false, results: [], notSetUp: true, searched: query });
+      if (!res.ok) throw new Error(out?.error?.message ?? "Search failed");
+      setState({ loading: false, results: out.results, searched: query });
+    } catch (e) {
+      setState({ loading: false, results: [], error: (e as Error).message, searched: query });
+    }
+  }, []);
+  const openOutside = service === "spotify" ? `https://open.spotify.com/search/${encodeURIComponent(term)}` : `https://music.apple.com/search?term=${encodeURIComponent(term)}`;
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-bold">Find a song</p>
+      <div role="tablist" aria-label="Music service" className="grid grid-cols-2 gap-2">
+        {(["apple", "spotify"] as const).map((s) => (
+          <button
+            key={s}
+            role="tab"
+            aria-selected={service === s}
+            onClick={() => (setService(s), run(s, term))}
+            className={cn("rounded-full py-2 text-sm font-bold", service === s ? (s === "spotify" ? "bg-[#1DB954] text-black" : "bg-[#FA2D48] text-white") : "border text-muted-foreground")}
+          >
+            {s === "spotify" ? "Spotify" : "Apple Music"}
+          </button>
+        ))}
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(service, term);
+        }}
+        className="flex items-center gap-2 rounded-full border bg-background px-3 focus-within:border-foreground"
+      >
+        <Search className="size-4 shrink-0 text-muted-foreground" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search" placeholder="Song or artist" aria-label="Song or artist" className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none md:text-sm" />
+        {q && (
+          <button type="button" aria-label="Clear" onClick={() => (setQ(""), setState({ loading: false, results: [] }))} className="text-muted-foreground">
+            <X className="size-4" />
+          </button>
+        )}
+      </form>
+      {state.loading && (
+        <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" /> Searching…
+        </p>
+      )}
+      {(state.notSetUp || state.error) && (
+        <div className="space-y-2 rounded-2xl bg-muted p-3 text-xs">
+          <p>{state.notSetUp ? "Spotify search isn’t switched on in this app yet. You can still search in Spotify and paste the link below." : `Couldn’t search right now. ${state.error}`}</p>
+          {term && (
+            <a href={openOutside} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-bold underline">
+              <ExternalLink className="size-3.5" /> Search in {service === "spotify" ? "Spotify" : "Apple Music"}
+            </a>
+          )}
+        </div>
+      )}
+      {!state.loading && !state.error && !state.notSetUp && state.searched && state.results.length === 0 && <p className="py-2 text-sm text-muted-foreground">No songs found. Try another name.</p>}
+      <ul className="max-h-72 space-y-1 overflow-y-auto">
+        {!state.loading &&
+          state.results.map((r) => (
+            <li key={r.id}>
+              <button onClick={() => onPlay(r.url)} aria-label={`Play ${r.title} just for me`} className="flex w-full items-center gap-2 rounded-xl p-1.5 text-left hover:bg-muted">
+                {r.artwork ? <img src={r.artwork} alt="" className="size-10 shrink-0 rounded-lg object-cover" loading="lazy" /> : <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted"><Music2 className="size-4" /></span>}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{r.title}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{r.artist}</span>
+                </span>
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-foreground text-background">
+                  <Play className="size-4" />
+                </span>
+              </button>
+            </li>
+          ))}
+      </ul>
     </div>
   );
 }
