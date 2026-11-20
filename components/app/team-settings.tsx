@@ -76,9 +76,9 @@ export function TeamSettings() {
   return (
     <section id="team" className="mt-6 scroll-mt-20 rounded-[1.5rem] border bg-card p-5">
       <div className="flex items-center gap-3">
-        <span className="grid size-10 place-items-center rounded-full bg-accent text-[#1c1b17]"><Users className="size-5" /></span>
+        <span className="grid size-10 place-items-center rounded-full bg-accent text-[#1f1d2b]"><Users className="size-5" /></span>
         <div>
-          <h2 className="text-lg font-extrabold">Team</h2>
+          <h2 className="text-lg font-bold">Team</h2>
           <p className="text-sm text-muted-foreground">Let staff run meetings and look after bookings in your workspace. They keep their own accounts.</p>
         </div>
       </div>
@@ -88,12 +88,12 @@ export function TeamSettings() {
         <AnimatePresence initial={false}>
           {members.map((m) => (
             <motion.div key={m.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: -10 }} className="flex flex-wrap items-center gap-3 rounded-2xl bg-muted/50 p-3">
-              {m.profiles?.avatar_url ? <img src={m.profiles.avatar_url} alt="" className="size-9 rounded-full object-cover" /> : <span className="grid size-9 place-items-center rounded-full bg-accent text-sm font-extrabold text-[#1c1b17]">{(m.profiles?.full_name || m.invite_name || m.invite_email || "?").slice(0, 1).toUpperCase()}</span>}
+              {m.profiles?.avatar_url ? <img src={m.profiles.avatar_url} alt="" className="size-9 rounded-full object-cover" /> : <span className="grid size-9 place-items-center rounded-full bg-accent text-sm font-bold text-[#1f1d2b]">{(m.profiles?.full_name || m.invite_name || m.invite_email || "?").slice(0, 1).toUpperCase()}</span>}
               <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-0">
                 <p className="truncate font-semibold">{m.profiles?.full_name || m.invite_name || m.invite_email || "Invited person"}</p>
                 <p className="text-xs text-muted-foreground">{m.status === "active" ? roleHint[m.role] : "Invite not accepted yet"}</p>
               </div>
-              <div className="ml-12 flex rounded-full bg-background p-0.5 text-xs font-extrabold sm:ml-0">
+              <div className="ml-12 flex rounded-full bg-background p-0.5 text-xs font-bold sm:ml-0">
                 {(["host", "helper"] as const).map((r) => (
                   <button key={r} onClick={() => setRole(m, r)} className={cn("rounded-full px-2.5 py-1 capitalize", m.role === r && "bg-foreground text-background")}>{r}</button>
                 ))}
@@ -109,12 +109,12 @@ export function TeamSettings() {
       <form onSubmit={invite} className="mt-4 grid gap-2 rounded-2xl border p-3 sm:grid-cols-[1fr_1.3fr_auto_auto]">
         <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={80} placeholder="Name" aria-label="Their name" className="h-10 rounded-xl border bg-background px-3 text-sm outline-none focus:border-foreground" />
         <input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} type="email" maxLength={200} placeholder="Email (optional)" aria-label="Their email (optional)" className="h-10 rounded-xl border bg-background px-3 text-sm outline-none focus:border-foreground" />
-        <div className="flex h-10 rounded-full bg-muted p-1 text-xs font-extrabold">
+        <div className="flex h-10 rounded-full bg-muted p-1 text-xs font-bold">
           {(["host", "helper"] as const).map((r) => (
             <button type="button" key={r} onClick={() => setForm({ ...form, role: r })} title={roleHint[r]} className={cn("rounded-full px-3 capitalize", form.role === r && "bg-foreground text-background")}>{r}</button>
           ))}
         </div>
-        <button type="submit" disabled={busy || missing} className="flex h-10 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-extrabold text-background disabled:opacity-40">
+        <button type="submit" disabled={busy || missing} className="flex h-10 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-bold text-background disabled:opacity-40">
           {busy && <Loader2 className="size-4 animate-spin" />} Invite
         </button>
       </form>
@@ -125,15 +125,15 @@ export function TeamSettings() {
           <p className="font-bold">{last.emailed ? "Invite emailed. You can also share the link:" : "Share this invite link:"}</p>
           <p className="mt-1 truncate font-mono text-xs">{last.link}</p>
           <div className="mt-2 flex gap-2">
-            <button onClick={() => copy(last.link)} className="rounded-full bg-foreground px-3 py-1.5 text-xs font-extrabold text-background">Copy link</button>
-            <a href={wa(last.link)} target="_blank" rel="noreferrer" className="rounded-full bg-[#a8b89a] px-3 py-1.5 text-xs font-extrabold text-[#1c1b17]">Send on WhatsApp</a>
+            <button onClick={() => copy(last.link)} className="rounded-full bg-foreground px-3 py-1.5 text-xs font-bold text-background">Copy link</button>
+            <a href={wa(last.link)} target="_blank" rel="noreferrer" className="rounded-full bg-[#a8b89a] px-3 py-1.5 text-xs font-bold text-[#1f1d2b]">Send on WhatsApp</a>
           </div>
         </motion.div>
       )}
 
       {ws.teams.length > 0 && (
         <div className="mt-5 border-t pt-4">
-          <p className="text-xs font-extrabold tracking-[0.12em] text-muted-foreground uppercase">Teams you’re in</p>
+          <p className="text-xs font-bold tracking-[0.12em] text-muted-foreground uppercase">Teams you’re in</p>
           {ws.teams.map((t) => (
             <div key={t.owner_id} className="mt-2 flex items-center gap-3 text-sm">
               <span className="flex-1"><b>{t.owner_name}</b> · <span className="capitalize">{t.role}</span></span>

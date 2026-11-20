@@ -395,7 +395,7 @@ export default function RoomPage() {
               <FriendlyFace size={56} />
               <h1 className="text-2xl font-bold">The host didn’t let you in</h1>
               <p className="text-sm text-white/65">You can ask again, or check with the host that you have the right link.</p>
-              <button onClick={() => setRejected(false)} className="rounded-full bg-accent px-6 py-3 text-sm font-extrabold text-[#1c1b17]">
+              <button onClick={() => setRejected(false)} className="rounded-full bg-accent px-6 py-3 text-sm font-bold text-[#1f1d2b]">
                 Ask again
               </button>
             </>
@@ -403,7 +403,7 @@ export default function RoomPage() {
             <>
               <span className="relative grid size-20 place-items-center">
                 <motion.span className="absolute inset-0 rounded-full bg-accent/25" animate={{ scale: [1, 1.35, 1], opacity: [0.6, 0, 0.6] }} transition={{ repeat: Infinity, duration: 1.8 }} />
-                <span className="relative grid size-16 place-items-center rounded-full bg-accent text-xl font-extrabold text-[#1c1b17]">{initials(waiting!.opts.name)}</span>
+                <span className="relative grid size-16 place-items-center rounded-full bg-accent text-xl font-bold text-[#1f1d2b]">{initials(waiting!.opts.name)}</span>
               </span>
               <h1 className="text-2xl font-bold">Waiting for the host to let you in</h1>
               <p className="text-sm text-white/65">We’ve told the host you’re here. Keep this page open; you’ll join as soon as they admit you.</p>

@@ -154,7 +154,7 @@ function Box({ label, children, error, active }: { label: string; children: Reac
       <AnimatePresence>
         {error && (
           <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="pt-1.5 pl-1">
-            <span className="inline-flex items-center gap-1.5 rounded-[12px_12px_12px_3px] bg-[#1c1b17] px-2.5 py-1 text-[13px] font-semibold text-[#fdf6e7] dark:bg-[#fdf6e7] dark:text-[#1c1b17]"><span aria-hidden className="size-1.5 rounded-full bg-[#ef5b4c]" />{error}</span>
+            <span className="inline-flex items-center gap-1.5 rounded-[12px_12px_12px_3px] bg-[#1f1d2b] px-2.5 py-1 text-[13px] font-semibold text-[#f6f2ee] dark:bg-[#f6f2ee] dark:text-[#1f1d2b]"><span aria-hidden className="size-1.5 rounded-full bg-[#ef5b4c]" />{error}</span>
           </motion.p>
         )}
       </AnimatePresence>
@@ -341,7 +341,7 @@ export default function OnboardingPage() {
                 <motion.div initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 13 }} className="grid size-24 place-items-center rounded-full border-[3px] border-foreground bg-accent">
                   <Check className="size-12" strokeWidth={3} />
                 </motion.div>
-                <h1 className="mt-6 text-4xl font-extrabold tracking-[-0.03em]">You’re all set!</h1>
+                <h1 className="mt-6 text-4xl font-bold tracking-[-0.03em]">You’re all set!</h1>
                 <p className="mt-2 text-lg text-muted-foreground">howfar.app/{v.username} is live. Taking you to your dashboard…</p>
               </motion.div>
             ) : (
@@ -357,7 +357,7 @@ export default function OnboardingPage() {
               >
                 {step === 0 && (
                   <>
-                    <h1 className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.03em]">Hi {firstName}, let’s set up your profile</h1>
+                    <h1 className="text-[34px] leading-[1.02] font-bold tracking-[-0.03em]">Hi {firstName}, let’s set up your profile</h1>
                     <p className="-mt-1 text-base text-muted-foreground">This is what people see when they book you or join your meeting.</p>
                     <div className="flex items-center gap-4">
                       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) uploadPhoto(f); }} />
@@ -367,7 +367,7 @@ export default function OnboardingPage() {
                         whileTap={{ scale: 0.95 }}
                         onClick={() => fileRef.current?.click()}
                         disabled={uploading}
-                        className="relative grid size-24 shrink-0 place-items-center overflow-visible rounded-full border-[3px] border-foreground bg-accent text-3xl font-extrabold text-[#1c1b17]"
+                        className="relative grid size-24 shrink-0 place-items-center overflow-visible rounded-full border-[3px] border-foreground bg-accent text-3xl font-bold text-[#1f1d2b]"
                         aria-label={photo ? "Change profile photo" : "Add a profile photo"}
                       >
                         {photo ? <img src={photo} alt="" className="size-full rounded-full object-cover" /> : firstName !== "there" ? firstName.slice(0, 1).toUpperCase() : <Camera className="size-8" />}
@@ -421,7 +421,7 @@ export default function OnboardingPage() {
 
                 {step === 1 && (
                   <>
-                    <h1 className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.03em]">What best describes you?</h1>
+                    <h1 className="text-[34px] leading-[1.02] font-bold tracking-[-0.03em]">What best describes you?</h1>
                     <p className="-mt-1 text-base text-muted-foreground">Pick what fits you. One is enough. Tap again to unselect.</p>
                     <div className="grid grid-cols-1 overflow-hidden rounded-[1.5rem] border-[1.5px] bg-card md:grid-cols-3 md:divide-x">
                       {roleGroups.map((g) => (
@@ -440,11 +440,11 @@ export default function OnboardingPage() {
                                   onClick={() => form.setValue(g.field, on ? "" : o.v, { shouldValidate: true })}
                                   className={cn(
                                     "relative rounded-2xl border-[1.5px] px-3 py-2.5 text-left transition-colors md:border-transparent md:px-3 md:py-3",
-                                    on ? "border-foreground bg-accent text-[#1c1b17] md:border-foreground" : "hover:bg-muted"
+                                    on ? "border-foreground bg-accent text-[#1f1d2b] md:border-foreground" : "hover:bg-muted"
                                   )}
                                 >
                                   <span className="block pr-6 text-[16px] leading-tight font-bold md:text-[18px]">{o.label}</span>
-                                  <span className={cn("mt-0.5 block text-[13px]", on ? "text-[#1c1b17]/70" : "text-muted-foreground")}>{o.hint}</span>
+                                  <span className={cn("mt-0.5 block text-[13px]", on ? "text-[#1f1d2b]/70" : "text-muted-foreground")}>{o.hint}</span>
                                   {on && (
                                     <motion.span layoutId={`tick-${g.field}`} className="absolute top-2.5 right-2.5 grid size-5 place-items-center rounded-full bg-foreground text-background">
                                       <Check className="size-3" strokeWidth={3} />
@@ -475,7 +475,7 @@ export default function OnboardingPage() {
 
                 {step === 2 && (
                   <>
-                    <h1 className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.03em]">Where are you?</h1>
+                    <h1 className="text-[34px] leading-[1.02] font-bold tracking-[-0.03em]">Where are you?</h1>
                     <p className="-mt-1 text-base text-muted-foreground">So we show the right times, currency and ways to pay.</p>
                     <CountryPicker
                       value={v.country ?? ""}
@@ -508,9 +508,9 @@ export default function OnboardingPage() {
 
                 {step === 3 && (
                   <>
-                    <h1 className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.03em]">Reminders</h1>
+                    <h1 className="text-[34px] leading-[1.02] font-bold tracking-[-0.03em]">Reminders</h1>
                     <p className="-mt-1 text-base text-muted-foreground">How should we remind people who book you?</p>
-                    <p className="mt-1 text-xs font-extrabold tracking-[0.1em] text-muted-foreground uppercase">Send reminders by</p>
+                    <p className="mt-1 text-xs font-bold tracking-[0.1em] text-muted-foreground uppercase">Send reminders by</p>
                     <div className="-mt-2 flex flex-wrap gap-2">
                       {[
                         ["whatsapp", "WhatsApp"],
@@ -525,7 +525,7 @@ export default function OnboardingPage() {
                             whileTap={{ scale: 0.93 }}
                             aria-pressed={on}
                             onClick={() => form.setValue("channels", on ? (v.channels ?? []).filter((c) => c !== id) : [...(v.channels ?? []), id], { shouldValidate: true })}
-                            className={cn("flex items-center gap-1.5 rounded-full border-2 px-4 py-2.5 text-base font-bold transition-colors", on ? "border-foreground bg-accent text-[#1c1b17]" : "border-border bg-card")}
+                            className={cn("flex items-center gap-1.5 rounded-full border-2 px-4 py-2.5 text-base font-bold transition-colors", on ? "border-foreground bg-accent text-[#1f1d2b]" : "border-border bg-card")}
                           >
                             <AnimatePresence initial={false}>
                               {on && (
@@ -580,52 +580,52 @@ function OnboardingAside({ step, done, firstName, values }: { step: number; done
   const size = roleGroups[0].options.find((o) => o.v === values.business_size)?.label;
   const name = firstName && firstName !== "there" ? firstName : "Your name";
   return (
-    <aside className="sticky top-0 hidden h-dvh flex-col justify-between overflow-hidden bg-[#f7d21e] p-10 text-[#1c1b17] lg:flex">
-      <div className="pointer-events-none absolute -right-24 -bottom-24 size-80 rounded-full border-[1.5px] border-[#1c1b17]/15" aria-hidden />
-      <div className="pointer-events-none absolute -right-10 -bottom-10 size-48 rounded-full border-[1.5px] border-[#1c1b17]/15" aria-hidden />
+    <aside className="sticky top-0 hidden h-dvh flex-col justify-between overflow-hidden bg-[#f2c9b6] p-10 text-[#1f1d2b] lg:flex">
+      <div className="pointer-events-none absolute -right-24 -bottom-24 size-80 rounded-full border-[1.5px] border-[#1f1d2b]/15" aria-hidden />
+      <div className="pointer-events-none absolute -right-10 -bottom-10 size-48 rounded-full border-[1.5px] border-[#1f1d2b]/15" aria-hidden />
       <Logo />
       <div className="relative space-y-8">
         <div>
-          <p className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.03em]">Let’s get you booked.</p>
-          <p className="mt-2 max-w-[18rem] text-[15px] text-[#1c1b17]/75">Four quick steps. You can change any of this later in Settings.</p>
+          <p className="text-[34px] leading-[1.02] font-bold tracking-[-0.03em]">Let’s get you booked.</p>
+          <p className="mt-2 max-w-[18rem] text-[15px] text-[#1f1d2b]/75">Four quick steps. You can change any of this later in Settings.</p>
         </div>
         <ol className="space-y-1">
           {stepTitles.map((s, i) => {
             const state = done || i < step ? "done" : i === step ? "now" : "next";
             return (
-              <li key={s.t} className={cn("flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors", state === "now" && "bg-[#fdf6e7] shadow-[3px_3px_0_#1c1b17] ring-[1.5px] ring-[#1c1b17]")}>
-                <span className={cn("grid size-8 shrink-0 place-items-center rounded-full border-[1.5px] border-[#1c1b17] text-sm font-extrabold", state === "done" ? "bg-[#1c1b17] text-[#f7d21e]" : state === "now" ? "bg-[#f7d21e]" : "bg-transparent opacity-50")}>
+              <li key={s.t} className={cn("flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors", state === "now" && "bg-[#f6f2ee] shadow-[3px_3px_0_#1f1d2b] ring-[1.5px] ring-[#1f1d2b]")}>
+                <span className={cn("grid size-8 shrink-0 place-items-center rounded-full border-[1.5px] border-[#1f1d2b] text-sm font-bold", state === "done" ? "bg-[#1f1d2b] text-[#f2c9b6]" : state === "now" ? "bg-[#f2c9b6]" : "bg-transparent opacity-50")}>
                   {state === "done" ? <Check className="size-4" strokeWidth={3} /> : i + 1}
                 </span>
                 <span className={cn(state === "next" && "opacity-50")}>
-                  <span className="block text-[15px] leading-tight font-extrabold">{s.t}</span>
-                  <span className="block text-[13px] text-[#1c1b17]/70">{s.d}</span>
+                  <span className="block text-[15px] leading-tight font-bold">{s.t}</span>
+                  <span className="block text-[13px] text-[#1f1d2b]/70">{s.d}</span>
                 </span>
               </li>
             );
           })}
         </ol>
       </div>
-      <motion.div layout className="relative rounded-[1.5rem] border-[1.5px] border-[#1c1b17] bg-[#fdf6e7] p-5 shadow-[5px_5px_0_#1c1b17]">
-        <p className="text-[11px] font-bold tracking-[0.14em] text-[#1c1b17]/55 uppercase">Your booking page</p>
+      <motion.div layout className="relative rounded-[1.5rem] border-[1.5px] border-[#1f1d2b] bg-[#f6f2ee] p-5 shadow-[5px_5px_0_#1f1d2b]">
+        <p className="text-[11px] font-bold tracking-[0.14em] text-[#1f1d2b]/55 uppercase">Your booking page</p>
         <div className="mt-3 flex items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full border-[1.5px] border-[#1c1b17] bg-[#f7d21e] text-lg font-extrabold">{firstName && firstName !== "there" ? name.slice(0, 1).toUpperCase() : "?"}</span>
+          <span className="grid size-12 shrink-0 place-items-center rounded-full border-[1.5px] border-[#1f1d2b] bg-[#f2c9b6] text-lg font-bold">{firstName && firstName !== "there" ? name.slice(0, 1).toUpperCase() : "?"}</span>
           <div className="min-w-0">
-            <p className="truncate text-lg leading-tight font-extrabold">{name}</p>
-            <p className="truncate text-sm text-[#1c1b17]/65">howfar.app/{values.username || "your-link"}</p>
+            <p className="truncate text-lg leading-tight font-bold">{name}</p>
+            <p className="truncate text-sm text-[#1f1d2b]/65">howfar.app/{values.username || "your-link"}</p>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-1.5 text-[12.5px] font-bold">
-          {industry && <span className="rounded-full bg-[#1c1b17] px-2.5 py-1 text-[#fdf6e7]">{industry}</span>}
-          {size && <span className="rounded-full border-[1.5px] border-[#1c1b17] px-2.5 py-0.5">{size}</span>}
+          {industry && <span className="rounded-full bg-[#1f1d2b] px-2.5 py-1 text-[#f6f2ee]">{industry}</span>}
+          {size && <span className="rounded-full border-[1.5px] border-[#1f1d2b] px-2.5 py-0.5">{size}</span>}
           {country && (
-            <span className="rounded-full border-[1.5px] border-[#1c1b17] px-2.5 py-0.5">
+            <span className="rounded-full border-[1.5px] border-[#1f1d2b] px-2.5 py-0.5">
               {country.flag} {country.name}
             </span>
           )}
-          {!industry && !size && !country && <span className="text-[#1c1b17]/55">Fills in as you go</span>}
+          {!industry && !size && !country && <span className="text-[#1f1d2b]/55">Fills in as you go</span>}
         </div>
-        <div className="mt-4 flex items-center justify-between rounded-xl bg-[#1c1b17] px-4 py-2.5 text-sm font-bold text-[#fdf6e7]">
+        <div className="mt-4 flex items-center justify-between rounded-xl bg-[#1f1d2b] px-4 py-2.5 text-sm font-bold text-[#f6f2ee]">
           Book a time <span aria-hidden>→</span>
         </div>
       </motion.div>

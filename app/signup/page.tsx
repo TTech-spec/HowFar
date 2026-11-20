@@ -15,8 +15,8 @@ export default function SignUpPage() {
   return (
     <AuthScene scene="dusk" pill={{ href: "/login", label: "Log in", prompt: "Already have an account?" }} step={1} steps={2} photoLabel="PHOTO: host holding phone, warm light">
       <div className="mb-5 text-center lg:order-1 lg:mb-7">
-        <h1 className="text-[30px] font-extrabold tracking-[-0.02em] lg:text-[36px]">Create an account</h1>
-        <p className="mt-1 hidden text-sm text-[#6b675c] lg:block">Start booking appointments and hosting calls for free</p>
+        <h1 className="text-[30px] font-bold tracking-[-0.02em] lg:text-[36px]">Create an account</h1>
+        <p className="mt-1 hidden text-sm text-[#67637b] lg:block">Start booking appointments and hosting calls for free</p>
       </div>
       <div className="lg:order-4">
         <SocialButtons verb="Sign up" />
@@ -28,7 +28,7 @@ export default function SignUpPage() {
         <FieldBox label="Email" type="email" autoComplete="email" inputMode="email" placeholder="you@example.com" error={formState.errors.email?.message} {...register("email")} />
         <PrimaryButton type="submit">Sign up with email</PrimaryButton>
       </form>
-      <p className="mt-4 text-center text-[12.5px] leading-snug text-[#6b675c] lg:order-5">
+      <p className="mt-4 text-center text-[12.5px] leading-snug text-[#67637b] lg:order-5">
         By continuing you agree to our{" "}
         <Link href="/terms" className="font-bold underline">
           terms

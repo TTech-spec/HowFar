@@ -41,7 +41,7 @@ export function QRCode({ value, className, label = "QR code" }: { value: string;
     if (!value) return setSvg("");
     let alive = true;
     import("qrcode").then((q) =>
-      q.toString(value, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#1c1b17", light: "#ffffff" } }).then((s) => alive && setSvg(s))
+      q.toString(value, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#1f1d2b", light: "#ffffff" } }).then((s) => alive && setSvg(s))
     );
     return () => {
       alive = false;

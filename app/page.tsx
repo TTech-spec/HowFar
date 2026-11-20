@@ -17,9 +17,9 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Logo } from "@/components/logo";
 import { getSupabase } from "@/lib/supabase/client";
 
-const CREAM = "#fdf6e7";
-const INK = "#1c1b17";
-const YELLOW = "#f7d21e";
+const CREAM = "#f6f2ee";
+const INK = "#1f1d2b";
+const YELLOW = "#f2c9b6";
 
 const LINES: { text: string; color: string }[] = [
   { text: "Let’s meet.", color: INK },
@@ -133,7 +133,7 @@ export default function Landing() {
             className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-6"
             style={{ opacity: 1 - firstOut, transform: `translateY(${-24 * firstOut}px)` }}
           >
-            <h2 aria-label="HowFar?" className="flex overflow-hidden px-2 pb-[0.06em] text-[clamp(4rem,min(19vw,24vh),14rem)] leading-[0.95] font-extrabold tracking-[-0.045em]">
+            <h2 aria-label="HowFar?" className="flex overflow-hidden px-2 pb-[0.06em] text-[clamp(4rem,min(19vw,24vh),14rem)] leading-[0.95] font-bold tracking-[-0.045em]">
               <TypedWord word="HowFar?" still={!!still} />
             </h2>
             <motion.svg
@@ -171,7 +171,7 @@ export default function Landing() {
                 <p
                   key={l.text}
                   aria-hidden={i !== line}
-                  className={`col-start-1 row-start-1 max-w-[min(72rem,92vw)] text-center text-[clamp(3rem,min(13vw,15vh),9rem)] leading-[0.95] font-extrabold tracking-[-0.04em] ${
+                  className={`col-start-1 row-start-1 max-w-[min(72rem,92vw)] text-center text-[clamp(3rem,min(13vw,15vh),9rem)] leading-[0.95] font-bold tracking-[-0.04em] ${
                     still ? "" : i === line ? "transition-all delay-150 duration-500 ease-out" : "transition-all duration-150 ease-in"
                   } ${i === line ? "translate-y-0 opacity-100" : i < line ? "-translate-y-5 opacity-0" : "translate-y-5 opacity-0"}`}
                   style={{ color: l.color }}
@@ -186,22 +186,22 @@ export default function Landing() {
               <Link
                 href="/login?next=/meetings"
                 tabIndex={secondIn > 0.5 ? 0 : -1}
-                className="group relative grid h-[68px] place-items-center rounded-[34px_34px_34px_8px] bg-[#1c1b17] px-10 text-[21px] font-extrabold tracking-[-0.01em] text-[#fdf6e7] transition-transform duration-200 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98] sm:h-[80px] sm:min-w-[300px] sm:text-[24px]"
+                className="group relative grid h-[68px] place-items-center rounded-[34px_34px_34px_8px] bg-[#1f1d2b] px-10 text-[21px] font-bold tracking-[-0.01em] text-[#f6f2ee] transition-transform duration-200 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98] sm:h-[80px] sm:min-w-[300px] sm:text-[24px]"
               >
                 Let’s meet
-                <svg aria-hidden viewBox="0 0 20 16" className="absolute -bottom-[11px] left-0 h-4 w-5 fill-[#1c1b17]">
+                <svg aria-hidden viewBox="0 0 20 16" className="absolute -bottom-[11px] left-0 h-4 w-5 fill-[#1f1d2b]">
                   <path d="M0 0h14C12 6 7 12 0 16Z" />
                 </svg>
               </Link>
               <Link
                 href="/login?next=/event-types"
                 tabIndex={secondIn > 0.5 ? 0 : -1}
-                className="group relative grid h-[68px] place-items-center rounded-[34px_34px_8px_34px] border-2 border-[#1c1b17] bg-[#fdf6e7] px-10 text-[21px] font-extrabold tracking-[-0.01em] text-[#1c1b17] transition-transform duration-200 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98] sm:h-[80px] sm:min-w-[300px] sm:text-[24px]"
+                className="group relative grid h-[68px] place-items-center rounded-[34px_34px_8px_34px] border-2 border-[#1f1d2b] bg-[#f6f2ee] px-10 text-[21px] font-bold tracking-[-0.01em] text-[#1f1d2b] transition-transform duration-200 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98] sm:h-[80px] sm:min-w-[300px] sm:text-[24px]"
               >
                 Book me
                 <svg aria-hidden viewBox="0 0 20 16" className="absolute -right-[2px] -bottom-[12px] h-4 w-5">
-                  <path d="M19 -3H6c2 7 7 13 13 17Z" fill="#fdf6e7" />
-                  <path d="M6 -1c2 7 7 13 13 17V-1" fill="none" stroke="#1c1b17" strokeWidth="2" strokeLinejoin="round" />
+                  <path d="M19 -3H6c2 7 7 13 13 17Z" fill="#f6f2ee" />
+                  <path d="M6 -1c2 7 7 13 13 17V-1" fill="none" stroke="#1f1d2b" strokeWidth="2" strokeLinejoin="round" />
                 </svg>
               </Link>
             </div>
@@ -276,7 +276,7 @@ function TypedWord({ word, still }: { word: string; still: boolean }) {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.6 }}
             transition={{ type: "spring", stiffness: 400, damping: 22 }}
-            className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 gap-[0.18em] rounded-[0.5em] bg-[#f7d21e] px-[0.35em] py-[0.25em]"
+            className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 gap-[0.18em] rounded-[0.5em] bg-[#f2c9b6] px-[0.35em] py-[0.25em]"
           >
             {[0, 1, 2].map((i) => (
               <motion.span

@@ -11,12 +11,12 @@ import { pushState, pushSupported, timeAgo, turnOffPush, turnOnPush, useNotifica
 type Hook = ReturnType<typeof useNotifications>;
 
 const kindStyle: Record<Notif["kind"], { icon: React.ComponentType<{ className?: string }>; badge: string }> = {
-  booked: { icon: CalendarCheck2, badge: "border-[#1c1b17] bg-[#f7d21e] text-[#1c1b17]" },
-  starting: { icon: Video, badge: "border-[#1c1b17] bg-[#1c1b17] text-[#f7d21e]" },
+  booked: { icon: CalendarCheck2, badge: "border-[#1f1d2b] bg-[#f2c9b6] text-[#1f1d2b]" },
+  starting: { icon: Video, badge: "border-[#1f1d2b] bg-[#1f1d2b] text-[#f2c9b6]" },
   cancelled: { icon: CalendarX2, badge: "border-destructive bg-[color-mix(in_oklch,var(--destructive)_12%,white)] text-destructive" },
   joined: { icon: Users, badge: "border-border bg-card text-foreground" },
   message: { icon: Send, badge: "border-border bg-card text-foreground" },
-  request: { icon: Users, badge: "border-[#1c1b17] bg-[#f7d21e] text-[#1c1b17]" },
+  request: { icon: Users, badge: "border-[#1f1d2b] bg-[#f2c9b6] text-[#1f1d2b]" },
 };
 
 function groupOf(n: Notif) {
@@ -56,14 +56,14 @@ export function NotificationList({ n, onNavigate, cards = false }: { n: Hook; on
           <span className="grid size-16 place-items-center rounded-full border-[1.5px] border-border bg-card">
             <Bell className="size-7" />
           </span>
-          <p className="text-lg font-extrabold">You’re all caught up</p>
+          <p className="text-lg font-bold">You’re all caught up</p>
           <p className="max-w-64 text-sm text-muted-foreground">New bookings, cancellations and calls starting soon will show up here.</p>
         </div>
       )}
       <div className={cn("space-y-1 pb-2", cards && "space-y-2 px-3")}>
         {groups.map(({ g, items }) => (
           <div key={g}>
-            <p className={cn("pt-2 pb-1 text-[11px] font-extrabold tracking-[0.14em] text-muted-foreground uppercase", cards ? "px-2" : "px-4")}>{g}</p>
+            <p className={cn("pt-2 pb-1 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase", cards ? "px-2" : "px-4")}>{g}</p>
             <div className={cn(cards && "space-y-2")}>
               {items.map((x) => {
                 const s = kindStyle[x.kind] ?? kindStyle.message;
@@ -87,7 +87,7 @@ export function NotificationList({ n, onNavigate, cards = false }: { n: Hook; on
                     <div className="flex shrink-0 flex-col items-end gap-2">
                       <span className="text-xs text-muted-foreground">{x.live ? "" : timeAgo(x.created_at)}</span>
                       {x.live ? (
-                        <Link href={x.href ?? "/meetings"} onClick={onNavigate} className="rounded-full border-[1.5px] border-foreground bg-[#f7d21e] px-3 py-1 text-[13px] font-extrabold text-[#1c1b17]">
+                        <Link href={x.href ?? "/meetings"} onClick={onNavigate} className="rounded-full border-[1.5px] border-foreground bg-[#f2c9b6] px-3 py-1 text-[13px] font-bold text-[#1f1d2b]">
                           Join
                         </Link>
                       ) : (
@@ -112,10 +112,10 @@ export function NotificationBell() {
   const [open, setOpen] = React.useState(false);
   const label = n.unread ? `Notifications, ${n.unread} new` : "Notifications";
   const bell = (
-    <span className={cn("relative grid size-10 place-items-center rounded-xl transition-colors [&_svg]:size-5", n.unread ? "border-[1.5px] border-[#1c1b17] bg-[#f7d21e] text-[#1c1b17]" : "hover:bg-muted")}>
+    <span className={cn("relative grid size-10 place-items-center rounded-full transition-colors [&_svg]:size-5", n.unread ? "bg-accent-soft text-accent-text" : "hover:bg-surface")}>
       <Bell />
       {n.unread > 0 && (
-        <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-background bg-[#1c1b17] px-1 text-[11px] font-extrabold text-[#fdf6e7]">{n.unread > 9 ? "9+" : n.unread}</span>
+        <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-background bg-brand px-1 text-[11px] font-semibold text-white">{n.unread > 9 ? "9+" : n.unread}</span>
       )}
     </span>
   );
@@ -132,7 +132,7 @@ export function NotificationBell() {
         </PopoverTrigger>
         <PopoverContent align="end" sideOffset={10} className="w-[400px] overflow-hidden rounded-[1.25rem] border border-border p-0 shadow-[0_12px_40px_-12px_rgb(28_27_23/0.18)]">
           <div className="flex items-center justify-between px-4 pt-4 pb-3">
-            <h2 className="text-lg font-extrabold">Notifications</h2>
+            <h2 className="text-lg font-bold">Notifications</h2>
             <button onClick={n.markAllRead} className="flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-bold underline-offset-2 hover:underline">
               <CheckCheck className="size-4" /> Mark all read
             </button>
@@ -166,12 +166,12 @@ export function PushCard({ userId }: { userId: string | null }) {
   }, []);
   if (state === "loading" || state === "unsupported" || state === "on" || dismissed || !userId) return null;
   return (
-    <div className="mx-3 mb-3 space-y-2.5 rounded-[1.4rem] bg-[#f7d21e] p-4 text-[#1c1b17]">
+    <div className="mx-3 mb-3 space-y-2.5 rounded-[1.4rem] bg-[#f2c9b6] p-4 text-[#1f1d2b]">
       <div className="flex items-center gap-2.5">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#1c1b17] text-[#f7d21e]">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#1f1d2b] text-[#f2c9b6]">
           <Bell className="size-4" />
         </span>
-        <p className="font-extrabold">Get alerts on your phone</p>
+        <p className="font-bold">Get alerts on your phone</p>
       </div>
       <p className="text-sm">{state === "blocked" ? "Alerts are blocked for HowFar. Allow notifications in your browser settings, then come back." : "Know the moment someone books you or a call is about to start, even when HowFar is closed."}</p>
       {state !== "blocked" && (
@@ -187,7 +187,7 @@ export function PushCard({ userId }: { userId: string | null }) {
                 pushState().then(setState);
               }
             }}
-            className="h-11 flex-1 rounded-full bg-[#1c1b17] text-[15px] font-extrabold text-[#fdf6e7]"
+            className="h-11 flex-1 rounded-full bg-[#1f1d2b] text-[15px] font-bold text-[#f6f2ee]"
           >
             Turn on
           </button>
@@ -198,7 +198,7 @@ export function PushCard({ userId }: { userId: string | null }) {
                 localStorage.setItem("hf-push-dismissed", "1");
               } catch {}
             }}
-            className="h-11 rounded-full border-[1.5px] border-[#1c1b17] px-4 text-[15px] font-bold"
+            className="h-11 rounded-full border-[1.5px] border-[#1f1d2b] px-4 text-[15px] font-bold"
           >
             Not now
           </button>
@@ -221,11 +221,11 @@ export function NotificationSettings({ n }: { n: Hook }) {
   ];
   return (
     <div id="settings" className="mx-3 space-y-3 rounded-[1.25rem] border-[1.5px] bg-card p-4">
-      <p className="text-[11px] font-extrabold tracking-[0.14em] text-muted-foreground uppercase">Tell me when</p>
+      <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">Tell me when</p>
       {rows.map((r) => (
         <label key={r.key} className="flex items-center justify-between gap-3 text-[15px]">
           {r.label}
-          <input type="checkbox" checked={n.prefs[r.key]} onChange={(e) => n.setPrefs({ ...n.prefs, [r.key]: e.target.checked })} className="size-5 accent-[#1c1b17]" />
+          <input type="checkbox" checked={n.prefs[r.key]} onChange={(e) => n.setPrefs({ ...n.prefs, [r.key]: e.target.checked })} className="size-5 accent-[#1f1d2b]" />
         </label>
       ))}
       {push === "on" && (

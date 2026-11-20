@@ -222,7 +222,7 @@ export function MusicPanel({ music }: { music: RoomMusic }) {
       {iAmPlaying || (queue.length > 0 && progress.d > 0) ? (
         <div className="space-y-3 rounded-2xl bg-accent/40 p-3">
           <div className="flex items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-[#1c1b17]">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-[#1f1d2b]">
               <Music2 className={cn("size-5", playing && "animate-pulse")} />
             </span>
             <div className="min-w-0 flex-1">

@@ -2,70 +2,86 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { ArrowRight, CalendarCheck2, CalendarX2, Clock, Copy, Radio, Share2, Users, Video } from "lucide-react";
 import { toast } from "sonner";
+import { Copy } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { verticals } from "@/lib/verticals";
 import { useBookings, useSession } from "@/lib/data";
-import { useMeetings, startInstantMeeting } from "@/lib/meetings";
-import { formatMoney, initials } from "@/lib/utils";
-import { stagger, fadeUp } from "@/lib/motion";
+import { useMeetings, startInstantMeeting, meetingUrl } from "@/lib/meetings";
 import { WorkspaceBoard } from "@/components/app/workspace-board";
-import { MiniBars } from "@/components/app/mini-bars";
-import { BookingStatusBadge } from "@/components/app/status-badge";
-import { QRCode } from "@/components/app/qr";
+import { NewActionSheet } from "@/components/app/new-action-sheet";
+import { HeaderAvatar } from "@/components/app/header-avatar";
 import { InstallAppButton } from "@/components/install-app";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PersonAvatar, SectionLabel, Segmented, ZIcon } from "@/components/app/zora";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+type Row = { id: string; title: string; start: number | null; who?: string; sub: string; href: string; link: string; note?: { text: string; attention?: boolean } };
+type PastRow = { id: string; title: string; at: number; href: string };
+
+const dayLabel = (t: number) => new Date(t).toLocaleDateString(undefined, { weekday: "short", day: "numeric" });
+const timeLabel = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
+
+function countdown(start: number, now: number) {
+  const mins = Math.round((start - now) / 60000);
+  if (mins <= 0) return "Happening now";
+  if (mins < 60) return `In ${mins} min · starts at ${timeLabel(start)}`;
+  if (mins < 1440) return `In ${Math.round(mins / 60)} h · starts at ${timeLabel(start)}`;
+  return `${new Date(start).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })} · ${timeLabel(start)}`;
 }
-const DAY = 86400000;
-const active = ["confirmed", "pending_payment", "pending_approval"];
 
-export default function DashboardPage() {
+export default function MeetingsHome() {
   const router = useRouter();
   const { vertical } = useApp();
   const t = verticals[vertical];
   const { profile } = useSession();
   const { rows: bookings, loading } = useBookings();
   const meetings = useMeetings();
+  const [view, setView] = React.useState<"upcoming" | "past">("upcoming");
   const [starting, setStarting] = React.useState(false);
-  // Greeting, dates and "starts in" depend on the viewer's clock and timezone: render them in the browser only.
+  // Greeting, dates and countdowns depend on the viewer's clock and timezone: render them in the browser only.
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
-  const firstName = profile?.full_name?.split(" ")[0] ?? "there";
-  const handle = profile?.username ?? "";
-  const link = typeof window !== "undefined" && handle ? `${window.location.origin}/book/${handle}` : "";
-  const tz = profile?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (!mounted) return <div className="min-h-[60vh]" aria-busy="true" />;
 
   const now = Date.now();
-  const upcoming = bookings.filter((b) => active.includes(b.status) && Date.parse(b.start) > now - 3600000).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
-  const next = upcoming[0];
-  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
-  const thisMonth = bookings.filter((b) => Date.parse(b.start) >= monthStart && b.status !== "cancelled");
-  const cancelled = bookings.filter((b) => Date.parse(b.start) >= monthStart && (b.status === "cancelled" || b.status === "no_show")).length;
-  const next30 = upcoming.filter((b) => Date.parse(b.start) < now + 30 * DAY).length;
+  const firstName = profile?.full_name?.split(" ")[0] ?? "there";
+  const hour = new Date().getHours();
+  const partOfDay = hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening";
 
-  // Bookings per week: 6 weeks back and 6 weeks ahead (by meeting date).
-  const weekStart = (() => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - d.getDay());
-    return d.getTime();
-  })();
-  const weekStarts = Array.from({ length: 12 }, (_, i) => weekStart + (i - 6) * 7 * DAY);
-  const weeks = weekStarts.map((w) => bookings.filter((b) => b.status !== "cancelled" && Date.parse(b.start) >= w && Date.parse(b.start) < w + 7 * DAY).length);
-  const weekLabels = weekStarts.map((w, i) => (i === 6 ? "This wk" : new Date(w).toLocaleDateString(undefined, { day: "numeric", month: "short" })));
-
+  const waiting = bookings.filter((b) => b.status === "pending_approval" && Date.parse(b.start) > now);
+  const booked: Row[] = bookings
+    .filter((b) => ["confirmed", "pending_payment"].includes(b.status) && Date.parse(b.start) > now - 3600000)
+    .map((b) => ({
+      id: b.id,
+      title: b.event,
+      start: Date.parse(b.start),
+      who: b.name,
+      sub: `Call · with ${b.name}`,
+      href: `/room/${b.id}`,
+      link: meetingUrl(b.id),
+      note: b.status === "pending_payment" ? { text: "Not paid yet", attention: true } : undefined,
+    }));
+  const links: Row[] = meetings.rows
+    .filter((m) => !m.booking_id && !m.ended_at && (!m.scheduled_for || Date.parse(m.scheduled_for) > now - 3 * 3600000))
+    .map((m) => ({
+      id: m.room,
+      title: m.title,
+      start: m.scheduled_for ? Date.parse(m.scheduled_for) : null,
+      sub: m.started_at ? "Call · live now" : m.scheduled_for ? "Call · by link" : "Call · open link, anytime",
+      href: `/room/${m.room}`,
+      link: meetingUrl(m.room),
+      note: m.started_at ? { text: "Live", attention: true } : undefined,
+    }));
+  const upcoming = [...booked, ...links].sort((a, b) => (a.start ?? Infinity) - (b.start ?? Infinity));
+  const next = upcoming.find((r) => r.start !== null) ?? upcoming[0];
+  const rest = upcoming.filter((r) => r !== next);
+  const past: PastRow[] = meetings.rows
+    .filter((m) => m.ended_at || m.started_at)
+    .map((m) => ({ id: m.room, title: m.title, at: Date.parse(m.started_at ?? m.created_at), href: `/attendance?room=${m.room}` }))
+    .sort((a, b) => b.at - a.at);
 
   async function instant() {
-    if (!meetings.userId) return;
+    if (!meetings.userId) return void toast.error("Log in to start a meeting");
     setStarting(true);
     try {
       router.push(`/room/${await startInstantMeeting(meetings.userId, `Instant ${t.meeting.toLowerCase()}`)}`);
@@ -74,167 +90,196 @@ export default function DashboardPage() {
       setStarting(false);
     }
   }
-  function copy(text: string, msg: string) {
-    navigator.clipboard.writeText(text).then(() => toast.success(msg));
-  }
-  const mins = next ? Math.round((Date.parse(next.start) - now) / 60000) : 0;
-  const startsIn = !next ? "" : mins <= 0 ? "Happening now" : mins < 60 ? `Starts in ${mins} min` : mins < 1440 ? `Starts in ${Math.round(mins / 60)}h` : new Date(next.start).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
+  const copy = (text: string) => navigator.clipboard.writeText(text).then(() => toast.success("Link copied"));
 
-  if (!mounted) return <div className="min-h-[60vh]" aria-busy="true" />;
+  const hero = (
+    <div className="relative min-h-[154px] overflow-hidden rounded-xl bg-[#1f1d2b] p-5 lg:min-h-[189px] lg:p-8">
+      <img src="/zora/rings.svg" alt="" className="pointer-events-none absolute -top-[90px] -right-[42px] size-[260px] max-w-none lg:hidden" />
+      <img src="/zora/rings-lg.svg" alt="" className="pointer-events-none absolute -top-[110px] -right-[110px] hidden size-[420px] max-w-none lg:block" />
+      <div className="relative flex h-full flex-col gap-2 lg:flex-row lg:items-center lg:gap-6">
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-semibold text-accent-tint lg:text-sm">{next ? (next.start ? countdown(next.start, now) : "Open link · anytime") : loading ? "Loading…" : "Nothing coming up"}</p>
+          <p className="mt-2 truncate font-display text-[26px] leading-tight font-bold tracking-[-0.6px] text-white lg:mt-2.5 lg:text-[34px] lg:tracking-[-0.9px]">
+            {next ? next.title : "You’re free"}
+          </p>
+          <div className="mt-3 flex items-center gap-2.5 pr-[108px] lg:mt-4 lg:pr-0">
+            {next?.who && <PersonAvatar name={next.who} size={34} ring className="hidden lg:grid" />}
+            <p className="min-w-0 flex-1 text-[13px] leading-[1.35] text-call-ink-muted lg:truncate lg:text-sm">{next ? next.sub : "Share your booking link, or start a call right now."}</p>
+          </div>
+        </div>
+        <div className="absolute right-0 bottom-0 lg:static">
+          {next ? (
+            <Button asChild variant="surface" className="h-10 px-4 lg:h-14 lg:px-6 lg:text-[15px] lg:font-normal">
+              <Link href={next.href}>{next.start && next.start - now > 15 * 60000 ? "Join early" : "Join"}</Link>
+            </Button>
+          ) : (
+            <Button variant="surface" onClick={instant} disabled={starting} className="h-10 px-4 lg:h-14 lg:px-6 lg:text-[15px] lg:font-normal">
+              {starting ? "Starting…" : "Start now"}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  const waitingList = waiting.map((b) => (
+    <Link key={b.id} href="/bookings" className="flex items-center gap-3 rounded-lg bg-surface px-3.5 py-3 lg:flex-wrap lg:p-[18px]">
+      <PersonAvatar name={b.name} size={36} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px]">
+          <b className="font-semibold">{b.name.split(" ")[0]}</b> wants to meet
+        </span>
+        <span className="hidden truncate text-[13px] text-ink-muted lg:block">
+          {b.event} · {dayLabel(Date.parse(b.start))} {timeLabel(Date.parse(b.start))}
+        </span>
+      </span>
+      <span className="text-sm font-semibold text-accent-text lg:hidden">Review</span>
+      <span className="hidden w-full lg:block">
+        <span className="inline-flex h-10 items-center rounded-full bg-ink px-4 text-sm font-semibold text-background">Review</span>
+      </span>
+    </Link>
+  ));
+
+  const comingUp = (
+    <div>
+      {rest.length === 0 && !loading && <p className="py-4 text-sm text-ink-muted">{next ? "Nothing else coming up." : "No meetings yet. Tap + to create one."}</p>}
+      {rest.map((r) => (
+        <div key={r.id} className="flex items-center gap-3.5 border-b border-line py-3.5 last:border-b-0 lg:gap-[18px] lg:py-[18px] lg:last:border-b">
+          <Link href={r.href} className="flex min-w-0 flex-1 items-center gap-3.5 lg:gap-[18px]">
+            <span className="w-[52px] shrink-0 lg:w-[92px]">
+              <span className="block text-[13px] text-ink-muted lg:text-sm">{r.start ? dayLabel(r.start) : "Anytime"}</span>
+              {r.start && <span className="block text-[15px] font-semibold tabular-nums lg:hidden">{timeLabel(r.start)}</span>}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-base font-medium">{r.title}</span>
+              <span className="mt-[3px] block truncate text-[13px] text-ink-muted">
+                <span className="hidden lg:inline">{r.start ? `${timeLabel(r.start)} · ` : ""}</span>
+                {r.sub}
+              </span>
+            </span>
+          </Link>
+          {r.note && (
+            <span className={`flex items-center gap-1.5 text-[13px] font-semibold ${r.note.attention ? "text-accent-text" : "text-ink-muted"}`}>
+              {r.note.attention && <span className="size-1.5 rounded-full bg-brand" />}
+              {r.note.text}
+            </span>
+          )}
+          <button aria-label="Copy link" onClick={() => copy(r.link)} className="grid size-9 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-surface">
+            <Copy className="size-4" />
+          </button>
+          {r.who && <PersonAvatar name={r.who} size={28} className="hidden lg:grid" />}
+        </div>
+      ))}
+    </div>
+  );
+
+  const pastList = (
+    <div>
+      {past.length === 0 && <p className="py-4 text-sm text-ink-muted">Meetings you host show up here once someone joins.</p>}
+      {past.map((m) => (
+        <Link key={m.id} href={m.href} className="flex items-center gap-3.5 border-b border-line py-3.5 last:border-b-0">
+          <span className="w-[52px] shrink-0 text-[13px] text-ink-muted">{dayLabel(m.at)}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-base font-medium">{m.title}</span>
+            <span className="mt-[3px] block text-[13px] text-ink-muted">See who came</span>
+          </span>
+        </Link>
+      ))}
+    </div>
+  );
 
   return (
-    <motion.div variants={stagger} initial="hidden" animate="show" className="space-y-6">
-      <motion.div variants={fadeUp} className="flex flex-col gap-1">
-        <p className="text-sm text-muted-foreground">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          {greeting()}, {firstName} 👋🏾
-        </h1>
-      </motion.div>
-
-      <motion.div variants={fadeUp}>
-        <Card className="relative overflow-hidden border-0 bg-primary text-primary-foreground">
-          <div className="pointer-events-none absolute -top-16 -right-10 size-64 rounded-full bg-accent/25 blur-2xl" />
-          <div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
-            {next ? (
-              <div className="flex-1 space-y-2">
-                <Badge className="bg-white/15 text-white">
-                  <span className="size-1.5 animate-pulse rounded-full bg-accent" /> {startsIn}
-                </Badge>
-                <h2 className="text-xl font-semibold sm:text-2xl">
-                  {next.event} with {next.name}
-                </h2>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-primary-foreground/80">
-                  <span className="flex items-center gap-1.5">
-                    <Clock className="size-4" /> {new Date(next.start).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: true })}
-                  </span>
-                  <span className="flex items-center gap-1.5">{next.email}</span>
-                </div>
-              </div>
-            ) : (
-              <div className="flex-1 space-y-2">
-                <h2 className="text-xl font-semibold sm:text-2xl">{loading ? "Loading…" : "Nothing booked yet"}</h2>
-                <p className="text-sm text-primary-foreground/80">Share your booking link, or start a room right now.</p>
-              </div>
-            )}
-            <div className="flex gap-2">
-              {next ? (
-                <>
-                  <Button asChild size="lg" variant="accent" className="flex-1 sm:flex-none">
-                    <Link href={`/room/${next.id}`}>
-                      <Video /> Join
-                    </Link>
-                  </Button>
-                  <Button size="lg" variant="stage" aria-label="Copy join link" onClick={() => copy(`${window.location.origin}/room/${next.id}`, "Join link copied")}>
-                    <Copy />
-                  </Button>
-                </>
-              ) : (
-                <Button size="lg" variant="accent" onClick={instant} disabled={starting} className="flex-1 sm:flex-none">
-                  <Radio /> {starting ? "Starting…" : `Start instant ${t.meeting.toLowerCase()}`}
-                </Button>
-              )}
-            </div>
-          </div>
-        </Card>
-      </motion.div>
-
-      <InstallAppButton className="flex w-full items-center gap-3 rounded-2xl border-[1.5px] bg-card p-3 text-left transition-colors hover:bg-muted">
-        <img src="/icons/icon-192.png" alt="" className="size-11 rounded-xl" />
-        <span className="min-w-0 flex-1">
-          <span className="block font-bold">Install HowFar on your phone</span>
-          <span className="block text-sm text-muted-foreground">Open it from your home screen like any app.</span>
-        </span>
-        <span className="rounded-full bg-foreground px-4 py-2 text-sm font-bold text-background">Install</span>
-      </InstallAppButton>
-
-      <WorkspaceBoard vertical={vertical} />
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <motion.div variants={fadeUp} className="lg:col-span-2">
-          <Card className="h-full">
-            <CardHeader>
-              <CardTitle>Bookings by week</CardTitle>
-              <CardDescription>{weeks.slice(6).reduce((a, b) => a + b, 0)} coming up in the next 6 weeks</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <MiniBars data={weeks} labels={weekLabels} className="h-44 sm:h-52" />
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div variants={fadeUp}>
-          <Card className="h-full">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Your booking page</CardTitle>
-              <CardDescription>{link ? link.replace(/^https?:\/\//, "") : "Pick a username in Settings"}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex items-center gap-4">
-              {link ? (
-                <a href={link} target="_blank" rel="noreferrer" aria-label="Open booking page">
-                  <QRCode value={link} label={`QR code for ${link}`} className="size-24 border" />
-                </a>
-              ) : (
-                <div className="grid size-24 place-items-center rounded-lg border text-center text-[11px] text-muted-foreground">Set a username</div>
-              )}
-              <div className="flex flex-1 flex-col gap-2">
-                <Button size="sm" variant="outline" disabled={!link} onClick={() => copy(link, "Link copied")}>
-                  <Copy /> Copy link
-                </Button>
-                <Button size="sm" variant="outline" asChild disabled={!handle}>
-                  <Link href={handle ? `/book/${handle}` : "/settings"}>
-                    <Share2 /> Preview
-                  </Link>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
+    <div>
+      {/* Header: mobile says "Meetings", desktop greets you and offers New meeting. */}
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm text-ink-muted lg:hidden">
+            {partOfDay}, {firstName} · {new Date().toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}
+          </p>
+          <p className="hidden text-sm text-ink-muted lg:block">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
+          <h1 className="mt-1 text-[32px] leading-[1.1] font-bold tracking-[-0.9px] lg:mt-1.5 lg:text-[34px] lg:tracking-[-1px]">
+            <span className="lg:hidden">{t.meetings}</span>
+            <span className="hidden lg:inline">
+              {partOfDay}, {firstName}
+            </span>
+          </h1>
+        </div>
+        <HeaderAvatar className="lg:hidden" />
+        <NewActionSheet>
+          <Button className="hidden h-[52px] px-[22px] text-[15px] lg:inline-flex">
+            <ZIcon name="plus-sm" className="size-[18px]" /> New {t.meeting.toLowerCase()}
+          </Button>
+        </NewActionSheet>
       </div>
 
-      <motion.div variants={fadeUp}>
-        <Card>
-          <CardHeader className="flex-row items-center justify-between">
-            <div>
-              <CardTitle>Upcoming {t.meetings.toLowerCase()}</CardTitle>
-              <CardDescription>Times shown in {tz}</CardDescription>
+      <Segmented className="mt-[18px] lg:hidden" value={view} onChange={setView} options={[{ value: "upcoming", label: "Upcoming" }, { value: "past", label: "Past" }]} />
+
+      <div className="lg:mt-7 lg:flex lg:items-start lg:gap-10">
+        <section className="min-w-0 lg:flex-1">
+          <div className={view === "past" ? "hidden lg:block" : undefined}>
+            <div className="mt-4 lg:mt-0">{hero}</div>
+            {waiting.length > 0 && (
+              <div className="lg:hidden">
+                <SectionLabel className="mt-5">Waiting on you</SectionLabel>
+                <div className="mt-2 flex flex-col gap-2">{waitingList}</div>
+              </div>
+            )}
+            <SectionLabel className="mt-5 lg:mt-9">Coming up</SectionLabel>
+            {comingUp}
+          </div>
+          <div className={view === "past" ? "mt-4 lg:hidden" : "hidden"}>{pastList}</div>
+
+          {past.length > 0 && (
+            <div className="hidden lg:block">
+              <SectionLabel className="mt-8">Recent recaps</SectionLabel>
+              <div className="mt-2 grid grid-cols-3 gap-2.5">
+                {past.slice(0, 3).map((m) => (
+                  <Link key={m.id} href={m.href} className="flex flex-col gap-1.5 rounded-lg bg-surface p-4">
+                    <span className="text-[13px] text-ink-muted">{dayLabel(m.at)}</span>
+                    <span className="truncate text-base font-semibold">{m.title}</span>
+                    <span className="text-[13px] text-ink-muted">See who came</span>
+                  </Link>
+                ))}
+              </div>
             </div>
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/bookings">
-                View all <ArrowRight />
+          )}
+        </section>
+
+        <aside className="hidden w-[360px] shrink-0 lg:block">
+          <SectionLabel>Waiting on you</SectionLabel>
+          <div className="mt-3 flex flex-col gap-2">
+            {waitingList.length ? waitingList : <p className="rounded-lg bg-surface p-[18px] text-sm text-ink-muted">Nothing is waiting on you.</p>}
+          </div>
+          <SectionLabel className="mt-7">Your booking link</SectionLabel>
+          <div className="mt-3 rounded-lg bg-surface p-[18px]">
+            <p className="truncate text-[15px]">{profile?.username ? `${typeof window !== "undefined" ? window.location.host : ""}/book/${profile.username}` : "Pick a username in Settings"}</p>
+            <div className="mt-3.5 flex gap-2">
+              <button disabled={!profile?.username} onClick={() => copy(`${window.location.origin}/book/${profile?.username}`)} className="h-10 rounded-full bg-ink px-4 text-sm font-semibold text-background disabled:opacity-50">
+                Copy link
+              </button>
+              <Link href="/event-types" className="grid h-10 place-items-center rounded-full px-4 text-sm text-ink-muted">
+                Booking links
               </Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="px-2 sm:px-5">
-            {!loading && upcoming.length === 0 && <p className="px-3 py-6 text-sm text-muted-foreground">No upcoming bookings yet. Share your link to get your first one.</p>}
-            <ul className="divide-y">
-              {upcoming.slice(0, 6).map((b) => {
-                const d = new Date(b.start);
-                return (
-                  <li key={b.id} className="flex items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-muted/50">
-                    <div className="w-12 shrink-0 text-center">
-                      <div className="text-[11px] font-medium text-muted-foreground uppercase">{d.toLocaleDateString(undefined, { weekday: "short" })}</div>
-                      <div className="text-lg font-semibold tabular-nums">{d.getDate()}</div>
-                    </div>
-                    <Avatar className="hidden sm:flex">
-                      <AvatarFallback>{initials(b.name)}</AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium">{b.name}</div>
-                      <div className="truncate text-sm text-muted-foreground">
-                        {b.event} · {d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: true })}
-                      </div>
-                    </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <BookingStatusBadge status={b.status} />
-                      {b.amount > 0 && <span className="text-xs text-muted-foreground tabular-nums">{formatMoney(b.amount)}</span>}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </Card>
-      </motion.div>
-    </motion.div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <InstallAppButton className="mt-6 flex w-full items-center gap-3 rounded-lg bg-surface p-3 text-left">
+        <img src="/icons/icon-192.png" alt="" className="size-11 rounded-sm" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold">Install HowFar on your phone</span>
+          <span className="block text-[13px] text-ink-muted">Open it from your home screen like any app.</span>
+        </span>
+        <span className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-background">Install</span>
+      </InstallAppButton>
+
+      <div className={view === "past" ? "hidden lg:block" : undefined}>
+        <SectionLabel className="mt-8">This month</SectionLabel>
+        <div className="mt-3">
+          <WorkspaceBoard vertical={vertical} />
+        </div>
+      </div>
+    </div>
   );
 }

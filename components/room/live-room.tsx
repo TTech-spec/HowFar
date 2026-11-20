@@ -57,7 +57,7 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, i
           <h1 className="text-2xl font-bold">Omo, we couldn’t connect you</h1>
           <p className="text-sm text-white/70">{failed}</p>
           <div className="flex justify-center gap-2 pt-2">
-            <button onClick={() => window.location.reload()} className="rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-[#1c1b17]">
+            <button onClick={() => window.location.reload()} className="rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-[#1f1d2b]">
               Try again
             </button>
             <Link href="/" className="rounded-full bg-white/10 px-5 py-2.5 text-sm font-bold">
@@ -103,8 +103,8 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, i
     >
       <RoomAudioRenderer />
       {/* Some phones (mostly iPhone) block video/sound until the person taps once. */}
-      <StartMediaButton label="Tap to start video and sound" className="fixed inset-x-0 bottom-28 z-50 mx-auto w-fit rounded-full bg-accent px-5 py-3 text-sm font-extrabold text-[#1c1b17] shadow-lg" />
-      <StartAudio label="Tap to hear the call" className="fixed inset-x-0 bottom-40 z-50 mx-auto w-fit rounded-full bg-white px-5 py-3 text-sm font-extrabold text-[#1c1b17] shadow-lg" />
+      <StartMediaButton label="Tap to start video and sound" className="fixed inset-x-0 bottom-28 z-50 mx-auto w-fit rounded-full bg-accent px-5 py-3 text-sm font-bold text-[#1f1d2b] shadow-lg" />
+      <StartAudio label="Tap to hear the call" className="fixed inset-x-0 bottom-40 z-50 mx-auto w-fit rounded-full bg-white px-5 py-3 text-sm font-bold text-[#1f1d2b] shadow-lg" />
       <HostGate room={roomName} initial={isHost} />
       <Stage roomName={roomName} title={title} initialSaver={saver} wantCam={cam} callPrefs={callPrefs} />
     </LiveKitRoom>
@@ -178,7 +178,7 @@ function Tile({ trackRef, raised, saver, handOrder, className, compact, mirror =
           <motion.span
             animate={p.isSpeaking ? { scale: [1, 1.06, 1] } : { scale: 1 }}
             transition={{ repeat: p.isSpeaking ? Infinity : 0, duration: 1 }}
-            className={cn("grid place-items-center rounded-full bg-accent font-extrabold text-stage", compact ? "size-11 text-base" : "size-16 text-xl sm:size-20 sm:text-2xl")}
+            className={cn("grid place-items-center rounded-full bg-accent font-bold text-stage", compact ? "size-11 text-base" : "size-16 text-xl sm:size-20 sm:text-2xl")}
           >
             {initials(name)}
           </motion.span>
@@ -187,10 +187,10 @@ function Tile({ trackRef, raised, saver, handOrder, className, compact, mirror =
       <span className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-1 text-xs backdrop-blur">
         {!p.isMicrophoneEnabled && <MicOff className="size-3 text-red-400" />}
         {isScreen ? `${name} is presenting` : p.isLocal ? `${name} (you)` : name}
-        {!isScreen && roleOf(p) && <span className="rounded-full bg-accent px-1.5 py-px text-[10px] font-extrabold text-[#1c1b17]">{roleOf(p) === "host" ? "Host" : "Co-host"}</span>}
+        {!isScreen && roleOf(p) && <span className="rounded-full bg-accent px-1.5 py-px text-[10px] font-bold text-[#1f1d2b]">{roleOf(p) === "host" ? "Host" : "Co-host"}</span>}
       </span>
       {raised && (
-        <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute top-2 right-2 rounded-full bg-accent px-2 py-0.5 text-xs font-extrabold text-[#1c1b17]">
+        <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute top-2 right-2 rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-[#1f1d2b]">
           ✋{handOrder ? ` ${ordinal(handOrder)}` : ""}
         </motion.span>
       )}
@@ -374,7 +374,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
             <AudioLines className="size-3.5" /> Noise filter {callPrefs.prefs.noise ? "on" : "off"}
           </button>
         )}
-        <button onClick={() => shareLink(title)} className="flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-xs font-bold text-[#1c1b17]">
+        <button onClick={() => shareLink(title)} className="flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-xs font-bold text-[#1f1d2b]">
           <Share2 className="size-3.5" /> Share link
         </button>
       </header>
@@ -387,7 +387,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
           {participants.length === 1 && (
             <div className="absolute inset-x-0 top-4 mx-auto flex w-fit items-center gap-3 rounded-full bg-black/50 py-1.5 pr-1.5 pl-4 text-sm text-white/85 backdrop-blur">
               You’re the first one here
-              <button onClick={() => shareLink(title)} className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-bold text-[#1c1b17]">
+              <button onClick={() => shareLink(title)} className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-bold text-[#1f1d2b]">
                 <Share2 className="size-3.5" /> Share link
               </button>
             </div>
@@ -441,7 +441,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                               onClick={() => broadcastQa({ kind: "vote", id: q.id, voter: me })}
                               aria-pressed={mine}
                               aria-label="Upvote"
-                              className={cn("flex w-11 shrink-0 flex-col items-center rounded-xl border py-1 text-xs font-bold", mine && "border-foreground bg-accent text-[#1c1b17]")}
+                              className={cn("flex w-11 shrink-0 flex-col items-center rounded-xl border py-1 text-xs font-bold", mine && "border-foreground bg-accent text-[#1f1d2b]")}
                             >
                               <ArrowBigUp className="size-4" />
                               {q.voters.length}
@@ -660,7 +660,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                 <LayoutGrid />
               </motion.button>
             </PopoverTrigger>
-            <PopoverContent side="top" align="center" sideOffset={12} className="w-[420px] rounded-[22px] border-0 bg-[#fdf6e7] p-4 shadow-2xl">
+            <PopoverContent side="top" align="center" sideOffset={12} className="w-[420px] rounded-[22px] border-0 bg-[#f6f2ee] p-4 shadow-2xl">
               <LayoutPanel prefs={callPrefs.prefs} set={callPrefs.set} saveDefault={callPrefs.saveDefault} />
             </PopoverContent>
           </Popover>
@@ -683,7 +683,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                 </p>
               )}
               <button onClick={() => (setMoreOpen(false), setCopilot(true))} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-white/10">
-                <Sparkles className="size-5" /> Private assistant <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-extrabold">Only you</span>
+                <Sparkles className="size-5" /> Private assistant <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold">Only you</span>
               </button>
               <button onClick={() => (setMoreOpen(false), setLayoutSheet(true))} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-white/10">
                 <LayoutGrid className="size-5" /> Layout &amp; colours
@@ -714,9 +714,9 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                   dragElastic={{ top: 0, bottom: 0.6 }}
                   onDragEnd={(_, i) => i.offset.y > 100 && setLayoutSheet(false)}
                   onClick={(e) => e.stopPropagation()}
-                  className="max-h-[85dvh] w-full overflow-y-auto rounded-t-[28px] bg-[#fdf6e7] p-4 pb-[max(env(safe-area-inset-bottom),16px)]"
+                  className="max-h-[85dvh] w-full overflow-y-auto rounded-t-[28px] bg-[#f6f2ee] p-4 pb-[max(env(safe-area-inset-bottom),16px)]"
                 >
-                  <span className="mx-auto mb-3 block h-1 w-10 rounded-full bg-[#d8cfb5]" />
+                  <span className="mx-auto mb-3 block h-1 w-10 rounded-full bg-[#d9d1c6]" />
                   <LayoutPanel prefs={callPrefs.prefs} set={callPrefs.set} saveDefault={callPrefs.saveDefault} phone />
                 </motion.div>
               </motion.div>
@@ -965,7 +965,7 @@ function PeopleList({ room, participants, hands }: { room: string; participants:
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {me && (
-        <button disabled={busy} onClick={() => run("muteAll")} className="mx-2 mt-2 flex items-center justify-center gap-2 rounded-xl bg-accent py-2.5 text-sm font-extrabold text-[#1c1b17] disabled:opacity-50">
+        <button disabled={busy} onClick={() => run("muteAll")} className="mx-2 mt-2 flex items-center justify-center gap-2 rounded-xl bg-accent py-2.5 text-sm font-bold text-[#1f1d2b] disabled:opacity-50">
           <MicOff className="size-4" /> Mute everyone
         </button>
       )}
@@ -977,11 +977,11 @@ function PeopleList({ room, participants, hands }: { room: string; participants:
           return (
             <li key={p.identity} className="rounded-xl">
               <div className="flex items-center gap-3 px-2 py-2">
-                <span className="grid size-9 place-items-center rounded-full bg-accent text-xs font-extrabold text-[#1c1b17]">{initials(p.name || p.identity)}</span>
+                <span className="grid size-9 place-items-center rounded-full bg-accent text-xs font-bold text-[#1f1d2b]">{initials(p.name || p.identity)}</span>
                 <span className="min-w-0 flex-1 text-sm">
                   <span className="truncate">{p.name || p.identity}</span>
                   {p.isLocal && " (you)"}
-                  {r && <span className="ml-1.5 rounded-full bg-accent px-1.5 py-px text-[10px] font-extrabold text-[#1c1b17]">{r === "host" ? "Host" : "Co-host"}</span>}
+                  {r && <span className="ml-1.5 rounded-full bg-accent px-1.5 py-px text-[10px] font-bold text-[#1f1d2b]">{r === "host" ? "Host" : "Co-host"}</span>}
                 </span>
                 {hands[p.identity] && <span>✋</span>}
                 {p.isMicrophoneEnabled ? <Mic className="size-4 text-muted-foreground" /> : <MicOff className="size-4 text-destructive" />}

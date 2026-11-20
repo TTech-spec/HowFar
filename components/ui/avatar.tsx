@@ -12,7 +12,7 @@ function AvatarImage({ className, ...props }: React.ComponentProps<typeof Avatar
 function AvatarFallback({ className, ...props }: React.ComponentProps<typeof AvatarPrimitive.Fallback>) {
   return (
     <AvatarPrimitive.Fallback
-      className={cn("flex size-full items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground", className)}
+      className={cn("flex size-full items-center justify-center rounded-full bg-[#8a8496] text-xs font-semibold text-white", className)}
       {...props}
     />
   );

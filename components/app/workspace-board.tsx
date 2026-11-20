@@ -65,7 +65,7 @@ function Stats({ items }: { items: StatDef[] }) {
           transition={{ duration: 0.45, ease, delay: 0.05 * i }}
           className="rounded-2xl border bg-card p-3 sm:p-4"
         >
-          <div className="text-[22px] font-extrabold tracking-tight tabular-nums sm:text-[28px]">{s.value === null ? "–" : <CountUp value={s.value} suffix={s.suffix} decimals={s.decimals} />}</div>
+          <div className="text-[22px] font-bold tracking-tight tabular-nums sm:text-[28px]">{s.value === null ? "–" : <CountUp value={s.value} suffix={s.suffix} decimals={s.decimals} />}</div>
           <div className="mt-0.5 text-[12px] leading-tight text-muted-foreground sm:text-[13px]">{s.label}</div>
           {s.hint && <div className="mt-1 hidden text-[11px] text-muted-foreground/80 sm:block">{s.hint}</div>}
         </motion.div>
@@ -78,7 +78,7 @@ function Panel({ title, badge, children, delay = 0, className }: { title: string
   return (
     <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease, delay }} className={cn("flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:p-5", className)}>
       <div className="flex items-center gap-2">
-        <h3 className="text-[15px] font-extrabold">{title}</h3>
+        <h3 className="text-[15px] font-bold">{title}</h3>
         {badge && <span className="ml-auto">{badge}</span>}
       </div>
       {children}
@@ -111,14 +111,14 @@ function Bar({ label, value, max, suffix = "" }: { label: string; value: number;
         </span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-muted">
-        <motion.div className="h-full rounded-full bg-[#f7d21e]" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, ease, delay: 0.2 }} />
+        <motion.div className="h-full rounded-full bg-[#f2c9b6]" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, ease, delay: 0.2 }} />
       </div>
     </div>
   );
 }
 
 const MessageLink = ({ label = "Message" }: { label?: string }) => (
-  <Link href="/messages" className="ml-auto shrink-0 text-xs font-extrabold underline underline-offset-2">
+  <Link href="/messages" className="ml-auto shrink-0 text-xs font-bold underline underline-offset-2">
     {label}
   </Link>
 );
@@ -214,7 +214,7 @@ function CoachBoard({ bookings }: { bookings: BookingRow[] }) {
         <Panel title="Haven’t booked in a while" delay={0.1}>
           <List items={c.lapsed} empty="Everyone has been in touch in the last 4 weeks." render={(x) => (
             <>
-              <span className="size-2 shrink-0 rounded-full bg-[#f7d21e] ring-1 ring-foreground" />
+              <span className="size-2 shrink-0 rounded-full bg-[#f2c9b6] ring-1 ring-foreground" />
               <span className="min-w-0 flex-1 truncate">{x.name}</span>
               <span className="shrink-0 text-xs text-muted-foreground">{x.weeks} weeks</span>
               <MessageLink />
@@ -244,7 +244,7 @@ function CorporateBoard({ bookings, meetings }: { bookings: BookingRow[]; meetin
             <>
               <span className="w-16 shrink-0 text-xs font-bold tabular-nums">{fmtTime(x.at)}</span>
               <span className="min-w-0 flex-1 truncate">{x.title}</span>
-              <Link href={`/room/${x.id}`} className="shrink-0 text-xs font-extrabold underline underline-offset-2">Join</Link>
+              <Link href={`/room/${x.id}`} className="shrink-0 text-xs font-bold underline underline-offset-2">Join</Link>
             </>
           )} />
         </Panel>
@@ -283,12 +283,12 @@ function HrBoard({ bookings, scorecards, onScored, hostId, approve }: { bookings
           <Bar label="No-show" value={h.pipeline.noShow} max={max} />
         </Panel>
       </div>
-      <Panel title="Scorecards" delay={0.22} badge={h.toScore.length ? <span className="rounded-full bg-[#f7d21e] px-2.5 py-0.5 text-xs font-extrabold text-[#1c1b17]">{h.toScore.length} to fill in</span> : undefined}>
+      <Panel title="Scorecards" delay={0.22} badge={h.toScore.length ? <span className="rounded-full bg-[#f2c9b6] px-2.5 py-0.5 text-xs font-bold text-[#1f1d2b]">{h.toScore.length} to fill in</span> : undefined}>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <List items={h.toScore.slice(0, 4)} empty="All interviews are scored." render={(b) => (
             <>
               <span className="min-w-0 flex-1 truncate">{b.name} · {fmtDay(b.start)}</span>
-              <motion.button whileTap={{ scale: 0.94 }} onClick={() => setScoring(b)} className="shrink-0 rounded-full border-[1.5px] border-foreground px-3 py-1 text-xs font-extrabold">
+              <motion.button whileTap={{ scale: 0.94 }} onClick={() => setScoring(b)} className="shrink-0 rounded-full border-[1.5px] border-foreground px-3 py-1 text-xs font-bold">
                 Score now
               </motion.button>
             </>
@@ -302,7 +302,7 @@ function HrBoard({ bookings, scorecards, onScored, hostId, approve }: { bookings
                 ))}
               </span>
               <b className="tabular-nums">{scoreAvg(s).toFixed(1)}</b>
-              <span className={cn("ml-auto text-xs font-extrabold capitalize", s.decision === "hire" ? "text-success" : s.decision === "no" ? "text-destructive" : "text-muted-foreground")}>{s.decision}</span>
+              <span className={cn("ml-auto text-xs font-bold capitalize", s.decision === "hire" ? "text-success" : s.decision === "no" ? "text-destructive" : "text-muted-foreground")}>{s.decision}</span>
             </>
           )} />
         </div>
@@ -364,7 +364,7 @@ function ScoreDialog({ booking, hostId, onClose, onSaved }: { booking: BookingRo
                     aria-checked={v[a.key] === n}
                     aria-label={`${a.label} ${n} of 5`}
                     onClick={() => setV((x) => ({ ...x, [a.key]: n }))}
-                    className={cn("grid size-8 place-items-center rounded-lg transition-colors", n <= v[a.key] ? "bg-[#f7d21e] text-[#1c1b17]" : "bg-muted text-muted-foreground")}
+                    className={cn("grid size-8 place-items-center rounded-lg transition-colors", n <= v[a.key] ? "bg-[#f2c9b6] text-[#1f1d2b]" : "bg-muted text-muted-foreground")}
                   >
                     <Star className="size-4" fill={n <= v[a.key] ? "currentColor" : "none"} />
                   </motion.button>
@@ -401,8 +401,8 @@ function MusicianBoard({ bookings, hostId }: { bookings: BookingRow[]; hostId: s
         { label: "Regulars (3+ lessons)", value: m.regulars },
       ]} />
       <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
-        <Panel title="Listening room" delay={0.1} className="bg-[#1c1b17] text-[#fdf6e7]">
-          <p className="text-sm text-[#fdf6e7]/70">Open a room and play music for everyone: fans, students, your band or choir.</p>
+        <Panel title="Listening room" delay={0.1} className="bg-[#1f1d2b] text-[#f6f2ee]">
+          <p className="text-sm text-[#f6f2ee]/70">Open a room and play music for everyone: fans, students, your band or choir.</p>
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.97 }}
@@ -417,7 +417,7 @@ function MusicianBoard({ bookings, hostId }: { bookings: BookingRow[]; hostId: s
                 setGoing(false);
               }
             }}
-            className="flex w-fit items-center gap-2 rounded-full bg-[#f7d21e] px-4 py-2 text-sm font-extrabold text-[#1c1b17]"
+            className="flex w-fit items-center gap-2 rounded-full bg-[#f2c9b6] px-4 py-2 text-sm font-bold text-[#1f1d2b]"
           >
             <Music2 className={cn("size-4", going && "animate-spin")} /> {going ? "Opening…" : "Go live with music"}
           </motion.button>
@@ -471,7 +471,7 @@ function ChurchBoard({ meetings, attendance }: { meetings: ReturnType<typeof use
         <Panel title="Check in on" delay={0.1}>
           <List items={c.away} empty={c.lastService ? "Everyone has been around recently." : "Hold a service on HowFar and we’ll tell you who to check on."} render={(x) => (
             <>
-              <span className="size-2 shrink-0 rounded-full bg-[#f7d21e] ring-1 ring-foreground" />
+              <span className="size-2 shrink-0 rounded-full bg-[#f2c9b6] ring-1 ring-foreground" />
               <span className="min-w-0 flex-1 truncate">{x.name}</span>
               <span className="shrink-0 text-xs text-muted-foreground">{x.weeks} weeks</span>
               <MessageLink />

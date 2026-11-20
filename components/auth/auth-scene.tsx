@@ -35,7 +35,7 @@ export function AuthScene({
     <div
       className={cn(
         "relative flex min-h-dvh flex-col overflow-hidden lg:items-center lg:justify-center lg:bg-[linear-gradient(#f4efe2,#f4efe2)] lg:p-8",
-        "bg-[linear-gradient(#1c1b17,#1c1b17)]"
+        "bg-[linear-gradient(#1f1d2b,#1f1d2b)]"
       )}
     >
       {/* Mobile: full-bleed photo behind the sheet */}
@@ -48,7 +48,7 @@ export function AuthScene({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/images/phone-call.jpg" alt="" className={cn("size-full object-cover", scene === "gold" ? "object-[50%_30%]" : "object-[50%_20%]")} />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-[#1c1b17]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-[#1f1d2b]" />
       </motion.div>
 
       <div className="relative z-10 mx-auto w-full max-w-md px-4 pt-[max(env(safe-area-inset-top),16px)] lg:hidden">
@@ -68,7 +68,7 @@ export function AuthScene({
         )}
         {pill && (
           <div className="mt-4 flex justify-end">
-            <Link href={pill.href} className="pressable rounded-full bg-white/55 px-5 py-3 text-[17px] font-bold text-[#1c1b17] backdrop-blur">
+            <Link href={pill.href} className="pressable rounded-full bg-white/55 px-5 py-3 text-[17px] font-bold text-[#1f1d2b] backdrop-blur">
               {pill.label}
             </Link>
           </div>
@@ -81,7 +81,7 @@ export function AuthScene({
         transition={{ type: "spring", stiffness: 210, damping: 26, delay: 0.15 }}
         className="relative z-10 mx-auto mt-auto w-full max-w-md px-4 pb-[max(env(safe-area-inset-bottom),24px)] sm:my-auto sm:pb-10 lg:m-0 lg:max-w-[1040px] lg:p-0"
       >
-        <div className="relative rounded-[2rem] bg-[#fdfbf7] p-6 pt-7 text-[#1c1b17] shadow-2xl lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12 lg:rounded-[2.5rem] lg:bg-white lg:p-8 lg:shadow-[0_30px_80px_-30px_rgb(28_27_23/0.35)]">
+        <div className="relative rounded-[2rem] bg-[#fdfbf7] p-6 pt-7 text-[#1f1d2b] shadow-2xl lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12 lg:rounded-[2.5rem] lg:bg-white lg:p-8 lg:shadow-[0_30px_80px_-30px_rgb(28_27_23/0.35)]">
           {/* Desktop: yellow panel with headline and illustration */}
           <motion.aside
             initial={reduce ? false : { opacity: 0, x: -24 }}
@@ -89,7 +89,7 @@ export function AuthScene({
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.25 }}
             className="relative hidden min-h-[560px] flex-col overflow-hidden rounded-[2rem] bg-accent p-10 lg:flex"
           >
-            <h2 className="max-w-sm text-[34px] leading-[1.05] font-extrabold tracking-[-0.03em] text-balance">{panelTitle}</h2>
+            <h2 className="max-w-sm text-[34px] leading-[1.05] font-bold tracking-[-0.03em] text-balance">{panelTitle}</h2>
             <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-[#3d3a2e]">{panelText}</p>
             <motion.img
               src="/images/call-illustration.svg"
@@ -105,18 +105,18 @@ export function AuthScene({
             <Link href="/" aria-label="Close" className="absolute top-4 right-4 grid size-10 place-items-center rounded-full transition-colors hover:bg-black/5 lg:hidden">
               <X className="size-5" />
             </Link>
-            <Link href="/" className="mb-6 hidden items-center gap-2 self-center text-xl font-extrabold lg:flex" aria-label="HowFar home">
+            <Link href="/" className="mb-6 hidden items-center gap-2 self-center text-xl font-bold lg:flex" aria-label="HowFar home">
               <svg viewBox="0 0 52 52" className="size-9" aria-hidden>
-                <path d="M11 24c0-8.3 7.2-14 16-14s16 5.7 16 14-7.2 14-16 14c-1.4 0-2.8-.1-4-.4L15 43v-8c-2.5-2.8-4-6.6-4-11Z" fill="#f7d21e" stroke="#1c1b17" strokeWidth="2.8" strokeLinejoin="round" />
-                <circle cx="27" cy="24" r="4.2" fill="#1c1b17" />
+                <path d="M11 24c0-8.3 7.2-14 16-14s16 5.7 16 14-7.2 14-16 14c-1.4 0-2.8-.1-4-.4L15 43v-8c-2.5-2.8-4-6.6-4-11Z" fill="#f2c9b6" stroke="#1f1d2b" strokeWidth="2.8" strokeLinejoin="round" />
+                <circle cx="27" cy="24" r="4.2" fill="#1f1d2b" />
               </svg>
               HowFar
             </Link>
             <div className="flex flex-col">{children}</div>
             {pill && (
-              <p className="mt-6 hidden text-center text-sm text-[#6b675c] lg:block">
+              <p className="mt-6 hidden text-center text-sm text-[#67637b] lg:block">
                 {pill.prompt ?? ""}{" "}
-                <Link href={pill.href} className="font-bold text-[#1c1b17] underline-offset-2 hover:underline">
+                <Link href={pill.href} className="font-bold text-[#1f1d2b] underline-offset-2 hover:underline">
                   {pill.label}
                 </Link>
               </p>
@@ -140,7 +140,7 @@ export function SocialButtons({ verb }: { verb: "Sign up" | "Continue" }) {
   }
   return (
     <div className="grid gap-3 lg:grid-cols-2">
-      <button type="button" onClick={() => oauth("google")} className="pressable flex h-[52px] items-center justify-center gap-2.5 rounded-full bg-[#1c1b17] text-[17px] font-bold text-white lg:rounded-2xl lg:border lg:border-[#e3ded2] lg:bg-white lg:text-[15px] lg:text-[#1c1b17]">
+      <button type="button" onClick={() => oauth("google")} className="pressable flex h-[52px] items-center justify-center gap-2.5 rounded-full bg-[#1f1d2b] text-[17px] font-bold text-white lg:rounded-2xl lg:border lg:border-[#e8e2da] lg:bg-white lg:text-[15px] lg:text-[#1f1d2b]">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
           <path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3Z" fill="#4285F4" />
           <path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z" fill="#34A853" />
@@ -152,7 +152,7 @@ export function SocialButtons({ verb }: { verb: "Sign up" | "Continue" }) {
           Google
         </span>
       </button>
-      <button type="button" onClick={() => oauth("apple")} className="pressable flex h-[52px] items-center justify-center gap-2.5 rounded-full bg-black text-[17px] font-bold text-white lg:rounded-2xl lg:border lg:border-[#e3ded2] lg:bg-white lg:text-[15px] lg:text-[#1c1b17]">
+      <button type="button" onClick={() => oauth("apple")} className="pressable flex h-[52px] items-center justify-center gap-2.5 rounded-full bg-black text-[17px] font-bold text-white lg:rounded-2xl lg:border lg:border-[#e8e2da] lg:bg-white lg:text-[15px] lg:text-[#1f1d2b]">
         <svg width="18" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
           <path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7a4.6 4.6 0 0 0-3.6-2c-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.2-.9-1.7 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4a10 10 0 0 0 1.3-2.8s-2.4-.9-2.4-3.7ZM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1 0 2.1-.6 2.8-1.4Z" />
         </svg>
@@ -167,11 +167,11 @@ export function SocialButtons({ verb }: { verb: "Sign up" | "Continue" }) {
 
 export function OrDivider({ label, desktopLabel }: { label: string; desktopLabel?: string }) {
   return (
-    <div className="my-1 flex items-center gap-3 text-[14.5px] text-[#6b675c]">
-      <span className="h-px flex-1 bg-[#e3ded2]" />
+    <div className="my-1 flex items-center gap-3 text-[14.5px] text-[#67637b]">
+      <span className="h-px flex-1 bg-[#e8e2da]" />
       <span className={desktopLabel ? "lg:hidden" : ""}>{label}</span>
       {desktopLabel && <span className="hidden lg:inline">{desktopLabel}</span>}
-      <span className="h-px flex-1 bg-[#e3ded2]" />
+      <span className="h-px flex-1 bg-[#e8e2da]" />
     </div>
   );
 }
@@ -185,8 +185,8 @@ export const FieldBox = React.forwardRef<HTMLInputElement, React.ComponentProps<
       <div>
         <div
           className={cn(
-            "rounded-[1.1rem] border-[1.5px] bg-white px-4 py-2.5 transition-[border-color,box-shadow,background-color] focus-within:border-[#1c1b17] focus-within:shadow-[0_0_0_4px_rgb(247_210_30/0.45)] lg:rounded-2xl lg:bg-[#f5f3ee] lg:focus-within:bg-white",
-            error ? "border-destructive" : "border-[#e3ded2] lg:border-transparent"
+            "rounded-[1.1rem] border-[1.5px] bg-white px-4 py-2.5 transition-[border-color,box-shadow,background-color] focus-within:border-[#1f1d2b] focus-within:shadow-[0_0_0_4px_rgb(247_210_30/0.45)] lg:rounded-2xl lg:bg-[#f5f3ee] lg:focus-within:bg-white",
+            error ? "border-destructive" : "border-[#e8e2da] lg:border-transparent"
           )}
         >
           <label htmlFor={fid} className="flex justify-between text-[13px] font-bold">
@@ -200,13 +200,13 @@ export const FieldBox = React.forwardRef<HTMLInputElement, React.ComponentProps<
               id={fid}
               aria-invalid={!!error}
               aria-describedby={error ? `${fid}-err` : undefined}
-              className={cn("w-full min-w-0 bg-transparent py-0.5 text-[17px] text-[#1c1b17] outline-none placeholder:text-[#a39e90]", className)}
+              className={cn("w-full min-w-0 bg-transparent py-0.5 text-[17px] text-[#1f1d2b] outline-none placeholder:text-[#a39e90]", className)}
               {...props}
             />
           </div>
         </div>
         {error && (
-          <motion.p id={`${fid}-err`} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="mt-1.5 ml-1 inline-flex items-center gap-1.5 rounded-[12px_12px_12px_3px] bg-[#1c1b17] px-2.5 py-1 text-[13px] font-semibold text-[#fdf6e7] dark:bg-[#fdf6e7] dark:text-[#1c1b17]">
+          <motion.p id={`${fid}-err`} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="mt-1.5 ml-1 inline-flex items-center gap-1.5 rounded-[12px_12px_12px_3px] bg-[#1f1d2b] px-2.5 py-1 text-[13px] font-semibold text-[#f6f2ee] dark:bg-[#f6f2ee] dark:text-[#1f1d2b]">
             <span aria-hidden className="size-1.5 rounded-full bg-[#ef5b4c]" />
             {error}
           </motion.p>
@@ -218,7 +218,7 @@ export const FieldBox = React.forwardRef<HTMLInputElement, React.ComponentProps<
 
 export function PrimaryButton({ children, loading, ...props }: React.ComponentProps<"button"> & { loading?: boolean }) {
   return (
-    <button {...props} disabled={loading || props.disabled} className="pressable flex h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#1c1b17] text-[17px] font-bold text-white disabled:opacity-70 lg:rounded-2xl">
+    <button {...props} disabled={loading || props.disabled} className="pressable flex h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#1f1d2b] text-[17px] font-bold text-white disabled:opacity-70 lg:rounded-2xl">
       {loading && <span className="size-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
       {children}
     </button>

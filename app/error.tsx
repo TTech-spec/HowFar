@@ -8,10 +8,10 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
     <main className="grid min-h-dvh place-items-center bg-background px-6 text-center">
       <div className="flex max-w-sm flex-col items-center gap-3">
         <FriendlyFace size={64} />
-        <h1 className="text-3xl font-extrabold tracking-tight">Omo, something broke</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Omo, something broke</h1>
         <p className="text-muted-foreground">It’s not you. Try again, and if it keeps happening, go back home.</p>
         <div className="mt-2 flex gap-2">
-          <button onClick={reset} className="rounded-full bg-[#f7d21e] px-6 py-3 font-extrabold text-[#1c1b17]">
+          <button onClick={reset} className="rounded-full bg-[#f2c9b6] px-6 py-3 font-bold text-[#1f1d2b]">
             Try again
           </button>
           <Link href="/" className="rounded-full border-[1.5px] border-foreground px-6 py-3 font-bold">

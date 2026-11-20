@@ -15,7 +15,7 @@ const layouts: { id: CallLayoutMode; label: string; hint: string }[] = [
 
 /** Little picture of each layout. */
 function LayoutPic({ id, on }: { id: CallLayoutMode; on: boolean }) {
-  const cell = (y?: boolean, extra?: string) => <i className={cn("block rounded-[3px]", y ? "bg-[var(--accent)]" : on ? "bg-[#1c1b17]/35" : "bg-[#1c1b17]/20", extra)} />;
+  const cell = (y?: boolean, extra?: string) => <i className={cn("block rounded-[3px]", y ? "bg-[var(--accent)]" : on ? "bg-[#1f1d2b]/35" : "bg-[#1f1d2b]/20", extra)} />;
   const grid = {
     auto: <div className="grid h-full grid-cols-2 grid-rows-2 gap-0.5">{cell(true)}{cell()}{cell()}{cell()}</div>,
     gallery: <div className="grid h-full grid-cols-3 grid-rows-2 gap-0.5">{cell()}{cell()}{cell()}{cell()}{cell()}{cell()}</div>,
@@ -29,7 +29,7 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
   return (
     <label className="flex cursor-pointer items-center justify-between gap-3 py-1 text-sm">
       {label}
-      <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={cn("relative h-6 w-10 shrink-0 rounded-full transition-colors", on ? "bg-[#1c1b17]" : "bg-[#d8cfb5]")}>
+      <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={cn("relative h-6 w-10 shrink-0 rounded-full transition-colors", on ? "bg-[#1f1d2b]" : "bg-[#d9d1c6]")}>
         <motion.span layout transition={{ type: "spring", stiffness: 600, damping: 32 }} className={cn("absolute top-[3px] size-[18px] rounded-full", on ? "right-[3px] bg-[var(--accent)]" : "left-[3px] bg-white")} />
       </button>
     </label>
@@ -42,9 +42,9 @@ export function LayoutPanel({ prefs, set, saveDefault, inCall = true, phone = fa
   const [saving, setSaving] = React.useState(false);
   const shown = phone ? layouts.filter((l) => l.id !== "gallery") : layouts;
   return (
-    <motion.div initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.04 } } }} className="flex flex-col gap-3 text-[#1c1b17]" style={{ ["--accent" as string]: prefs.accent }}>
+    <motion.div initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.04 } } }} className="flex flex-col gap-3 text-[#1f1d2b]" style={{ ["--accent" as string]: prefs.accent }}>
       <motion.div variants={item}>
-        <p className="mb-2 text-[11px] font-extrabold tracking-[0.14em] text-[#1c1b17]/55 uppercase">Layout</p>
+        <p className="mb-2 text-[11px] font-bold tracking-[0.14em] text-[#1f1d2b]/55 uppercase">Layout</p>
         <div className={cn("grid gap-2", phone ? "grid-cols-3" : "grid-cols-4")} role="radiogroup" aria-label="Layout">
           {shown.map((l) => {
             const on = prefs.layout === l.id;
@@ -57,12 +57,12 @@ export function LayoutPanel({ prefs, set, saveDefault, inCall = true, phone = fa
                 whileTap={{ scale: 0.94 }}
                 whileHover={{ y: -2 }}
                 onClick={() => set({ layout: l.id })}
-                className={cn("relative flex flex-col gap-1.5 rounded-xl border-[1.5px] p-1.5 text-center text-xs font-bold transition-colors", on ? "border-[#1c1b17] bg-[var(--accent)]" : "border-[#e4dac0] bg-white")}
+                className={cn("relative flex flex-col gap-1.5 rounded-xl border-[1.5px] p-1.5 text-center text-xs font-bold transition-colors", on ? "border-[#1f1d2b] bg-[var(--accent)]" : "border-[#e4dac0] bg-white")}
               >
                 <LayoutPic id={l.id} on={on} />
                 {phone && l.id === "auto" ? "Grid" : l.label}
                 {on && (
-                  <motion.span layoutId="layout-tick" className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-[#1c1b17] text-[#fdf6e7]">
+                  <motion.span layoutId="layout-tick" className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-[#1f1d2b] text-[#f6f2ee]">
                     <Check className="size-3" strokeWidth={3} />
                   </motion.span>
                 )}
@@ -75,11 +75,11 @@ export function LayoutPanel({ prefs, set, saveDefault, inCall = true, phone = fa
       {!phone && (
         <motion.div variants={item} className="flex items-center justify-between gap-3 text-sm">
           Tiles on screen
-          <div className="flex rounded-full bg-[#efe7d1] p-0.5 text-xs font-extrabold">
+          <div className="flex rounded-full bg-[#efe7d1] p-0.5 text-xs font-bold">
             {([4, 9, 16] as const).map((n) => (
               <button key={n} type="button" onClick={() => set({ tiles: n })} aria-pressed={prefs.tiles === n} className="relative rounded-full px-3 py-1">
-                {prefs.tiles === n && <motion.span layoutId="tiles-pill" className="absolute inset-0 rounded-full bg-[#1c1b17]" transition={{ type: "spring", stiffness: 500, damping: 34 }} />}
-                <span className={cn("relative", prefs.tiles === n && "text-[#fdf6e7]")}>{n}</span>
+                {prefs.tiles === n && <motion.span layoutId="tiles-pill" className="absolute inset-0 rounded-full bg-[#1f1d2b]" transition={{ type: "spring", stiffness: 500, damping: 34 }} />}
+                <span className={cn("relative", prefs.tiles === n && "text-[#f6f2ee]")}>{n}</span>
               </button>
             ))}
           </div>
@@ -87,13 +87,13 @@ export function LayoutPanel({ prefs, set, saveDefault, inCall = true, phone = fa
       )}
 
       <motion.div variants={item}>
-        <p className="mb-2 text-[11px] font-extrabold tracking-[0.14em] text-[#1c1b17]/55 uppercase">Call colour</p>
+        <p className="mb-2 text-[11px] font-bold tracking-[0.14em] text-[#1f1d2b]/55 uppercase">Call colour</p>
         <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Call colour">
           {(Object.keys(THEMES) as CallTheme[]).map((t) => {
             const th = THEMES[t];
             const on = prefs.theme === t;
             return (
-              <motion.button key={t} type="button" role="radio" aria-checked={on} whileTap={{ scale: 0.94 }} onClick={() => set({ theme: t })} className={cn("flex flex-col gap-1 rounded-xl border-[1.5px] bg-white p-1.5 text-[11.5px] font-bold", on ? "border-[#1c1b17]" : "border-[#e4dac0]")}>
+              <motion.button key={t} type="button" role="radio" aria-checked={on} whileTap={{ scale: 0.94 }} onClick={() => set({ theme: t })} className={cn("flex flex-col gap-1 rounded-xl border-[1.5px] bg-white p-1.5 text-[11.5px] font-bold", on ? "border-[#1f1d2b]" : "border-[#e4dac0]")}>
                 <span className="grid h-8 grid-cols-2 gap-0.5 rounded-lg p-1" style={{ background: th.stage }}>
                   <i className="block rounded-[3px]" style={{ background: th.tile }} />
                   <i className="block rounded-[3px]" style={{ background: th.tile, boxShadow: `inset 0 0 0 2px ${prefs.accent}` }} />
@@ -119,13 +119,13 @@ export function LayoutPanel({ prefs, set, saveDefault, inCall = true, phone = fa
               animate={{ scale: prefs.accent === a.value ? 1.12 : 1 }}
               onClick={() => set({ accent: a.value })}
               className="size-7 rounded-full border-2 border-white"
-              style={{ background: a.value, boxShadow: prefs.accent === a.value ? "0 0 0 2.5px #1c1b17" : "0 0 0 1px #d8cfb5" }}
+              style={{ background: a.value, boxShadow: prefs.accent === a.value ? "0 0 0 2.5px #1f1d2b" : "0 0 0 1px #d9d1c6" }}
             />
           ))}
         </div>
       </motion.div>
 
-      <motion.div variants={item} className="border-t border-[#ece2c8] pt-1">
+      <motion.div variants={item} className="border-t border-[#ede7e0] pt-1">
         <Switch label="Show my own video" on={prefs.selfView} onChange={(v) => set({ selfView: v })} />
         <Switch label="Hide people without video" on={prefs.hideNoVideo} onChange={(v) => set({ hideNoVideo: v })} />
         <Switch label="Mirror my video" on={prefs.mirror} onChange={(v) => set({ mirror: v })} />
@@ -140,8 +140,8 @@ export function LayoutPanel({ prefs, set, saveDefault, inCall = true, phone = fa
       </motion.div>
 
       {saveDefault && (
-        <motion.div variants={item} className="flex items-center justify-between gap-3 border-t border-[#ece2c8] pt-2.5 text-[13px]">
-          <span className="text-[#1c1b17]/60">{inCall ? "Use this for every call" : "Saved to your account"}</span>
+        <motion.div variants={item} className="flex items-center justify-between gap-3 border-t border-[#ede7e0] pt-2.5 text-[13px]">
+          <span className="text-[#1f1d2b]/60">{inCall ? "Use this for every call" : "Saved to your account"}</span>
           <motion.button
             type="button"
             whileTap={{ scale: 0.95 }}
@@ -157,7 +157,7 @@ export function LayoutPanel({ prefs, set, saveDefault, inCall = true, phone = fa
                 setSaving(false);
               }
             }}
-            className="rounded-full bg-[#1c1b17] px-3.5 py-1.5 font-extrabold text-[#fdf6e7]"
+            className="rounded-full bg-[#1f1d2b] px-3.5 py-1.5 font-bold text-[#f6f2ee]"
           >
             {saving ? "Saving…" : inCall ? "Save as default" : "Save"}
           </motion.button>

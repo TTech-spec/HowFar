@@ -181,7 +181,7 @@ export default function BookingFlowPage() {
     return (
       <div className="grid min-h-dvh place-items-center bg-background px-6 text-center">
         <div>
-          <h1 className="text-3xl font-extrabold">This booking link doesn’t exist</h1>
+          <h1 className="text-3xl font-bold">This booking link doesn’t exist</h1>
           <p className="mt-2 text-muted-foreground">Check the link with the person who shared it.</p>
           <Link href="/" className="pressable mt-6 inline-block rounded-full bg-foreground px-6 py-3 font-bold text-background">
             Go to HowFar

@@ -49,7 +49,7 @@ export function LegalDocs({ initial }: { initial: Doc }) {
       <section className="mx-auto max-w-6xl px-4 pt-14 pb-6 sm:px-8 sm:pt-20">
         <Reveal>
           <AnimatePresence mode="wait">
-            <motion.h1 key={d.title} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }} className="text-[clamp(44px,6vw,76px)] font-extrabold tracking-[-0.04em]">
+            <motion.h1 key={d.title} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }} className="text-[clamp(44px,6vw,76px)] font-bold tracking-[-0.04em]">
               {d.title}
             </motion.h1>
           </AnimatePresence>
@@ -67,7 +67,7 @@ export function LegalDocs({ initial }: { initial: Doc }) {
 
       <div className="mx-auto flex max-w-6xl flex-wrap items-start gap-10 px-4 pb-24 sm:px-8">
         <nav aria-label="On this page" className="w-full rounded-3xl border-[3px] border-foreground bg-card p-5 md:sticky md:top-24 md:w-72">
-          <p className="mb-2 text-xs font-extrabold tracking-[0.12em] text-muted-foreground uppercase">On this page</p>
+          <p className="mb-2 text-xs font-bold tracking-[0.12em] text-muted-foreground uppercase">On this page</p>
           {d.sections.map((s) => (
             <a key={s.id} href={`#${s.id}`} className="block border-t border-border py-2.5 font-bold transition-colors hover:underline">
               {s.title}
@@ -78,11 +78,11 @@ export function LegalDocs({ initial }: { initial: Doc }) {
           <motion.article key={doc} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }} className="min-w-0 flex-[999_1_520px]">
             {d.sections.map((s) => (
               <section key={s.id} id={s.id} className="scroll-mt-24 pb-9">
-                <h2 className="text-2xl font-extrabold">{s.title}</h2>
+                <h2 className="text-2xl font-bold">{s.title}</h2>
                 <p className="mt-2 max-w-2xl text-lg leading-relaxed text-muted-foreground">{s.body}</p>
               </section>
             ))}
-            <div className="rounded-3xl bg-accent p-6 text-lg text-[#1c1b17]">
+            <div className="rounded-3xl bg-accent p-6 text-lg text-[#1f1d2b]">
               <b>Plain-language summary, not legal advice.</b> A lawyer needs to review the final wording before launch.
             </div>
           </motion.article>

@@ -75,24 +75,24 @@ export function WaitingRequests({ room }: { room: string }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 420, damping: 30 }}
-            className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl bg-[#fdf6e7] p-2.5 pl-3 text-[#1c1b17] shadow-xl"
+            className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl bg-[#f6f2ee] p-2.5 pl-3 text-[#1f1d2b] shadow-xl"
           >
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#f7d21e] text-sm font-extrabold">{initials(r.name)}</span>
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#f2c9b6] text-sm font-bold">{initials(r.name)}</span>
             <span className="min-w-0 flex-1 text-sm">
               <b className="block truncate">{r.name}</b>
-              <span className="text-[#1c1b17]/60">wants to join</span>
+              <span className="text-[#1f1d2b]/60">wants to join</span>
             </span>
-            <button onClick={() => decide(r, "rejected")} aria-label={`Reject ${r.name}`} className="grid size-10 place-items-center rounded-full bg-[#1c1b17]/8 hover:bg-[#1c1b17]/15">
+            <button onClick={() => decide(r, "rejected")} aria-label={`Reject ${r.name}`} className="grid size-10 place-items-center rounded-full bg-[#1f1d2b]/8 hover:bg-[#1f1d2b]/15">
               <X className="size-4" />
             </button>
-            <button onClick={() => decide(r, "admitted")} className="flex h-10 items-center gap-1.5 rounded-full bg-[#1c1b17] px-4 text-sm font-extrabold text-[#fdf6e7]">
+            <button onClick={() => decide(r, "admitted")} className="flex h-10 items-center gap-1.5 rounded-full bg-[#1f1d2b] px-4 text-sm font-bold text-[#f6f2ee]">
               <Check className="size-4" /> Admit
             </button>
           </motion.div>
         ))}
       </AnimatePresence>
       {reqs.length > 1 && (
-        <motion.button initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={admitAll} className="pointer-events-auto rounded-full bg-[#f7d21e] px-4 py-2 text-xs font-extrabold text-[#1c1b17]">
+        <motion.button initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={admitAll} className="pointer-events-auto rounded-full bg-[#f2c9b6] px-4 py-2 text-xs font-bold text-[#1f1d2b]">
           Admit all {reqs.length}
         </motion.button>
       )}

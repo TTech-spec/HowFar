@@ -42,11 +42,9 @@ export function SearchButton() {
       <button
         onClick={() => setOpen(true)}
         aria-label="Search"
-        className="ml-auto flex h-10 items-center gap-2 rounded-lg border bg-card px-3 text-sm text-muted-foreground shadow-xs transition-colors hover:bg-muted sm:ml-0 sm:w-full sm:max-w-sm"
+        className="grid size-10 place-items-center rounded-full text-ink transition-colors hover:bg-surface"
       >
-        <Search className="size-4" />
-        <span className="hidden sm:inline">Search people, bookings, meetings…</span>
-        <kbd className="ml-auto hidden rounded border bg-muted px-1.5 font-mono text-[10px] sm:inline">⌘K</kbd>
+        <Search className="size-5" />
       </button>
       {open && <SearchDialog onClose={() => setOpen(false)} />}
     </>
@@ -126,7 +124,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
           {results.length === 0 && <p className="px-3 py-8 text-center text-sm text-muted-foreground">Nothing matches “{q}”.</p>}
           {groups.map((g) => (
             <div key={g} className="pb-1">
-              <p className="px-3 pt-2 pb-1 text-[11px] font-extrabold tracking-[0.14em] text-muted-foreground uppercase">{q ? g : g === "Pages" ? "Go to" : "Recent bookings"}</p>
+              <p className="px-3 pt-2 pb-1 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">{q ? g : g === "Pages" ? "Go to" : "Recent bookings"}</p>
               {results
                 .filter((r) => r.group === g)
                 .map((r) => {

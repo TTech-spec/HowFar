@@ -6,37 +6,12 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  Bell,
-  CalendarCheck2,
-  CalendarClock,
-  ChevronsUpDown,
-  ClipboardCheck,
-  HandCoins,
-  LayoutDashboard,
-  LayoutGrid,
-  Megaphone,
-  Menu,
-  Moon,
-  Plus,
-  Search,
-  Settings,
-  Sun,
-  Video,
-  Wallet,
-  Layers,
-  Check,
-  LogOut,
-  ExternalLink,
-  Palette,
-  Sparkles,
-} from "lucide-react";
+import { ChevronsUpDown, Moon, Settings, Sun, Check, LogOut, ExternalLink, Palette, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { industryToVertical, verticalOrder, verticalToIndustry, verticals, type Vertical } from "@/lib/verticals";
 import { useApp } from "@/components/providers";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,66 +20,45 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { AskHowFar } from "@/components/app/ask-howfar";
 import { VoiceAssistant } from "@/components/app/voice-assistant";
 import { switchWorkspace, useWorkspace } from "@/lib/team";
 import { NewActionSheet } from "@/components/app/new-action-sheet";
+import { PersonAvatar, ZIcon } from "@/components/app/zora";
 import { useSession } from "@/lib/data";
 import { getSupabase } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
-type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }>; badge?: string };
+type NavItem = { href: string; label: string; icon: string; also?: string[] };
 
-function useNav(): { main: NavItem[]; manage: NavItem[] } {
+// The Figma has four tabs around a raised Meet button. HowFar's four real places sit in those slots;
+// everything else (booking links, availability, messages, settings) lives under You — tap your face.
+function useNav(): NavItem[] {
   const { vertical } = useApp();
   const t = verticals[vertical];
-  const moneyIcon = vertical === "church" ? HandCoins : Wallet;
-  return {
-    main: [
-      { href: "/dashboard", label: "Home", icon: LayoutDashboard },
-      { href: "/bookings", label: "Bookings", icon: CalendarCheck2 },
-      { href: "/meetings", label: t.meetings, icon: Video },
-      { href: "/attendance", label: "Attendance", icon: ClipboardCheck },
-      { href: "/giving", label: t.money, icon: moneyIcon },
-    ],
-    manage: [
-      { href: "/event-types", label: "Event types", icon: Layers },
-      { href: "/availability", label: "Availability", icon: CalendarClock },
-      { href: "/messages", label: "Messages", icon: Megaphone },
-      { href: "/settings", label: "Settings", icon: Settings },
-    ],
-  };
+  return [
+    { href: "/dashboard", label: t.meetings, icon: "tab-meetings", also: ["/meetings"] },
+    { href: "/bookings", label: "Bookings", icon: "tab-items" },
+    { href: "/attendance", label: "Attendance", icon: "tab-people" },
+    { href: "/giving", label: t.money, icon: "tab-groups" },
+  ];
 }
 
-function isActive(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(href + "/");
+function isActive(pathname: string, item: NavItem) {
+  return [item.href, ...(item.also ?? [])].some((h) => pathname === h || pathname.startsWith(h + "/"));
 }
 
-function NavLink({ item, onClick }: { item: NavItem; onClick?: () => void }) {
+function SideLink({ item }: { item: NavItem }) {
   const pathname = usePathname();
-  const active = isActive(pathname, item.href);
+  const active = isActive(pathname, item);
   return (
     <Link
       href={item.href}
-      onClick={onClick}
-      className={cn(
-        "group relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground",
-        active && "text-foreground"
-      )}
+      aria-current={active ? "page" : undefined}
+      className={cn("flex h-11 items-center gap-3 rounded-sm px-3.5 text-[15px] transition-colors", active ? "bg-surface font-semibold text-ink" : "font-medium text-ink-muted hover:text-ink")}
     >
-      {active && (
-        <motion.span
-          layoutId="sidebar-active"
-          className="absolute inset-0 rounded-lg bg-sidebar-accent"
-          transition={{ type: "spring", stiffness: 500, damping: 40 }}
-        />
-      )}
-      <item.icon className={cn("relative size-[18px]", active && "text-primary")} />
-      <span className="relative flex-1">{item.label}</span>
-      {item.badge && (
-        <span className="relative rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">{item.badge}</span>
-      )}
+      <ZIcon name={item.icon} className="size-5" />
+      {item.label}
     </Link>
   );
 }
@@ -132,11 +86,11 @@ function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
       <DropdownMenuTrigger asChild>
         <button
           className={cn(
-            "flex w-full items-center gap-2.5 rounded-xl border bg-card p-2 text-left shadow-xs transition-colors hover:bg-muted outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
+            "flex w-full items-center gap-2.5 rounded-sm bg-surface p-2 text-left transition-colors hover:bg-surface/70 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
             compact && "w-auto border-0 bg-transparent p-1 shadow-none"
           )}
         >
-          <span className="grid size-8 place-items-center rounded-lg bg-accent text-accent-foreground">
+          <span className="grid size-8 place-items-center rounded-full bg-accent-soft text-accent-text">
             <t.icon className="size-4" />
           </span>
           {!compact && (
@@ -153,7 +107,7 @@ function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
           <>
             <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
             <DropdownMenuItem onSelect={() => switchWorkspace(null)}>
-              <span className="grid size-6 place-items-center rounded-full bg-accent text-[11px] font-extrabold text-[#1c1b17]">{(wsProfile?.full_name || "Me").slice(0, 1)}</span>
+              <span className="grid size-6 place-items-center rounded-full bg-accent text-[11px] font-bold text-[#1f1d2b]">{(wsProfile?.full_name || "Me").slice(0, 1)}</span>
               <span className="flex-1">
                 <span className="block text-foreground">{wsProfile?.full_name || "My workspace"}</span>
                 <span className="block text-xs text-muted-foreground">Yours</span>
@@ -162,7 +116,7 @@ function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
             </DropdownMenuItem>
             {ws.teams.map((tm) => (
               <DropdownMenuItem key={tm.owner_id} onSelect={() => switchWorkspace(tm.owner_id)}>
-                {tm.owner_avatar ? <img src={tm.owner_avatar} alt="" className="size-6 rounded-full object-cover" /> : <span className="grid size-6 place-items-center rounded-full bg-muted text-[11px] font-extrabold">{(tm.owner_name || "T").slice(0, 1)}</span>}
+                {tm.owner_avatar ? <img src={tm.owner_avatar} alt="" className="size-6 rounded-full object-cover" /> : <span className="grid size-6 place-items-center rounded-full bg-muted text-[11px] font-bold">{(tm.owner_name || "T").slice(0, 1)}</span>}
                 <span className="flex-1">
                   <span className="block text-foreground">{tm.owner_name || "Team workspace"}</span>
                   <span className="block text-xs text-muted-foreground capitalize">{tm.role}</span>
@@ -209,19 +163,22 @@ function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40">
-          <Avatar className="size-9 ring-2 ring-background">
-            {photo && <AvatarImage src={photo} alt="" className="object-cover" />}
-            <AvatarFallback className="bg-accent font-bold text-accent-foreground">{name.split(" ").map((p) => p[0]).slice(0, 2).join("")}</AvatarFallback>
-          </Avatar>
+        <button className="flex h-11 w-full items-center gap-2.5 rounded-sm px-3.5 text-left outline-none hover:bg-surface focus-visible:ring-[3px] focus-visible:ring-ring/40">
+          <PersonAvatar name={name} src={photo} size={32} />
+          <span className="truncate text-sm font-medium">{name.split(" ")[0]}</span>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="start" side="top" className="w-60">
         <DropdownMenuLabel>
           <span className="block text-sm text-foreground">{name}</span>
           <span className="font-normal">howfar.app/{handle}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/settings">
+            <Settings /> You and settings
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href={handle ? `/book/${handle}` : "/settings"}>
             <ExternalLink /> View booking page
@@ -256,99 +213,61 @@ function UserMenu() {
   );
 }
 
-function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
+function Sidebar() {
   const nav = useNav();
+  const { theme, toggleTheme } = useApp();
   return (
-    <div className="flex h-full flex-col gap-4 p-3">
-      <div className="px-2 pt-2">
+    <div className="flex h-full flex-col px-4 py-7">
+      <Link href="/dashboard" className="flex h-10 items-center px-3.5">
         <Logo />
+      </Link>
+      <nav className="flex flex-col gap-1 pt-7" aria-label="Primary">
+        {nav.map((i) => (
+          <SideLink key={i.href} item={i} />
+        ))}
+      </nav>
+      <div className="mt-auto flex flex-col gap-2">
+        <div className="flex items-center gap-1 px-1.5">
+          <SearchButton />
+          <NotificationBell />
+          <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme">
+            {theme === "dark" ? <Sun /> : <Moon />}
+          </Button>
+        </div>
+        <WorkspaceSwitcher />
+        <UserMenu />
       </div>
-      <WorkspaceSwitcher />
-      <nav className="flex flex-col gap-0.5">
-        {nav.main.map((i) => (
-          <NavLink key={i.href} item={i} onClick={onNavigate} />
-        ))}
-      </nav>
-      <div className="px-3 pt-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Manage</div>
-      <nav className="-mt-2 flex flex-col gap-0.5">
-        {nav.manage.map((i) => (
-          <NavLink key={i.href} item={i} onClick={onNavigate} />
-        ))}
-      </nav>
     </div>
   );
 }
 
+// Figma "Tab bar": bottom of every tab root. + opens the Meet sheet.
 function MobileTabBar() {
   const pathname = usePathname();
   const nav = useNav();
-  const [moreOpen, setMoreOpen] = React.useState(false);
-  const tabs = [nav.main[0], nav.main[1], null, nav.main[2]] as (NavItem | null)[];
-  const moreActive = [...nav.main.slice(3), ...nav.manage].some((i) => isActive(pathname, i.href));
+  const tabs = [nav[0], nav[1], null, nav[2], nav[3]];
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/90 pb-safe backdrop-blur-lg lg:hidden" aria-label="Primary">
-      <div className="mx-auto grid max-w-md grid-cols-5 items-end px-2 pt-1.5">
-        {tabs.map((item, idx) =>
-          item ? (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "relative flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium text-muted-foreground",
-                isActive(pathname, item.href) && "text-primary"
-              )}
-            >
-              <item.icon className="size-[22px]" />
-              {item.label}
-              {item.badge && <span className="absolute top-0.5 right-[22%] size-2 rounded-full bg-destructive ring-2 ring-card" />}
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-background lg:hidden" aria-label="Primary">
+      <div className="mx-auto flex max-w-md items-center px-6 pt-2.5 pb-[max(env(safe-area-inset-bottom),1rem)]">
+        {tabs.map((item, idx) => {
+          if (!item)
+            return (
+              <div key={idx} className="relative h-[34px] w-[60px] shrink-0">
+                <NewActionSheet>
+                  <button aria-label="Meet" className="absolute -top-[26px] left-0 grid size-[60px] place-items-center rounded-full bg-brand text-white shadow-[var(--shadow-fab)] transition-transform active:scale-95">
+                    <ZIcon name="plus" className="size-7" />
+                  </button>
+                </NewActionSheet>
+              </div>
+            );
+          const active = isActive(pathname, item);
+          return (
+            <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cn("flex min-w-0 flex-1 flex-col items-center gap-1 text-xs", active ? "font-semibold text-ink" : "font-medium text-ink-muted")}>
+              <ZIcon name={item.icon} />
+              <span className="max-w-full truncate">{item.label}</span>
             </Link>
-          ) : (
-            <div key={idx} className="flex justify-center">
-              <NewActionSheet>
-                <button
-                  aria-label="Create new"
-                  className="-mt-5 grid size-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/30 ring-4 ring-background transition-transform active:scale-95"
-                >
-                  <Plus className="size-6" />
-                </button>
-              </NewActionSheet>
-            </div>
-          )
-        )}
-        <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-          <SheetTrigger asChild>
-            <button
-              className={cn(
-                "flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium text-muted-foreground",
-                moreActive && "text-primary"
-              )}
-            >
-              <LayoutGrid className="size-[22px]" />
-              More
-            </button>
-          </SheetTrigger>
-          <SheetContent side="bottom" className="p-4">
-            <SheetTitle className="px-1">More</SheetTitle>
-            <div className="grid grid-cols-3 gap-2">
-              {[...nav.main.slice(3), ...nav.manage].map((i) => (
-                <Link
-                  key={i.href}
-                  href={i.href}
-                  onClick={() => setMoreOpen(false)}
-                  className={cn(
-                    "flex flex-col items-center gap-2 rounded-xl border bg-card p-3 text-xs font-medium",
-                    isActive(pathname, i.href) && "border-primary bg-secondary"
-                  )}
-                >
-                  <span className="grid size-10 place-items-center rounded-xl bg-muted">
-                    <i.icon className="size-5" />
-                  </span>
-                  {i.label}
-                </Link>
-              ))}
-            </div>
-          </SheetContent>
-        </Sheet>
+          );
+        })}
       </div>
     </nav>
   );
@@ -358,13 +277,13 @@ function ConnectionBanner() {
   const { user, loading } = useSession();
   if (!isSupabaseConfigured)
     return (
-      <div role="alert" className="mb-4 rounded-xl border-[1.5px] border-destructive bg-destructive/10 p-3 text-sm">
+      <div role="alert" className="mb-4 rounded-lg bg-accent-soft p-3 text-sm">
         <b>Not connected to the database.</b> This build has the Supabase URL: <b>{process.env.NEXT_PUBLIC_SUPABASE_URL_FOUND ? "yes" : "no"}</b>, the Supabase key: <b>{process.env.NEXT_PUBLIC_SUPABASE_KEY_FOUND ? "yes" : "no"}</b>. In Vercel → Settings → Environment Variables, add <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> with <b>Production</b> ticked, then Deployments → ⋯ → <b>Redeploy</b>. Variables only take effect after a new deploy.
       </div>
     );
   if (!loading && !user)
     return (
-      <div role="alert" className="mb-4 rounded-xl border-[1.5px] border-foreground bg-accent/40 p-3 text-sm">
+      <div role="alert" className="mb-4 rounded-lg bg-accent-soft p-3 text-sm">
         You’re not logged in, so there’s nothing to show.{" "}
         <Link href="/login" className="font-bold underline">
           Log in
@@ -376,8 +295,6 @@ function ConnectionBanner() {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { theme, toggleTheme } = useApp();
-  const [drawer, setDrawer] = React.useState(false);
   const { user } = useSession();
   const ws = useWorkspace(user);
   const router = useRouter();
@@ -394,56 +311,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [user, router]);
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
-      {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh border-r bg-sidebar lg:block">
-        <SidebarBody />
+    <div className="min-h-dvh lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+      <aside className="sticky top-0 hidden h-dvh border-r border-line lg:block">
+        <Sidebar />
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        {/* Top bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur-lg sm:px-6 lg:h-16">
-          <Sheet open={drawer} onOpenChange={setDrawer}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="hidden sm:inline-flex lg:hidden" aria-label="Open navigation">
-                <Menu />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="bg-sidebar p-0">
-              <SheetTitle className="sr-only">Navigation</SheetTitle>
-              <SidebarBody onNavigate={() => setDrawer(false)} />
-            </SheetContent>
-          </Sheet>
-          <div className="flex items-center gap-1 sm:hidden">
-            <Logo withText={false} />
-            <WorkspaceSwitcher compact />
-          </div>
-
-          <SearchButton />
-
-          <div className="flex items-center gap-1 sm:ml-auto">
-            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme" className="hidden sm:inline-flex">
-              {theme === "dark" ? <Sun /> : <Moon />}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-primary lg:hidden"
-              aria-label="Ask HowFar"
-              onClick={() => window.dispatchEvent(new Event("howfar:ask"))}
-            >
-              <Sparkles />
-            </Button>
-            <NotificationBell />
-            <NewActionSheet>
-              <Button className="hidden md:inline-flex">
-                <Plus /> New
-              </Button>
-            </NewActionSheet>
-            <UserMenu />
-          </div>
-        </header>
-
         <AnimatePresence mode="wait">
           <motion.main
             key={pathname}
@@ -451,15 +324,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-24"
+            className="mx-auto w-full max-w-[1200px] flex-1 px-6 pt-6 pb-32 lg:px-12 lg:pt-9 lg:pb-24"
           >
             <ConnectionBanner />
             {ws.team && (
-              <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl bg-accent/40 px-4 py-2.5 text-sm">
+              <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg bg-accent-soft px-4 py-2.5 text-sm">
                 <span>
                   You’re working in <b>{ws.team.owner_name || "a team"}</b>’s workspace as a <b className="capitalize">{ws.team.role}</b>.
                 </span>
-                <button onClick={() => switchWorkspace(null)} className="ml-auto rounded-full bg-foreground px-3 py-1 text-xs font-extrabold text-background">
+                <button onClick={() => switchWorkspace(null)} className="ml-auto rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-background">
                   Back to mine
                 </button>
               </div>

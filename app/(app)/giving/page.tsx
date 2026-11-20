@@ -8,7 +8,7 @@ export default function GivingPage() {
     <div>
       <PageHeader title="Payments" description="Get paid for sessions, classes and events." />
       <Card className="flex flex-col items-center gap-3 p-10 text-center">
-        <span className="grid size-14 place-items-center rounded-full bg-accent text-[#1c1b17]">
+        <span className="grid size-14 place-items-center rounded-full bg-accent text-[#1f1d2b]">
           <HandCoins className="size-6" />
         </span>
         <p className="text-lg font-bold">Coming soon</p>

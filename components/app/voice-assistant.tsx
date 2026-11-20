@@ -271,19 +271,19 @@ export function VoiceAssistant() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 120, opacity: 0 }}
             transition={{ type: "spring", stiffness: 320, damping: 30 }}
-            className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+84px)] z-[61] mx-auto flex max-w-md flex-col gap-3 rounded-[1.6rem] bg-[#1c1b17] p-4 text-[#fdf6e7] shadow-2xl lg:right-6 lg:bottom-24 lg:left-auto lg:mx-0 lg:w-[400px]"
+            className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+84px)] z-[61] mx-auto flex max-w-md flex-col gap-3 rounded-[1.6rem] bg-[#1f1d2b] p-4 text-[#f6f2ee] shadow-2xl lg:right-6 lg:bottom-24 lg:left-auto lg:mx-0 lg:w-[400px]"
           >
             <div className="flex items-start gap-3">
               <Orb phase={phase} />
               <div className="min-w-0 flex-1">
                 {phase === "offer" ? (
                   <>
-                    <p className="text-[16px] font-extrabold">Hi {first} 👋</p>
-                    <p className="text-[13.5px] text-[#fdf6e7]/75">Want your assistant to help you today?</p>
+                    <p className="text-[16px] font-bold">Hi {first} 👋</p>
+                    <p className="text-[13.5px] text-[#f6f2ee]/75">Want your assistant to help you today?</p>
                   </>
                 ) : (
                   <>
-                    <p className="text-[12px] font-bold text-[#fdf6e7]/60">{phase === "speaking" ? "Speaking…" : phase === "listening" ? "Listening…" : phase === "thinking" ? "Thinking…" : "Your assistant"}</p>
+                    <p className="text-[12px] font-bold text-[#f6f2ee]/60">{phase === "speaking" ? "Speaking…" : phase === "listening" ? "Listening…" : phase === "thinking" ? "Thinking…" : "Your assistant"}</p>
                     <AnimatePresence mode="wait">
                       <motion.p key={phase === "listening" || phase === "thinking" ? "h" + heard : "s" + said} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="text-[15px] leading-snug font-semibold">
                         {phase === "listening" ? heard || "Go ahead, I’m listening…" : phase === "thinking" ? `“${heard}”` : said}
@@ -306,21 +306,21 @@ export function VoiceAssistant() {
 
             {phase === "offer" ? (
               <div className="flex gap-2">
-                <button onClick={close} className="flex-1 rounded-full bg-white/10 py-3 text-sm font-extrabold">Not now</button>
-                <motion.button whileTap={{ scale: 0.96 }} onClick={accept} className="flex-1 rounded-full bg-[#f7d21e] py-3 text-sm font-extrabold text-[#1c1b17]">Yes, talk to me</motion.button>
+                <button onClick={close} className="flex-1 rounded-full bg-white/10 py-3 text-sm font-bold">Not now</button>
+                <motion.button whileTap={{ scale: 0.96 }} onClick={accept} className="flex-1 rounded-full bg-[#f2c9b6] py-3 text-sm font-bold text-[#1f1d2b]">Yes, talk to me</motion.button>
               </div>
             ) : (
               <>
-                {hint && phase === "idle" && <p className="-mt-1 text-[12.5px] text-[#fdf6e7]/60">{hint}</p>}
+                {hint && phase === "idle" && <p className="-mt-1 text-[12.5px] text-[#f6f2ee]/60">{hint}</p>}
                 {phase === "idle" && (
                   <div className="flex flex-wrap gap-1.5">
                     {chips.map((c) => (
-                      <button key={c.label} onClick={() => { handsFree.current = canListen; ask(c.q); }} className="rounded-full border-[1.5px] border-[#fdf6e7]/25 px-3 py-1.5 text-[12.5px] font-bold">
+                      <button key={c.label} onClick={() => { handsFree.current = canListen; ask(c.q); }} className="rounded-full border-[1.5px] border-[#f6f2ee]/25 px-3 py-1.5 text-[12.5px] font-bold">
                         {c.label}
                       </button>
                     ))}
                     {wa && (
-                      <a href={wa} target="_blank" rel="noreferrer" className="rounded-full bg-[#a8b89a] px-3 py-1.5 text-[12.5px] font-extrabold text-[#1c1b17]">Send on WhatsApp</a>
+                      <a href={wa} target="_blank" rel="noreferrer" className="rounded-full bg-[#a8b89a] px-3 py-1.5 text-[12.5px] font-bold text-[#1f1d2b]">Send on WhatsApp</a>
                     )}
                   </div>
                 )}
@@ -332,9 +332,9 @@ export function VoiceAssistant() {
                   }}
                   className="flex items-center gap-2"
                 >
-                  <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={canListen ? "Or type here…" : "Type what you need…"} className="h-11 min-w-0 flex-1 rounded-full bg-white/10 px-4 text-sm outline-none placeholder:text-[#fdf6e7]/45" />
+                  <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={canListen ? "Or type here…" : "Type what you need…"} className="h-11 min-w-0 flex-1 rounded-full bg-white/10 px-4 text-sm outline-none placeholder:text-[#f6f2ee]/45" />
                   {typed.trim() || !canListen ? (
-                    <button type="submit" aria-label="Send" className="grid size-11 place-items-center rounded-full bg-[#f7d21e] text-[#1c1b17]"><Send className="size-4" /></button>
+                    <button type="submit" aria-label="Send" className="grid size-11 place-items-center rounded-full bg-[#f2c9b6] text-[#1f1d2b]"><Send className="size-4" /></button>
                   ) : (
                     <motion.button
                       type="button"
@@ -351,7 +351,7 @@ export function VoiceAssistant() {
                       }}
                       animate={phase === "listening" ? { boxShadow: ["0 0 0 0 rgba(247,210,30,.5)", "0 0 0 10px rgba(247,210,30,0)"] } : {}}
                       transition={{ repeat: Infinity, duration: 1.2 }}
-                      className="grid size-11 place-items-center rounded-full bg-[#f7d21e] text-[#1c1b17]"
+                      className="grid size-11 place-items-center rounded-full bg-[#f2c9b6] text-[#1f1d2b]"
                     >
                       {phase === "listening" ? <MicOff className="size-4" /> : <Mic className="size-4" />}
                     </motion.button>
@@ -370,7 +370,7 @@ function Orb({ phase }: { phase: Phase }) {
   const talking = phase === "speaking" || phase === "listening";
   const thinking = phase === "thinking";
   return (
-    <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-[#1c1b17]" aria-hidden>
+    <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-[#1f1d2b]" aria-hidden>
       {/* The orb picture: its black background blends away on the dark card. */}
       <motion.img
         src="/images/orb.jpg"

@@ -39,9 +39,9 @@ export function CalendarConnect() {
   return (
     <section className="mt-6 rounded-[1.5rem] border bg-card p-5">
       <div className="flex items-center gap-3">
-        <span className="grid size-10 place-items-center rounded-full bg-accent text-[#1c1b17]"><CalendarCheck2 className="size-5" /></span>
+        <span className="grid size-10 place-items-center rounded-full bg-accent text-[#1f1d2b]"><CalendarCheck2 className="size-5" /></span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-extrabold">Your calendar {connected && <span className="ml-1 rounded-full bg-success/15 px-2 py-0.5 align-middle text-xs text-success">Connected</span>}</h2>
+          <h2 className="text-lg font-bold">Your calendar {connected && <span className="ml-1 rounded-full bg-success/15 px-2 py-0.5 align-middle text-xs text-success">Connected</span>}</h2>
           <p className="text-sm text-muted-foreground">When you’re busy in Google, Outlook or iPhone Calendar, people can’t book you. We only see busy times, never what the event is.</p>
         </div>
       </div>
@@ -52,7 +52,7 @@ export function CalendarConnect() {
         </div>
       ) : (
         <>
-          <div className="mt-4 flex w-fit rounded-full bg-muted p-1 text-xs font-extrabold">
+          <div className="mt-4 flex w-fit rounded-full bg-muted p-1 text-xs font-bold">
             {(Object.keys(help) as (keyof typeof help)[]).map((k) => (
               <button key={k} onClick={() => setTab(k)} className={`rounded-full px-3 py-1.5 ${tab === k ? "bg-foreground text-background" : ""}`}>
                 {k === "google" ? "Google" : k === "outlook" ? "Outlook" : "iPhone / Mac"}
@@ -64,7 +64,7 @@ export function CalendarConnect() {
           </ol>
           <form onSubmit={(e) => (e.preventDefault(), url.trim() && send(url.trim()))} className="mt-3 flex flex-col gap-2 sm:flex-row">
             <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste the calendar address (https://… or webcal://…)" className="h-11 min-w-0 flex-1 rounded-xl border bg-background px-3 text-sm outline-none focus:border-foreground" />
-            <button type="submit" disabled={busy || !url.trim()} className="flex h-11 items-center justify-center gap-2 rounded-full bg-foreground px-5 text-sm font-extrabold text-background disabled:opacity-40">
+            <button type="submit" disabled={busy || !url.trim()} className="flex h-11 items-center justify-center gap-2 rounded-full bg-foreground px-5 text-sm font-bold text-background disabled:opacity-40">
               {busy && <Loader2 className="size-4 animate-spin" />} Connect
             </button>
           </form>

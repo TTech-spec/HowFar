@@ -48,9 +48,9 @@ export function ReminderSettings() {
   return (
     <section className="mt-6 rounded-[1.5rem] border bg-card p-5">
       <div className="flex items-center gap-3">
-        <span className="grid size-10 place-items-center rounded-full bg-accent text-[#1c1b17]"><Bell className="size-5" /></span>
+        <span className="grid size-10 place-items-center rounded-full bg-accent text-[#1f1d2b]"><Bell className="size-5" /></span>
         <div>
-          <h2 className="text-lg font-extrabold">Reminders</h2>
+          <h2 className="text-lg font-bold">Reminders</h2>
           <p className="text-sm text-muted-foreground">Free. HowFar sends them for you, nothing to connect.</p>
         </div>
       </div>
@@ -69,7 +69,7 @@ export function ReminderSettings() {
           <b className="block">Telegram {tg.connected && <span className="ml-1 rounded-full bg-success/15 px-2 py-0.5 text-xs text-success">Connected</span>}</b>
           <span className="text-muted-foreground">{tg.connected ? "You get new bookings and reminders in Telegram." : "Get new bookings and reminders in Telegram, free."}</span>
           {tg.url ? (
-            <a href={tg.url} target="_blank" rel="noreferrer" className="mt-2 inline-block rounded-full bg-foreground px-3.5 py-1.5 text-xs font-extrabold text-background">{tg.connected ? "Reconnect" : "Connect Telegram"}</a>
+            <a href={tg.url} target="_blank" rel="noreferrer" className="mt-2 inline-block rounded-full bg-foreground px-3.5 py-1.5 text-xs font-bold text-background">{tg.connected ? "Reconnect" : "Connect Telegram"}</a>
           ) : (
             <span className="mt-2 block text-xs text-muted-foreground">Not switched on for HowFar yet.</span>
           )}

@@ -19,17 +19,17 @@ export type CallPrefs = {
   noise: boolean;
 };
 
-export const DEFAULT_CALL_PREFS: CallPrefs = { layout: "auto", tiles: 16, selfView: true, hideNoVideo: false, mirror: true, theme: "night", accent: "#f7d21e", joinCam: true, joinMic: true, saver: false, noise: true };
+export const DEFAULT_CALL_PREFS: CallPrefs = { layout: "auto", tiles: 16, selfView: true, hideNoVideo: false, mirror: true, theme: "night", accent: "#f2c9b6", joinCam: true, joinMic: true, saver: false, noise: true };
 
 export const THEMES: Record<CallTheme, { label: string; stage: string; tile: string; light?: boolean }> = {
   night: { label: "Night", stage: "#141310", tile: "#24221c" },
-  cream: { label: "Cream", stage: "#fdf6e7", tile: "#ece2c8", light: true },
+  cream: { label: "Cream", stage: "#f6f2ee", tile: "#ede7e0", light: true },
   ocean: { label: "Dusk", stage: "#1a2328", tile: "#28363d" },
   forest: { label: "Olive", stage: "#1c1f17", tile: "#2c3124" },
 };
 /** Soft, earthy highlights that sit with HowFar's cream, ink and yellow. */
 export const ACCENTS = [
-  { label: "Yellow", value: "#f7d21e" },
+  { label: "Yellow", value: "#f2c9b6" },
   { label: "Sand", value: "#e6cf9a" },
   { label: "Sage", value: "#a8b89a" },
   { label: "Clay", value: "#c99a76" },

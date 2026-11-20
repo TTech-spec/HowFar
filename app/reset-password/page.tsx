@@ -33,16 +33,16 @@ export default function ResetPasswordPage() {
   return (
     <AuthScene scene="gold" pill={{ href: "/login", label: "Log in", prompt: "Changed your mind?" }} photoLabel="PHOTO: coach on a call, golden hour" panelTitle="Almost back in" panelText="Choose a new password you’ll remember.">
       {state === "checking" && (
-        <p className="flex items-center justify-center gap-2 py-10 text-[#6b675c]">
+        <p className="flex items-center justify-center gap-2 py-10 text-[#67637b]">
           <Loader2 className="size-5 animate-spin" /> Checking your link…
         </p>
       )}
       {state === "expired" && (
         <div className="flex flex-col items-center gap-3 text-center">
           <FriendlyFace size={56} />
-          <h1 className="text-[28px] font-extrabold tracking-[-0.02em]">This link has expired</h1>
-          <p className="text-[15px] text-[#6b675c]">Reset links work once and only for a short time. Ask for a new one.</p>
-          <Link href="/forgot-password" className="mt-2 w-full rounded-full bg-[#1c1b17] py-4 text-center text-[17px] font-bold text-[#fdf6e7]">
+          <h1 className="text-[28px] font-bold tracking-[-0.02em]">This link has expired</h1>
+          <p className="text-[15px] text-[#67637b]">Reset links work once and only for a short time. Ask for a new one.</p>
+          <Link href="/forgot-password" className="mt-2 w-full rounded-full bg-[#1f1d2b] py-4 text-center text-[17px] font-bold text-[#f6f2ee]">
             Send a new link
           </Link>
         </div>
@@ -50,8 +50,8 @@ export default function ResetPasswordPage() {
       {state === "ready" && (
         <>
           <div className="mb-5 text-center lg:mb-7">
-            <h1 className="text-[30px] font-extrabold tracking-[-0.02em] lg:text-[36px]">Set a new password</h1>
-            <p className="mt-1 text-sm text-[#6b675c]">At least 8 characters.</p>
+            <h1 className="text-[30px] font-bold tracking-[-0.02em] lg:text-[36px]">Set a new password</h1>
+            <p className="mt-1 text-sm text-[#67637b]">At least 8 characters.</p>
           </div>
           <form
             noValidate

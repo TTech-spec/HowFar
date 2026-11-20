@@ -43,7 +43,7 @@ export function WhatsAppReminder({ booking, compact }: { booking: BookingRow; co
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full font-bold transition-colors",
         compact ? "px-2.5 py-1 text-xs" : "px-3 py-1.5 text-[13px]",
-        sentAt ? "bg-muted text-muted-foreground" : "bg-[#a8b89a] text-[#1c1b17] hover:bg-[#98aa89]"
+        sentAt ? "bg-muted text-muted-foreground" : "bg-[#a8b89a] text-[#1f1d2b] hover:bg-[#98aa89]"
       )}
       title={sentAt ? "Sent. Tap to send again" : "Send a reminder from your WhatsApp"}
     >

@@ -65,12 +65,12 @@ function NotifyPhone({ notes, screen }: { notes: Note[]; screen: Screen }) {
   }, [inView, reduce, notes.length]);
   const shown = notes.slice(0, Math.min(count, notes.length));
   return (
-    <div ref={ref} className="h-[440px] w-[260px] rounded-[2.6rem] bg-[#1c1b17] p-2.5 shadow-2xl">
-      <div className="relative flex h-full flex-col justify-end gap-2.5 overflow-hidden rounded-[2.1rem] bg-[#fdf6e7] p-3.5">
+    <div ref={ref} className="h-[440px] w-[260px] rounded-[2.6rem] bg-[#1f1d2b] p-2.5 shadow-2xl">
+      <div className="relative flex h-full flex-col justify-end gap-2.5 overflow-hidden rounded-[2.1rem] bg-[#f6f2ee] p-3.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={screen.src} alt="" aria-hidden className="absolute inset-0 size-full object-cover" style={{ objectPosition: screen.pos, transform: screen.zoom ? `scale(${screen.zoom})` : undefined, transformOrigin: screen.pos }} loading="lazy" />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent from-35% to-black/45" />
-        <div aria-hidden className="absolute top-2.5 left-1/2 h-5 w-20 -translate-x-1/2 rounded-full bg-[#1c1b17]" />
+        <div aria-hidden className="absolute top-2.5 left-1/2 h-5 w-20 -translate-x-1/2 rounded-full bg-[#1f1d2b]" />
         <AnimatePresence>
           {shown.map((n) => (
             <motion.div
@@ -80,11 +80,11 @@ function NotifyPhone({ notes, screen }: { notes: Note[]; screen: Screen }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
               transition={{ type: "spring", stiffness: 380, damping: 26 }}
-              className="relative flex items-start gap-2.5 rounded-2xl bg-white/95 p-3 text-[#1c1b17] shadow-md backdrop-blur"
+              className="relative flex items-start gap-2.5 rounded-2xl bg-white/95 p-3 text-[#1f1d2b] shadow-md backdrop-blur"
             >
               <span className={`mt-1 size-3 shrink-0 rounded-full ${n.dot}`} />
               <span className="min-w-0">
-                <span className="block text-sm font-extrabold">{n.title}</span>
+                <span className="block text-sm font-bold">{n.title}</span>
                 <span className="block text-xs text-[#4a4840]">{n.body}</span>
               </span>
             </motion.div>
@@ -100,8 +100,8 @@ export default function HowItWorksPage() {
     <MarketingShell>
       <section className="mx-auto max-w-4xl px-4 pt-16 pb-8 text-center sm:px-8 sm:pt-24">
         <Reveal>
-          <p className="text-sm font-extrabold tracking-[0.14em] text-muted-foreground uppercase">How it works</p>
-          <h1 className="mt-4 text-[clamp(44px,6.5vw,84px)] leading-[0.96] font-extrabold tracking-[-0.04em] text-balance">Three steps to a full calendar</h1>
+          <p className="text-sm font-bold tracking-[0.14em] text-muted-foreground uppercase">How it works</p>
+          <h1 className="mt-4 text-[clamp(44px,6.5vw,84px)] leading-[0.96] font-bold tracking-[-0.04em] text-balance">Three steps to a full calendar</h1>
         </Reveal>
       </section>
 
@@ -109,8 +109,8 @@ export default function HowItWorksPage() {
         {steps.map((s, i) => (
           <section key={s.n} className={`flex flex-wrap items-center gap-10 border-t-[3px] border-foreground py-14 ${i % 2 ? "flex-row-reverse" : ""}`}>
             <Reveal className="min-w-0 flex-[1_1_420px]">
-              <span className="text-lg font-extrabold text-muted-foreground">{s.n}</span>
-              <h2 className="mt-2 text-[clamp(36px,4.5vw,56px)] leading-[1.02] font-extrabold tracking-[-0.03em]">
+              <span className="text-lg font-bold text-muted-foreground">{s.n}</span>
+              <h2 className="mt-2 text-[clamp(36px,4.5vw,56px)] leading-[1.02] font-bold tracking-[-0.03em]">
                 <motion.span
                   initial={{ backgroundSize: "0% 100%" }}
                   whileInView={{ backgroundSize: "100% 100%" }}
@@ -134,10 +134,10 @@ export default function HowItWorksPage() {
         ))}
       </div>
 
-      <section className="bg-accent px-4 py-20 text-center text-[#1c1b17]">
+      <section className="bg-accent px-4 py-20 text-center text-[#1f1d2b]">
         <Reveal>
-          <h2 className="text-[clamp(40px,5.5vw,68px)] leading-none font-extrabold tracking-[-0.035em]">Your page could be live tonight</h2>
-          <Link href="/signup" className="pressable mt-8 inline-block rounded-full bg-[#1c1b17] px-8 py-4 text-lg font-bold text-white">
+          <h2 className="text-[clamp(40px,5.5vw,68px)] leading-none font-bold tracking-[-0.035em]">Your page could be live tonight</h2>
+          <Link href="/signup" className="pressable mt-8 inline-block rounded-full bg-[#1f1d2b] px-8 py-4 text-lg font-bold text-white">
             Get HowFar
           </Link>
         </Reveal>

@@ -93,17 +93,17 @@ export function InstallAppButton({
         createPortal(
           <AnimatePresence>
             {installed && (
-              <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] grid place-items-center bg-[#fdf6e7] p-6 text-center text-[#1c1b17]">
+              <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] grid place-items-center bg-[#f6f2ee] p-6 text-center text-[#1f1d2b]">
                 <div className="flex max-w-xs flex-col items-center gap-3">
-                  <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="grid size-20 place-items-center rounded-full bg-[#f7d21e]">
+                  <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="grid size-20 place-items-center rounded-full bg-[#f2c9b6]">
                     <Check className="size-9" strokeWidth={3} />
                   </motion.span>
-                  <h2 className="text-2xl font-extrabold tracking-tight">HowFar is on your phone</h2>
-                  <p className="text-[15px] text-[#1c1b17]/65">Open it from your home screen any time.</p>
-                  <a href={fallbackHref ?? "/dashboard"} className="mt-2 w-full rounded-full bg-[#1c1b17] py-3.5 font-extrabold text-[#fdf6e7]">
+                  <h2 className="text-2xl font-bold tracking-tight">HowFar is on your phone</h2>
+                  <p className="text-[15px] text-[#1f1d2b]/65">Open it from your home screen any time.</p>
+                  <a href={fallbackHref ?? "/dashboard"} className="mt-2 w-full rounded-full bg-[#1f1d2b] py-3.5 font-bold text-[#f6f2ee]">
                     Open HowFar
                   </a>
-                  <button onClick={() => setInstalled(false)} className="text-sm font-bold text-[#1c1b17]/60">
+                  <button onClick={() => setInstalled(false)} className="text-sm font-bold text-[#1f1d2b]/60">
                     Close
                   </button>
                 </div>
@@ -119,7 +119,7 @@ export function InstallAppButton({
               >
                 {ios && (
                   // Points at Safari's Share button at the bottom of the screen.
-                  <motion.span aria-hidden animate={{ y: [0, 10, 0] }} transition={{ repeat: Infinity, duration: 1.1, ease: "easeInOut" }} className="pointer-events-none fixed bottom-1 left-1/2 z-[101] -translate-x-1/2 text-[#f7d21e] drop-shadow">
+                  <motion.span aria-hidden animate={{ y: [0, 10, 0] }} transition={{ repeat: Infinity, duration: 1.1, ease: "easeInOut" }} className="pointer-events-none fixed bottom-1 left-1/2 z-[101] -translate-x-1/2 text-[#f2c9b6] drop-shadow">
                     <ArrowDown className="size-8" strokeWidth={3} />
                   </motion.span>
                 )}
@@ -146,14 +146,14 @@ export function InstallAppButton({
                       <X className="size-4" />
                     </button>
                   </div>
-                  <h2 className="mt-4 text-2xl font-extrabold tracking-tight">
+                  <h2 className="mt-4 text-2xl font-bold tracking-tight">
                     Add HowFar to your phone
                   </h2>
                   <p className="mt-0.5 text-sm text-muted-foreground">Takes 10 seconds.</p>
                   {ios ? (
                     <ol className="mt-3 space-y-3 text-[15px]">
                       <li className="flex items-center gap-3">
-                        <span className="grid size-8 place-items-center rounded-full bg-accent font-bold text-[#1c1b17]">
+                        <span className="grid size-8 place-items-center rounded-full bg-accent font-bold text-[#1f1d2b]">
                           1
                         </span>
                         <span>
@@ -162,7 +162,7 @@ export function InstallAppButton({
                         </span>
                       </li>
                       <li className="flex items-center gap-3">
-                        <span className="grid size-8 place-items-center rounded-full bg-accent font-bold text-[#1c1b17]">
+                        <span className="grid size-8 place-items-center rounded-full bg-accent font-bold text-[#1f1d2b]">
                           2
                         </span>
                         <span>
@@ -171,7 +171,7 @@ export function InstallAppButton({
                         </span>
                       </li>
                       <li className="flex items-center gap-3">
-                        <span className="grid size-8 place-items-center rounded-full bg-accent font-bold text-[#1c1b17]">
+                        <span className="grid size-8 place-items-center rounded-full bg-accent font-bold text-[#1f1d2b]">
                           3
                         </span>
                         <span>
@@ -186,7 +186,7 @@ export function InstallAppButton({
                     </p>
                   )}
                   {fallbackHref && (
-                    <a href={fallbackHref} className="mt-5 block rounded-full bg-[#1c1b17] py-3 text-center text-[15px] font-extrabold text-[#fdf6e7]">
+                    <a href={fallbackHref} className="mt-5 block rounded-full bg-[#1f1d2b] py-3 text-center text-[15px] font-bold text-[#f6f2ee]">
                       Continue in the browser
                     </a>
                   )}

@@ -54,7 +54,7 @@ export default function TeamInvitePage() {
           <Loader2 className="mx-auto size-6 animate-spin text-muted-foreground" />
         ) : !info ? (
           <>
-            <h1 className="text-2xl font-extrabold">This invite link isn’t valid</h1>
+            <h1 className="text-2xl font-bold">This invite link isn’t valid</h1>
             <p className="mt-2 text-muted-foreground">Ask for a new link.</p>
           </>
         ) : (
@@ -62,20 +62,20 @@ export default function TeamInvitePage() {
             {info.owner_avatar ? (
               <img src={info.owner_avatar} alt="" className="mx-auto size-20 rounded-full object-cover" />
             ) : (
-              <span className="mx-auto grid size-20 place-items-center rounded-full bg-accent text-[#1c1b17]"><Users className="size-8" /></span>
+              <span className="mx-auto grid size-20 place-items-center rounded-full bg-accent text-[#1f1d2b]"><Users className="size-8" /></span>
             )}
-            <h1 className="mt-4 text-2xl font-extrabold tracking-tight">Join {info.owner_name ?? "this"} team</h1>
+            <h1 className="mt-4 text-2xl font-bold tracking-tight">Join {info.owner_name ?? "this"} team</h1>
             <p className="mt-2 text-muted-foreground">
               As a <b className="text-foreground">{info.role === "host" ? "Host" : "Helper"}</b>:{" "}
               {info.role === "host" ? "run meetings, manage bookings, event types and availability." : "help run meetings as co-host and see bookings and attendance."}
             </p>
             {signedIn ? (
-              <button onClick={accept} disabled={busy} className="pressable mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-foreground py-3.5 font-extrabold text-background">
+              <button onClick={accept} disabled={busy} className="pressable mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-foreground py-3.5 font-bold text-background">
                 {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Join the team
               </button>
             ) : (
               <div className="mt-6 grid gap-2">
-                <Link href="/signup" className="pressable rounded-full bg-foreground py-3.5 font-extrabold text-background">Create a free account</Link>
+                <Link href="/signup" className="pressable rounded-full bg-foreground py-3.5 font-bold text-background">Create a free account</Link>
                 <Link href="/login" className="rounded-full border-[1.5px] py-3 font-bold">I already have an account</Link>
               </div>
             )}

@@ -34,7 +34,7 @@ function Faq() {
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => setOpen(isOpen ? null : i)}
-                className="flex w-full items-center justify-between gap-4 py-6 text-left text-xl font-extrabold sm:text-2xl"
+                className="flex w-full items-center justify-between gap-4 py-6 text-left text-xl font-bold sm:text-2xl"
               >
                 {f.q}
                 <motion.span animate={{ rotate: isOpen ? 45 : 0 }} transition={{ type: "spring", stiffness: 400, damping: 25 }} className="grid size-10 shrink-0 place-items-center rounded-full bg-accent">
@@ -70,8 +70,8 @@ export default function AboutPage() {
       <section className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 pt-16 pb-16 sm:px-8 sm:pt-24 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
         <div>
           <Reveal>
-            <p className="text-sm font-extrabold tracking-[0.14em] text-muted-foreground uppercase">About HowFar</p>
-            <h1 className="mt-4 text-[clamp(44px,6vw,76px)] leading-[0.96] font-extrabold tracking-[-0.04em] text-balance">
+            <p className="text-sm font-bold tracking-[0.14em] text-muted-foreground uppercase">About HowFar</p>
+            <h1 className="mt-4 text-[clamp(44px,6vw,76px)] leading-[0.96] font-bold tracking-[-0.04em] text-balance">
               Voice chats, calls and bookings that end with <span className="rounded-2xl bg-accent px-3 box-decoration-clone">“see you next time.”</span>
             </h1>
           </Reveal>
@@ -97,7 +97,7 @@ export default function AboutPage() {
             <img src="/images/video-call-grid.jpg" alt="A conference call with many people joining from home and the office" className="aspect-[3/2] w-full object-cover" />
           </div>
           <div>
-            <h2 className="text-[clamp(40px,5vw,64px)] leading-none font-extrabold tracking-[-0.035em]">Straight to the real conversation</h2>
+            <h2 className="text-[clamp(40px,5vw,64px)] leading-none font-bold tracking-[-0.035em]">Straight to the real conversation</h2>
             <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted-foreground">
               Voice chat one-on-one or host a conference call for hundreds. No app to install, no account to make. Tap the link, say hi, and you’re in.
             </p>
@@ -116,7 +116,7 @@ export default function AboutPage() {
               <span className={cn("grid size-14 place-items-center rounded-2xl border-[3px] border-foreground", p.tone)}>
                 <p.icon className="size-6" />
               </span>
-              <h2 className="mt-5 text-2xl font-extrabold">{p.title}</h2>
+              <h2 className="mt-5 text-2xl font-bold">{p.title}</h2>
               <p className="mt-2 text-lg leading-relaxed text-muted-foreground">{p.body}</p>
             </motion.div>
           </Reveal>
@@ -124,10 +124,10 @@ export default function AboutPage() {
       </section>
 
       {/* Flow with your week */}
-      <section className="bg-accent px-4 py-20 text-foreground sm:px-8 dark:text-[#1c1b17]">
+      <section className="bg-accent px-4 py-20 text-foreground sm:px-8 dark:text-[#1f1d2b]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-8">
           <Reveal className="flex-[1_1_420px]">
-            <h2 className="text-[clamp(44px,5.5vw,76px)] leading-none font-extrabold tracking-[-0.035em]">Flow with your week</h2>
+            <h2 className="text-[clamp(44px,5.5vw,76px)] leading-none font-bold tracking-[-0.035em]">Flow with your week</h2>
           </Reveal>
           <Reveal delay={0.1} className="flex-[0_1_380px] text-lg leading-relaxed">
             Reminders land on WhatsApp, attendance takes itself and money settles to your bank. You just show up.
@@ -142,9 +142,9 @@ export default function AboutPage() {
             <Reveal key={c.big} delay={i * 0.08}>
               <motion.div
                 whileHover={{ y: -6 }}
-                className={cn("h-full rounded-[2rem] border-[3px] border-[#1c1b17] p-7", c.dark ? "bg-[#1c1b17] text-white" : "bg-white text-[#1c1b17]")}
+                className={cn("h-full rounded-[2rem] border-[3px] border-[#1f1d2b] p-7", c.dark ? "bg-[#1f1d2b] text-white" : "bg-white text-[#1f1d2b]")}
               >
-                <div className="text-4xl font-extrabold">{c.big}</div>
+                <div className="text-4xl font-bold">{c.big}</div>
                 <p className={cn("mt-2 text-base", c.dark ? "text-white/75" : "text-[#4a4840]")}>{c.small}</p>
               </motion.div>
             </Reveal>
@@ -155,7 +155,7 @@ export default function AboutPage() {
       {/* FAQ */}
       <section id="faq" className="mx-auto max-w-4xl scroll-mt-24 px-4 py-20 sm:px-8">
         <Reveal>
-          <h2 className="mb-8 text-[clamp(36px,4.5vw,56px)] font-extrabold tracking-[-0.03em]">Questions people ask</h2>
+          <h2 className="mb-8 text-[clamp(36px,4.5vw,56px)] font-bold tracking-[-0.03em]">Questions people ask</h2>
         </Reveal>
         <Faq />
         <Reveal className="mt-14 text-center">

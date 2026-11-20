@@ -8,7 +8,7 @@ export default function GivePage() {
         <div className="flex justify-center">
           <Logo />
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight">Giving is coming soon</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Giving is coming soon</h1>
         <p className="text-muted-foreground">Online giving isn’t switched on yet.</p>
         <Link href="/" className="inline-block rounded-full bg-foreground px-5 py-2.5 text-sm font-bold text-background">
           Back to HowFar

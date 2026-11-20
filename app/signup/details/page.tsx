@@ -47,8 +47,8 @@ export default function SignUpDetailsPage() {
       <Link href="/signup" aria-label="Back" className="absolute top-4 left-4 lg:top-8 lg:left-auto lg:right-8 grid size-10 place-items-center rounded-full transition-colors hover:bg-black/5">
         <ArrowLeft className="size-5" />
       </Link>
-      <h1 className="text-center text-[30px] font-extrabold tracking-[-0.02em]">Tell us about you</h1>
-      <p className="mb-5 text-center text-[15px] text-[#6b675c]">We use these for your bookings and reminders.</p>
+      <h1 className="text-center text-[30px] font-bold tracking-[-0.02em]">Tell us about you</h1>
+      <p className="mb-5 text-center text-[15px] text-[#67637b]">We use these for your bookings and reminders.</p>
       <form
         noValidate
         className="grid gap-3"

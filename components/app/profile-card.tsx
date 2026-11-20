@@ -81,7 +81,7 @@ export function ProfileCard() {
       <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="flex items-center gap-4 sm:col-span-3">
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) pick(f); }} />
-          <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} aria-label="Change profile photo" className="relative grid size-20 shrink-0 place-items-center rounded-full border-[3px] border-foreground bg-accent text-2xl font-extrabold text-[#1c1b17] transition-transform active:scale-95">
+          <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} aria-label="Change profile photo" className="relative grid size-20 shrink-0 place-items-center rounded-full border-[3px] border-foreground bg-accent text-2xl font-bold text-[#1f1d2b] transition-transform active:scale-95">
             {photo ? <img src={photo} alt="" className="size-full rounded-full object-cover" /> : (v.full_name || "?").slice(0, 1).toUpperCase()}
             {uploading && <span className="absolute inset-0 grid place-items-center rounded-full bg-black/40"><Loader2 className="size-6 animate-spin text-white" /></span>}
             <span className="absolute -right-1 -bottom-1 grid size-8 place-items-center rounded-full border-[3px] border-background bg-foreground text-background"><Camera className="size-3.5" /></span>
