@@ -48,7 +48,7 @@ export function CalendarConnect() {
       {connected ? (
         <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
           <span className="text-muted-foreground">Busy times update every few minutes.</span>
-          <button onClick={() => send(null)} disabled={busy} className="rounded-full border-[1.5px] px-3.5 py-1.5 font-bold">Disconnect</button>
+          <button onClick={() => send(null)} disabled={busy} className="rounded-full border px-3.5 py-1.5 font-bold">Disconnect</button>
         </div>
       ) : (
         <>

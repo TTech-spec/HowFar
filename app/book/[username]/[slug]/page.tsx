@@ -468,7 +468,7 @@ export default function BookingFlowPage() {
                   )}
                   {bookingId && <TelegramButton bookingId={bookingId} />}
                   {paid && (
-                    <p className="mt-4 w-full rounded-xl border-[1.5px] border-foreground bg-accent/40 p-3 text-sm">
+                    <p className="mt-4 w-full rounded-xl border border-foreground bg-accent/40 p-3 text-sm">
                       This session costs <b>{formatMoney(event.price)}</b>. {host.name.split(" ")[0]} will tell you how to pay.
                     </p>
                   )}
@@ -526,7 +526,7 @@ function TelegramButton({ bookingId }: { bookingId: string }) {
   }, [bookingId]);
   if (!url) return null;
   return (
-    <a href={url} target="_blank" rel="noreferrer" className="pressable mt-2 flex w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-foreground py-3 text-center font-bold">
+    <a href={url} target="_blank" rel="noreferrer" className="pressable mt-2 flex w-full items-center justify-center gap-2 rounded-full border border-foreground py-3 text-center font-bold">
       <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden><path d="M21.9 4.3 18.6 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.3-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L5.9 13.5 1 12c-1.1-.3-1.1-1.1.2-1.6L20.6 3c.9-.3 1.7.2 1.3 1.3Z"/></svg>
       Get reminders on Telegram
     </a>

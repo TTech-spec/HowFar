@@ -170,7 +170,7 @@ function Tile({ trackRef, raised, saver, handOrder, className, compact, mirror =
   const isScreen = trackRef.source === Track.Source.ScreenShare;
   const showVideo = isTrackReference(trackRef) && !trackRef.publication.isMuted && (!saver || isScreen || p.isLocal);
   return (
-    <div className={cn("relative size-full min-h-0 overflow-hidden rounded-2xl bg-stage-tile ring-2 transition-shadow sm:rounded-3xl", p.isSpeaking ? "ring-accent shadow-[0_0_0_4px_rgb(247_210_30/0.25)]" : p.isLocal ? "ring-white/25" : "ring-white/5", className)}>
+    <div className={cn("relative size-full min-h-0 overflow-hidden rounded-2xl bg-stage-tile ring-2 transition-shadow sm:rounded-3xl", p.isSpeaking ? "ring-accent shadow-[0_0_0_4px_rgb(194_81_42/0.15)]" : p.isLocal ? "ring-white/25" : "ring-white/5", className)}>
       {showVideo ? (
         <VideoTrack trackRef={trackRef} className={cn("size-full object-cover", isScreen && "object-contain", p.isLocal && !isScreen && mirror && "-scale-x-100")} />
       ) : (

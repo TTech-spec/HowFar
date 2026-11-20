@@ -293,7 +293,7 @@ export function Copilot({ open, onClose, roomName, sharing }: { open: boolean; o
           exit={{ opacity: 0, y: 20 }}
           transition={{ type: "spring", stiffness: 380, damping: 34 }}
           aria-label="Your private assistant"
-          className="absolute inset-x-2 bottom-[84px] z-30 flex max-h-[62%] flex-col gap-2.5 overflow-hidden rounded-[1.4rem] border-[1.5px] border-[#f2c9b6]/35 bg-[#1f1d2b] p-3 text-[#f6f2ee] shadow-2xl sm:inset-x-auto sm:top-3 sm:right-3 sm:bottom-[84px] sm:max-h-none sm:w-[340px]"
+          className="absolute inset-x-2 bottom-[84px] z-30 flex max-h-[62%] flex-col gap-2.5 overflow-hidden rounded-[1.4rem] border border-[#f2c9b6]/35 bg-[#1f1d2b] p-3 text-[#f6f2ee] shadow-2xl sm:inset-x-auto sm:top-3 sm:right-3 sm:bottom-[84px] sm:max-h-none sm:w-[340px]"
         >
           <div className="flex items-center gap-2">
             <span className="relative size-8 shrink-0 overflow-hidden rounded-full bg-[#1f1d2b]">
@@ -316,7 +316,7 @@ export function Copilot({ open, onClose, roomName, sharing }: { open: boolean; o
                 </button>
               ))}
             </div>
-            <button onClick={() => setMode((m) => (m === "meeting" ? "interview" : "meeting"))} title="Switch between meeting help and interviewer help" className="shrink-0 rounded-full border-[1.5px] border-[#f6f2ee]/25 px-2 py-1 text-[11px] font-bold">
+            <button onClick={() => setMode((m) => (m === "meeting" ? "interview" : "meeting"))} title="Switch between meeting help and interviewer help" className="shrink-0 rounded-full border border-[#f6f2ee]/25 px-2 py-1 text-[11px] font-bold">
               {mode === "meeting" ? "Meeting" : "Interviewing"}
             </button>
           </div>
@@ -376,7 +376,7 @@ export function Copilot({ open, onClose, roomName, sharing }: { open: boolean; o
                   const done = answered.has(q.id);
                   return (
                     <div key={q.id} className={cn("flex items-start gap-2 rounded-xl bg-white/[0.06] p-2 text-[12.5px] leading-snug", done && "opacity-50")}>
-                      <button onClick={() => setAnswered((s) => { const n = new Set(s); if (done) n.delete(q.id); else n.add(q.id); return n; })} aria-label={done ? "Mark as open" : "Mark as answered"} className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded border-[1.5px] border-[#f6f2ee]/50", done && "border-[#a8b89a] bg-[#a8b89a] text-[#1f1d2b]")}>
+                      <button onClick={() => setAnswered((s) => { const n = new Set(s); if (done) n.delete(q.id); else n.add(q.id); return n; })} aria-label={done ? "Mark as open" : "Mark as answered"} className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded border border-[#f6f2ee]/50", done && "border-[#a8b89a] bg-[#a8b89a] text-[#1f1d2b]")}>
                         {done && <Check className="size-3" strokeWidth={3} />}
                       </button>
                       <span><b>{q.who}</b> · {Math.max(1, Math.round((Date.now() - q.t) / 60e3))} min ago<br />“{q.text}”</span>
@@ -392,16 +392,16 @@ export function Copilot({ open, onClose, roomName, sharing }: { open: boolean; o
                 ))}
                 {people && people.length === 0 && <p className="px-1 py-2 text-[12.5px] text-[#f6f2ee]/60">Nobody else has said much yet.</p>}
                 <p className="px-1 text-[11.5px] text-[#f6f2ee]/50">{speakers.map(([n, c]) => `${n} ${c}`).join(" · ") || "No one has spoken yet."}</p>
-                <button onClick={loadPeople} className="self-start rounded-full border-[1.5px] border-[#f6f2ee]/25 px-3 py-1 text-[12px] font-bold">Refresh</button>
+                <button onClick={loadPeople} className="self-start rounded-full border border-[#f6f2ee]/25 px-3 py-1 text-[12px] font-bold">Refresh</button>
               </>
             )}
 
             {tab === "notes" && (
               <>
                 <div className="flex flex-wrap gap-1.5">
-                  <button onClick={() => run("summary")} className="rounded-full border-[1.5px] border-[#f6f2ee]/25 px-3 py-1.5 text-[12px] font-bold">Summarise so far</button>
-                  <button onClick={() => run("catchup", undefined)} className="rounded-full border-[1.5px] border-[#f6f2ee]/25 px-3 py-1.5 text-[12px] font-bold">What did I miss?</button>
-                  <button onClick={() => run("ask", mode === "interview" ? "What should I still ask before the interview ends?" : "What are the next steps?")} className="rounded-full border-[1.5px] border-[#f6f2ee]/25 px-3 py-1.5 text-[12px] font-bold">{mode === "interview" ? "What’s not covered?" : "Next steps"}</button>
+                  <button onClick={() => run("summary")} className="rounded-full border border-[#f6f2ee]/25 px-3 py-1.5 text-[12px] font-bold">Summarise so far</button>
+                  <button onClick={() => run("catchup", undefined)} className="rounded-full border border-[#f6f2ee]/25 px-3 py-1.5 text-[12px] font-bold">What did I miss?</button>
+                  <button onClick={() => run("ask", mode === "interview" ? "What should I still ask before the interview ends?" : "What are the next steps?")} className="rounded-full border border-[#f6f2ee]/25 px-3 py-1.5 text-[12px] font-bold">{mode === "interview" ? "What’s not covered?" : "Next steps"}</button>
                 </div>
                 {notes ? (
                   <div className="rounded-2xl bg-[#f6f2ee] p-3 text-[12.5px] leading-relaxed whitespace-pre-wrap text-[#1f1d2b]">

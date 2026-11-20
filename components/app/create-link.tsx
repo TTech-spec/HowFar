@@ -80,7 +80,7 @@ export function CreateLink({ hostId, onCreated, children }: { hostId: string | n
               <DialogTitle>Your link is ready</DialogTitle>
               <DialogDescription>Send it to anyone you want to meet.</DialogDescription>
             </DialogHeader>
-            <button onClick={copy} className="flex items-center gap-2 rounded-xl border-[1.5px] bg-muted/50 px-3 py-3 text-left">
+            <button onClick={copy} className="flex items-center gap-2 rounded-xl border bg-muted/50 px-3 py-3 text-left">
               <span className="min-w-0 flex-1 truncate font-mono text-sm">{url.replace(/^https?:\/\//, "")}</span>
               {copied ? <Check className="size-4 shrink-0 text-success" /> : <Copy className="size-4 shrink-0" />}
             </button>

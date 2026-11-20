@@ -76,7 +76,7 @@ export default function TeamInvitePage() {
             ) : (
               <div className="mt-6 grid gap-2">
                 <Link href="/signup" className="pressable rounded-full bg-foreground py-3.5 font-bold text-background">Create a free account</Link>
-                <Link href="/login" className="rounded-full border-[1.5px] py-3 font-bold">I already have an account</Link>
+                <Link href="/login" className="rounded-full border py-3 font-bold">I already have an account</Link>
               </div>
             )}
             <p className="mt-4 text-xs text-muted-foreground">You keep your own HowFar account. You can leave the team any time in Settings.</p>

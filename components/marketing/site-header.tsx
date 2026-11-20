@@ -64,7 +64,7 @@ export function SiteHeader({ overHero = false }: { overHero?: boolean }) {
           <Link href="/login" className="hidden rounded-full px-4 py-2 text-[15px] font-bold hover:bg-muted sm:block">
             Log in
           </Link>
-          <Link href="/signup" className="rounded-full border-[1.5px] border-current px-4 py-2 text-[15px] font-bold transition-opacity hover:opacity-80 md:px-5 md:py-2.5">
+          <Link href="/signup" className="rounded-full border border-current px-4 py-2 text-[15px] font-bold transition-opacity hover:opacity-80 md:px-5 md:py-2.5">
             get howfar
           </Link>
         </div>

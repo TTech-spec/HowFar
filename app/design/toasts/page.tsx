@@ -14,8 +14,8 @@ export default function ToastPreview() {
     <main className="grid min-h-dvh place-items-center bg-background p-6">
       <div className="flex flex-wrap justify-center gap-2">
         <button onClick={() => toast.success("Profile saved")} className="rounded-full bg-foreground px-4 py-2 text-sm font-bold text-background">Success</button>
-        <button onClick={() => toast.error("Couldn’t save", { description: "That username is taken." })} className="rounded-full border-[1.5px] border-foreground px-4 py-2 text-sm font-bold">Error</button>
-        <button onClick={() => toast("Link copied", { action: { label: "Undo", onClick: () => {} } })} className="rounded-full border-[1.5px] border-foreground px-4 py-2 text-sm font-bold">Plain</button>
+        <button onClick={() => toast.error("Couldn’t save", { description: "That username is taken." })} className="rounded-full border border-foreground px-4 py-2 text-sm font-bold">Error</button>
+        <button onClick={() => toast("Link copied", { action: { label: "Undo", onClick: () => {} } })} className="rounded-full border border-foreground px-4 py-2 text-sm font-bold">Plain</button>
         <button id="all" onClick={all} className="rounded-full bg-accent px-4 py-2 text-sm font-bold">Show all</button>
       </div>
     </main>

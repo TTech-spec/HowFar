@@ -34,7 +34,7 @@ function CountryPicker({ value, onPick }: { value: string; onPick: (c: Country) 
     : [...POPULAR.map((code) => all.find((c) => c.code === code)!), ...(POPULAR.includes(value) ? [] : all.filter((c) => c.code === value))];
   return (
     <div className="space-y-2">
-      <label className="flex items-center gap-2 rounded-[1.1rem] border-[1.5px] bg-card px-4 py-3 focus-within:border-foreground focus-within:shadow-[0_0_0_4px_rgb(247_210_30/0.45)]">
+      <label className="flex items-center gap-2 rounded-[1.1rem] border bg-card px-4 py-3 focus-within:border-foreground focus-within:shadow-[0_0_0_4px_rgb(194_81_42/0.25)]">
         <Search className="size-5 shrink-0 text-muted-foreground" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your country" aria-label="Search your country" className="w-full min-w-0 bg-transparent text-[17px] outline-none" autoComplete="off" />
         {q && (
@@ -144,7 +144,7 @@ function Box({ label, children, error, active }: { label: string; children: Reac
     <div>
       <label
         className={cn(
-          "block rounded-[1.1rem] border-[1.5px] bg-card px-4 py-2.5 transition-[border-color,box-shadow] focus-within:border-foreground focus-within:shadow-[0_0_0_4px_rgb(247_210_30/0.45)]",
+          "block rounded-[1.1rem] border bg-card px-4 py-2.5 transition-[border-color,box-shadow] focus-within:border-foreground focus-within:shadow-[0_0_0_4px_rgb(194_81_42/0.25)]",
           error ? "border-destructive" : active ? "border-foreground" : "border-border"
         )}
       >
@@ -423,7 +423,7 @@ export default function OnboardingPage() {
                   <>
                     <h1 className="text-[34px] leading-[1.02] font-bold tracking-[-0.03em]">What best describes you?</h1>
                     <p className="-mt-1 text-base text-muted-foreground">Pick what fits you. One is enough. Tap again to unselect.</p>
-                    <div className="grid grid-cols-1 overflow-hidden rounded-[1.5rem] border-[1.5px] bg-card md:grid-cols-3 md:divide-x">
+                    <div className="grid grid-cols-1 overflow-hidden rounded-[1.5rem] border bg-card md:grid-cols-3 md:divide-x">
                       {roleGroups.map((g) => (
                         <fieldset key={g.field} className="border-b p-5 last:border-b-0 md:border-b-0 md:p-7">
                           <legend className="sr-only">{g.title}</legend>
@@ -439,7 +439,7 @@ export default function OnboardingPage() {
                                   aria-pressed={on}
                                   onClick={() => form.setValue(g.field, on ? "" : o.v, { shouldValidate: true })}
                                   className={cn(
-                                    "relative rounded-2xl border-[1.5px] px-3 py-2.5 text-left transition-colors md:border-transparent md:px-3 md:py-3",
+                                    "relative rounded-2xl border px-3 py-2.5 text-left transition-colors md:border-transparent md:px-3 md:py-3",
                                     on ? "border-foreground bg-accent text-[#1f1d2b] md:border-foreground" : "hover:bg-muted"
                                   )}
                                 >
@@ -461,7 +461,7 @@ export default function OnboardingPage() {
                                 {...form.register("industry_other")}
                                 maxLength={60}
                                 placeholder="e.g. Photographer, Lawyer, Fitness coach"
-                                className={cn("w-full rounded-2xl border-[1.5px] bg-background px-3 py-2.5 text-[15px] outline-none focus:border-foreground", form.formState.errors.industry_other ? "border-destructive" : "border-border")}
+                                className={cn("w-full rounded-2xl border bg-background px-3 py-2.5 text-[15px] outline-none focus:border-foreground", form.formState.errors.industry_other ? "border-destructive" : "border-border")}
                               />
                               {form.formState.errors.industry_other && <p className="mt-1.5 text-[13px] font-semibold text-destructive">Tell us what you do</p>}
                             </motion.div>
@@ -581,8 +581,8 @@ function OnboardingAside({ step, done, firstName, values }: { step: number; done
   const name = firstName && firstName !== "there" ? firstName : "Your name";
   return (
     <aside className="sticky top-0 hidden h-dvh flex-col justify-between overflow-hidden bg-[#f2c9b6] p-10 text-[#1f1d2b] lg:flex">
-      <div className="pointer-events-none absolute -right-24 -bottom-24 size-80 rounded-full border-[1.5px] border-[#1f1d2b]/15" aria-hidden />
-      <div className="pointer-events-none absolute -right-10 -bottom-10 size-48 rounded-full border-[1.5px] border-[#1f1d2b]/15" aria-hidden />
+      <div className="pointer-events-none absolute -right-24 -bottom-24 size-80 rounded-full border border-[#1f1d2b]/15" aria-hidden />
+      <div className="pointer-events-none absolute -right-10 -bottom-10 size-48 rounded-full border border-[#1f1d2b]/15" aria-hidden />
       <Logo />
       <div className="relative space-y-8">
         <div>
@@ -593,8 +593,8 @@ function OnboardingAside({ step, done, firstName, values }: { step: number; done
           {stepTitles.map((s, i) => {
             const state = done || i < step ? "done" : i === step ? "now" : "next";
             return (
-              <li key={s.t} className={cn("flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors", state === "now" && "bg-[#f6f2ee] shadow-[3px_3px_0_#1f1d2b] ring-[1.5px] ring-[#1f1d2b]")}>
-                <span className={cn("grid size-8 shrink-0 place-items-center rounded-full border-[1.5px] border-[#1f1d2b] text-sm font-bold", state === "done" ? "bg-[#1f1d2b] text-[#f2c9b6]" : state === "now" ? "bg-[#f2c9b6]" : "bg-transparent opacity-50")}>
+              <li key={s.t} className={cn("flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors", state === "now" && "bg-[#f6f2ee] ring-[1.5px] ring-[#1f1d2b]")}>
+                <span className={cn("grid size-8 shrink-0 place-items-center rounded-full border border-[#1f1d2b] text-sm font-bold", state === "done" ? "bg-[#1f1d2b] text-[#f2c9b6]" : state === "now" ? "bg-[#f2c9b6]" : "bg-transparent opacity-50")}>
                   {state === "done" ? <Check className="size-4" strokeWidth={3} /> : i + 1}
                 </span>
                 <span className={cn(state === "next" && "opacity-50")}>
@@ -606,10 +606,10 @@ function OnboardingAside({ step, done, firstName, values }: { step: number; done
           })}
         </ol>
       </div>
-      <motion.div layout className="relative rounded-[1.5rem] border-[1.5px] border-[#1f1d2b] bg-[#f6f2ee] p-5 shadow-[5px_5px_0_#1f1d2b]">
+      <motion.div layout className="relative rounded-[1.5rem] border border-[#1f1d2b] bg-[#f6f2ee] p-5">
         <p className="text-[11px] font-bold tracking-[0.14em] text-[#1f1d2b]/55 uppercase">Your booking page</p>
         <div className="mt-3 flex items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full border-[1.5px] border-[#1f1d2b] bg-[#f2c9b6] text-lg font-bold">{firstName && firstName !== "there" ? name.slice(0, 1).toUpperCase() : "?"}</span>
+          <span className="grid size-12 shrink-0 place-items-center rounded-full border border-[#1f1d2b] bg-[#f2c9b6] text-lg font-bold">{firstName && firstName !== "there" ? name.slice(0, 1).toUpperCase() : "?"}</span>
           <div className="min-w-0">
             <p className="truncate text-lg leading-tight font-bold">{name}</p>
             <p className="truncate text-sm text-[#1f1d2b]/65">howfar.app/{values.username || "your-link"}</p>
@@ -617,9 +617,9 @@ function OnboardingAside({ step, done, firstName, values }: { step: number; done
         </div>
         <div className="mt-4 flex flex-wrap gap-1.5 text-[12.5px] font-bold">
           {industry && <span className="rounded-full bg-[#1f1d2b] px-2.5 py-1 text-[#f6f2ee]">{industry}</span>}
-          {size && <span className="rounded-full border-[1.5px] border-[#1f1d2b] px-2.5 py-0.5">{size}</span>}
+          {size && <span className="rounded-full border border-[#1f1d2b] px-2.5 py-0.5">{size}</span>}
           {country && (
-            <span className="rounded-full border-[1.5px] border-[#1f1d2b] px-2.5 py-0.5">
+            <span className="rounded-full border border-[#1f1d2b] px-2.5 py-0.5">
               {country.flag} {country.name}
             </span>
           )}

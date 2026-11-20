@@ -288,7 +288,7 @@ function HrBoard({ bookings, scorecards, onScored, hostId, approve }: { bookings
           <List items={h.toScore.slice(0, 4)} empty="All interviews are scored." render={(b) => (
             <>
               <span className="min-w-0 flex-1 truncate">{b.name} · {fmtDay(b.start)}</span>
-              <motion.button whileTap={{ scale: 0.94 }} onClick={() => setScoring(b)} className="shrink-0 rounded-full border-[1.5px] border-foreground px-3 py-1 text-xs font-bold">
+              <motion.button whileTap={{ scale: 0.94 }} onClick={() => setScoring(b)} className="shrink-0 rounded-full border border-foreground px-3 py-1 text-xs font-bold">
                 Score now
               </motion.button>
             </>
@@ -374,7 +374,7 @@ function ScoreDialog({ booking, hostId, onClose, onSaved }: { booking: BookingRo
           ))}
           <div className="grid grid-cols-3 gap-2 pt-1">
             {(["hire", "maybe", "no"] as const).map((d) => (
-              <button key={d} onClick={() => setDecision(d)} aria-pressed={decision === d} className={cn("rounded-full border-[1.5px] py-2 text-sm font-bold capitalize", decision === d ? "border-foreground bg-foreground text-background" : "border-border")}>
+              <button key={d} onClick={() => setDecision(d)} aria-pressed={decision === d} className={cn("rounded-full border py-2 text-sm font-bold capitalize", decision === d ? "border-foreground bg-foreground text-background" : "border-border")}>
                 {d}
               </button>
             ))}

@@ -315,7 +315,7 @@ export function VoiceAssistant() {
                 {phase === "idle" && (
                   <div className="flex flex-wrap gap-1.5">
                     {chips.map((c) => (
-                      <button key={c.label} onClick={() => { handsFree.current = canListen; ask(c.q); }} className="rounded-full border-[1.5px] border-[#f6f2ee]/25 px-3 py-1.5 text-[12.5px] font-bold">
+                      <button key={c.label} onClick={() => { handsFree.current = canListen; ask(c.q); }} className="rounded-full border border-[#f6f2ee]/25 px-3 py-1.5 text-[12.5px] font-bold">
                         {c.label}
                       </button>
                     ))}

@@ -45,7 +45,7 @@ export function NotificationList({ n, onNavigate, cards = false }: { n: Hook; on
             key={f}
             onClick={() => setFilter(f)}
             aria-pressed={filter === f}
-            className={cn("rounded-full border-[1.5px] px-3.5 py-1.5 text-[13px] font-bold", filter === f ? "border-foreground bg-foreground text-background" : "border-border bg-card")}
+            className={cn("rounded-full border px-3.5 py-1.5 text-[13px] font-bold", filter === f ? "border-foreground bg-foreground text-background" : "border-border bg-card")}
           >
             {f === "all" ? "All" : `Unread${n.unread ? ` · ${n.unread}` : ""}`}
           </button>
@@ -53,7 +53,7 @@ export function NotificationList({ n, onNavigate, cards = false }: { n: Hook; on
       </div>
       {!n.loading && list.length === 0 && (
         <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
-          <span className="grid size-16 place-items-center rounded-full border-[1.5px] border-border bg-card">
+          <span className="grid size-16 place-items-center rounded-full border border-border bg-card">
             <Bell className="size-7" />
           </span>
           <p className="text-lg font-bold">You’re all caught up</p>
@@ -73,11 +73,11 @@ export function NotificationList({ n, onNavigate, cards = false }: { n: Hook; on
                     key={x.id}
                     className={cn(
                       "flex gap-3 px-4 py-3",
-                      cards ? "rounded-[1.25rem] border-[1.5px] bg-card" : unread && "bg-background",
+                      cards ? "rounded-[1.25rem] border bg-card" : unread && "bg-background",
                       cards && (x.live ? "border-foreground" : "border-border")
                     )}
                   >
-                    <span className={cn("grid size-10 shrink-0 place-items-center rounded-full border-[1.5px] [&_svg]:size-[18px]", s.badge)}>
+                    <span className={cn("grid size-10 shrink-0 place-items-center rounded-full border [&_svg]:size-[18px]", s.badge)}>
                       <s.icon />
                     </span>
                     <button onClick={() => open(x)} className="min-w-0 flex-1 text-left">
@@ -87,7 +87,7 @@ export function NotificationList({ n, onNavigate, cards = false }: { n: Hook; on
                     <div className="flex shrink-0 flex-col items-end gap-2">
                       <span className="text-xs text-muted-foreground">{x.live ? "" : timeAgo(x.created_at)}</span>
                       {x.live ? (
-                        <Link href={x.href ?? "/meetings"} onClick={onNavigate} className="rounded-full border-[1.5px] border-foreground bg-[#f2c9b6] px-3 py-1 text-[13px] font-bold text-[#1f1d2b]">
+                        <Link href={x.href ?? "/meetings"} onClick={onNavigate} className="rounded-full border border-foreground bg-[#f2c9b6] px-3 py-1 text-[13px] font-bold text-[#1f1d2b]">
                           Join
                         </Link>
                       ) : (
@@ -198,7 +198,7 @@ export function PushCard({ userId }: { userId: string | null }) {
                 localStorage.setItem("hf-push-dismissed", "1");
               } catch {}
             }}
-            className="h-11 rounded-full border-[1.5px] border-[#1f1d2b] px-4 text-[15px] font-bold"
+            className="h-11 rounded-full border border-[#1f1d2b] px-4 text-[15px] font-bold"
           >
             Not now
           </button>
@@ -220,7 +220,7 @@ export function NotificationSettings({ n }: { n: Hook }) {
     { key: "joins", label: "Someone joins my room" },
   ];
   return (
-    <div id="settings" className="mx-3 space-y-3 rounded-[1.25rem] border-[1.5px] bg-card p-4">
+    <div id="settings" className="mx-3 space-y-3 rounded-[1.25rem] border bg-card p-4">
       <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">Tell me when</p>
       {rows.map((r) => (
         <label key={r.key} className="flex items-center justify-between gap-3 text-[15px]">

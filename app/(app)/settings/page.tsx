@@ -1,5 +1,12 @@
 "use client";
-import { PageHeader } from "@/components/app/page-header";
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useApp } from "@/components/providers";
+import { verticals } from "@/lib/verticals";
+import { useAvailability, useEventTypes, useSession } from "@/lib/data";
+import { getSupabase } from "@/lib/supabase/client";
+import { PersonAvatar, SectionLabel, ZIcon } from "@/components/app/zora";
 import { ProfileCard } from "@/components/app/profile-card";
 import { CallSettings } from "@/components/app/call-settings";
 import { VoiceOfferSwitch } from "@/components/app/voice-assistant";
@@ -7,17 +14,106 @@ import { ReminderSettings } from "@/components/app/reminder-settings";
 import { DeleteAccount } from "@/components/app/delete-account";
 import { CalendarConnect } from "@/components/app/calendar-connect";
 import { TeamSettings } from "@/components/app/team-settings";
+import { Megaphone, Moon } from "lucide-react";
 
-export default function SettingsPage() {
+type RowProps = { icon: React.ReactNode; label: string; value?: string; href?: string; onClick?: () => void };
+
+function Row({ icon, label, value, href, onClick }: RowProps) {
+  const inner = (
+    <>
+      <span className="grid size-5 shrink-0 place-items-center">{icon}</span>
+      <span className="min-w-0 flex-1 truncate text-base">{label}</span>
+      {value && <span className="shrink-0 text-sm text-ink-muted">{value}</span>}
+      <ZIcon name="chevron" className="size-4 text-ink-muted" />
+    </>
+  );
+  const cls = "flex h-14 w-full items-center gap-3.5 border-b border-line text-left last:border-b-0";
+  return href ? (
+    <Link href={href} className={cls}>
+      {inner}
+    </Link>
+  ) : (
+    <button onClick={onClick} className={cls}>
+      {inner}
+    </button>
+  );
+}
+const Group = ({ children }: { children: React.ReactNode }) => <div className="mt-2 rounded-lg bg-surface px-4">{children}</div>;
+
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+/** You: tap your face, top right of every tab. Everything about you and how the app behaves. */
+export default function YouPage() {
+  const router = useRouter();
+  const { vertical, theme, toggleTheme, dataSaver, setDataSaver } = useApp();
+  const t = verticals[vertical];
+  const { profile } = useSession();
+  const eventTypes = useEventTypes();
+  const availability = useAvailability();
+  const name = profile?.full_name || "You";
+  const handle = profile?.username ?? "";
+  const [host, setHost] = React.useState("");
+  React.useEffect(() => setHost(window.location.host), []);
+
+  const open = DAYS.filter((d) => (availability.weekly[d] ?? []).length > 0).map((d) => d.slice(0, 3));
+  const hours = open.length === 0 ? "Not set" : open.length === 1 ? open[0] : `${open[0]}–${open[open.length - 1]}`;
+  const types = eventTypes.rows.length;
+
+  async function signOut() {
+    await getSupabase()?.auth.signOut();
+    router.push("/login");
+    router.refresh();
+  }
+
   return (
-    <div>
-      <PageHeader title="Settings" description="Your profile, booking link and how your calls look." />
-      <ProfileCard />
-      <CalendarConnect />
+    <div className="mx-auto max-w-2xl">
+      <button onClick={() => router.back()} aria-label="Back" className="-ml-2.5 grid size-11 place-items-center lg:hidden">
+        <ZIcon name="back" />
+      </button>
+      <div className="pt-3 lg:pt-0">
+        <PersonAvatar name={name} src={profile?.avatar_url} size={72} />
+      </div>
+      <p className="mt-3.5 truncate text-sm text-ink-muted">{handle ? `@${handle} · ${host}/book/${handle}` : "Pick a username below to get your booking link"}</p>
+      <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{name}</h1>
+
+      <SectionLabel className="mt-[22px]">Your {t.meetings.toLowerCase()}</SectionLabel>
+      <Group>
+        <Row icon={<ZIcon name="calendar-sm" className="size-5" />} label="Booking links" value={`${types} ${types === 1 ? "type" : "types"}`} href="/event-types" />
+        <Row icon={<ZIcon name="clock" className="size-5" />} label="Availability" value={hours} href="/availability" />
+        <Row icon={<ZIcon name="bell" className="size-5" />} label="Reminders" href="#reminders" />
+      </Group>
+
+      <SectionLabel className="mt-[18px]">Money</SectionLabel>
+      <Group>
+        <Row icon={<ZIcon name="card" className="size-5" />} label={t.money} href="/giving" />
+      </Group>
+
+      <SectionLabel className="mt-[18px]">App</SectionLabel>
+      <Group>
+        <Row icon={<Megaphone className="size-5" strokeWidth={1.6} />} label="Messages" href="/messages" />
+        <Row icon={<ZIcon name="leaf" className="size-5" />} label="Data saver" value={dataSaver ? "On" : "Off"} onClick={() => setDataSaver(!dataSaver)} />
+        <Row icon={<ZIcon name="globe" className="size-5" />} label="Calendar" href="#calendar" />
+        <Row icon={<Moon className="size-5" strokeWidth={1.6} />} label="Dark mode" value={theme === "dark" ? "On" : "Off"} onClick={toggleTheme} />
+      </Group>
+
+      <SectionLabel className="mt-8">Your profile</SectionLabel>
+      <div className="mt-2">
+        <ProfileCard />
+      </div>
+      <div id="calendar" className="scroll-mt-6">
+        <CalendarConnect />
+      </div>
       <TeamSettings />
-      <ReminderSettings />
+      <div id="reminders" className="scroll-mt-6">
+        <ReminderSettings />
+      </div>
       <CallSettings />
-      <div className="mt-6"><VoiceOfferSwitch /></div>
+      <div className="mt-6">
+        <VoiceOfferSwitch />
+      </div>
+      <button onClick={signOut} className="mt-6 h-14 w-full rounded-full border border-line-strong text-[15px]">
+        Sign out
+      </button>
       <DeleteAccount />
     </div>
   );

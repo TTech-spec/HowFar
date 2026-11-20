@@ -1,23 +1,38 @@
 "use client";
 import * as React from "react";
-import Link from "next/link";
-import { Layers, Megaphone, Radio } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useApp } from "@/components/providers";
+import { useSession } from "@/lib/data";
 import { useMeetings, startInstantMeeting } from "@/lib/meetings";
 import { verticals } from "@/lib/verticals";
+import { CreateLink } from "@/components/app/create-link";
+import { ZIcon } from "@/components/app/zora";
 
-/** The global "+ New" entry point: bottom sheet on mobile, dialog on desktop. */
+const rowClass = "flex h-[76px] w-full items-center gap-4 rounded-lg bg-surface px-4 text-left transition-colors hover:bg-surface/70";
+
+function Row({ icon, label, primary }: { icon: string; label: string; primary?: boolean }) {
+  return (
+    <>
+      <span className={`grid size-12 shrink-0 place-items-center rounded-full ${primary ? "bg-brand text-white" : "bg-surface-sunk text-ink"}`}>
+        <ZIcon name={icon} className="size-[22px]" />
+      </span>
+      <span className="font-display text-lg font-bold">{label}</span>
+    </>
+  );
+}
+
+/** The Meet sheet: every way to meet starts here. Bottom sheet on mobile, dialog on desktop. */
 export function NewActionSheet({ children }: { children: React.ReactNode }) {
   const { vertical } = useApp();
   const t = verticals[vertical];
   const [open, setOpen] = React.useState(false);
   const router = useRouter();
-  const { userId } = useMeetings();
-  async function instant(e: React.MouseEvent) {
-    e.preventDefault();
+  const { profile } = useSession();
+  const { userId, reload } = useMeetings();
+
+  async function instant() {
     if (!userId) return void toast.error("Log in to start a meeting");
     try {
       const room = await startInstantMeeting(userId, `Instant ${t.meeting.toLowerCase()}`);
@@ -27,37 +42,36 @@ export function NewActionSheet({ children }: { children: React.ReactNode }) {
       toast.error("Couldn’t start the room", { description: (err as Error).message });
     }
   }
-  const actions = [
-    { href: "#instant", icon: Radio, title: `Start instant ${t.meeting.toLowerCase()}`, desc: "Audio-first room, share the link" },
-    { href: "/event-types/new", icon: Layers, title: "New event type", desc: "A bookable page in under 5 minutes" },
-    { href: "/messages", icon: Megaphone, title: "Broadcast message", desc: "WhatsApp, SMS and email" },
-  ];
+  function shareBookingLink() {
+    setOpen(false);
+    if (!profile?.username) return void router.push("/settings");
+    navigator.clipboard.writeText(`${window.location.origin}/book/${profile.username}`).then(() => toast.success("Booking link copied"));
+    router.push("/event-types");
+  }
+  function go(href: string) {
+    setOpen(false);
+    router.push(href);
+  }
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Create</DialogTitle>
-          <DialogDescription>What would you like to set up?</DialogDescription>
-        </DialogHeader>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {actions.map((a) => (
-            <Link
-              key={a.title}
-              href={a.href}
-              onClick={(e) => (a.href === "#instant" ? instant(e) : setOpen(false))}
-              className="flex items-start gap-3 rounded-xl border bg-card p-3 transition-colors hover:border-primary/40 hover:bg-secondary/50"
-            >
-              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-secondary text-primary">
-                <a.icon className="size-5" />
-              </span>
-              <span>
-                <span className="block text-sm font-semibold">{a.title}</span>
-                <span className="block text-xs text-muted-foreground">{a.desc}</span>
-              </span>
-            </Link>
-          ))}
-        </div>
+      <DialogContent showClose={false} className="mx-2 mb-2 w-auto gap-2 rounded-[34px] bg-background px-5 pt-3 pb-6 sm:mx-0 sm:mb-0 sm:w-full sm:max-w-[420px] sm:pt-6">
+        <DialogTitle className="sr-only">Meet</DialogTitle>
+        <CreateLink hostId={userId} onCreated={reload}>
+          <button className={rowClass}>
+            <Row icon="video" label={`New ${t.meeting.toLowerCase()}`} primary />
+          </button>
+        </CreateLink>
+        <button className={rowClass} onClick={instant}>
+          <Row icon="link" label="Meet now with a link" />
+        </button>
+        <button className={rowClass} onClick={shareBookingLink}>
+          <Row icon="calendar" label="Share your booking link" />
+        </button>
+        <button className={rowClass} onClick={() => go("/event-types/new")}>
+          <Row icon="plus" label="New booking link" />
+        </button>
       </DialogContent>
     </Dialog>
   );

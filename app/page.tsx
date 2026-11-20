@@ -120,7 +120,7 @@ export default function Landing() {
             <Link href="/login" className="hover:opacity-70">
               Log in
             </Link>
-            <InstallAppButton fallbackHref="/signup" className="rounded-full border-[1.5px] border-current px-4 py-2 transition-opacity hover:opacity-80 md:px-5 md:py-2.5">
+            <InstallAppButton fallbackHref="/signup" className="rounded-full border border-current px-4 py-2 transition-opacity hover:opacity-80 md:px-5 md:py-2.5">
               Get HowFar
             </InstallAppButton>
           </nav>

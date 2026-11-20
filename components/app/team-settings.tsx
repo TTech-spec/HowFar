@@ -137,7 +137,7 @@ export function TeamSettings() {
           {ws.teams.map((t) => (
             <div key={t.owner_id} className="mt-2 flex items-center gap-3 text-sm">
               <span className="flex-1"><b>{t.owner_name}</b> · <span className="capitalize">{t.role}</span></span>
-              <button onClick={() => switchWorkspace(t.owner_id)} className="rounded-full border-[1.5px] px-3 py-1 text-xs font-bold">Open</button>
+              <button onClick={() => switchWorkspace(t.owner_id)} className="rounded-full border px-3 py-1 text-xs font-bold">Open</button>
               <button onClick={() => leave(t.owner_id, t.owner_name)} className="rounded-full px-2 py-1 text-xs font-bold text-destructive">Leave</button>
             </div>
           ))}

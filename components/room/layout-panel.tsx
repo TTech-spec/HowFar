@@ -57,7 +57,7 @@ export function LayoutPanel({ prefs, set, saveDefault, inCall = true, phone = fa
                 whileTap={{ scale: 0.94 }}
                 whileHover={{ y: -2 }}
                 onClick={() => set({ layout: l.id })}
-                className={cn("relative flex flex-col gap-1.5 rounded-xl border-[1.5px] p-1.5 text-center text-xs font-bold transition-colors", on ? "border-[#1f1d2b] bg-[var(--accent)]" : "border-[#e4dac0] bg-white")}
+                className={cn("relative flex flex-col gap-1.5 rounded-xl border p-1.5 text-center text-xs font-bold transition-colors", on ? "border-[#1f1d2b] bg-[var(--accent)]" : "border-[#e4dac0] bg-white")}
               >
                 <LayoutPic id={l.id} on={on} />
                 {phone && l.id === "auto" ? "Grid" : l.label}
@@ -93,7 +93,7 @@ export function LayoutPanel({ prefs, set, saveDefault, inCall = true, phone = fa
             const th = THEMES[t];
             const on = prefs.theme === t;
             return (
-              <motion.button key={t} type="button" role="radio" aria-checked={on} whileTap={{ scale: 0.94 }} onClick={() => set({ theme: t })} className={cn("flex flex-col gap-1 rounded-xl border-[1.5px] bg-white p-1.5 text-[11.5px] font-bold", on ? "border-[#1f1d2b]" : "border-[#e4dac0]")}>
+              <motion.button key={t} type="button" role="radio" aria-checked={on} whileTap={{ scale: 0.94 }} onClick={() => set({ theme: t })} className={cn("flex flex-col gap-1 rounded-xl border bg-white p-1.5 text-[11.5px] font-bold", on ? "border-[#1f1d2b]" : "border-[#e4dac0]")}>
                 <span className="grid h-8 grid-cols-2 gap-0.5 rounded-lg p-1" style={{ background: th.stage }}>
                   <i className="block rounded-[3px]" style={{ background: th.tile }} />
                   <i className="block rounded-[3px]" style={{ background: th.tile, boxShadow: `inset 0 0 0 2px ${prefs.accent}` }} />

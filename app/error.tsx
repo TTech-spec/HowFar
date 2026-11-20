@@ -14,7 +14,7 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
           <button onClick={reset} className="rounded-full bg-[#f2c9b6] px-6 py-3 font-bold text-[#1f1d2b]">
             Try again
           </button>
-          <Link href="/" className="rounded-full border-[1.5px] border-foreground px-6 py-3 font-bold">
+          <Link href="/" className="rounded-full border border-foreground px-6 py-3 font-bold">
             Go home
           </Link>
         </div>

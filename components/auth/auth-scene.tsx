@@ -185,7 +185,7 @@ export const FieldBox = React.forwardRef<HTMLInputElement, React.ComponentProps<
       <div>
         <div
           className={cn(
-            "rounded-[1.1rem] border-[1.5px] bg-white px-4 py-2.5 transition-[border-color,box-shadow,background-color] focus-within:border-[#1f1d2b] focus-within:shadow-[0_0_0_4px_rgb(247_210_30/0.45)] lg:rounded-2xl lg:bg-[#f5f3ee] lg:focus-within:bg-white",
+            "rounded-[1.1rem] border bg-white px-4 py-2.5 transition-[border-color,box-shadow,background-color] focus-within:border-[#1f1d2b] focus-within:shadow-[0_0_0_4px_rgb(194_81_42/0.25)] lg:rounded-2xl lg:bg-[#f5f3ee] lg:focus-within:bg-white",
             error ? "border-destructive" : "border-[#e8e2da] lg:border-transparent"
           )}
         >
