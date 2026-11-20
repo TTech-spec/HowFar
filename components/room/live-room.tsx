@@ -287,13 +287,16 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
   React.useEffect(() => {
     remotes.forEach((p) => p.trackPublications.forEach((pub) => pub.source === Track.Source.Camera && "setSubscribed" in pub && (pub as { setSubscribed: (v: boolean) => void }).setSubscribed(!saver)));
     if (!saver) return;
-    // Someone turns their camera on later: don't download it either.
+    // Someone turns their camera on later, or a camera gets auto-subscribed as we join: don't download it.
     const onPublished = (pub: RemoteTrackPublication) => {
       if (pub.source === Track.Source.Camera) pub.setSubscribed(false);
     };
+    const onSubscribed = (_t: unknown, pub: RemoteTrackPublication) => onPublished(pub);
     room.on(RoomEvent.TrackPublished, onPublished);
+    room.on(RoomEvent.TrackSubscribed, onSubscribed);
     return () => {
       room.off(RoomEvent.TrackPublished, onPublished);
+      room.off(RoomEvent.TrackSubscribed, onSubscribed);
     };
   }, [saver, remotes, room]);
 
