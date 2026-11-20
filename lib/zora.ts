@@ -1,0 +1,353 @@
+"use client";
+import * as React from "react";
+import { toast } from "sonner";
+import { getSupabase } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+
+/**
+ * Data for the redesigned app: meetings, invites, "ask to meet" requests, items, people and groups.
+ * With Supabase configured it reads and writes the real tables (supabase/migrations/0016).
+ * Without it (local preview), it keeps the same data in this browser so every flow still works.
+ */
+
+export type AgendaTopic = { title: string; mins: number; state?: "covered" | "moved" | null };
+export type Repeats = "never" | "daily" | "weekly" | "monthly";
+export type Meeting = {
+  room: string;
+  host_id: string | null;
+  title: string;
+  scheduled_for: string | null;
+  duration_min: number;
+  purpose: string | null;
+  agenda: AgendaTopic[];
+  decisions: string[];
+  repeats: Repeats;
+  share_by_link: boolean;
+  group_id: string | null;
+  cancelled_at: string | null;
+  cancel_note: string | null;
+  booking_id: string | null;
+  started_at: string | null;
+  ended_at: string | null;
+  created_at: string;
+};
+export type Invite = { id: string; owner_id: string; room: string; contact_id: string | null; name: string; email: string | null; status: "pending" | "accepted" | "declined"; suggested_for: string | null; responded_at: string | null; created_at: string };
+export type MeetRequest = { id: string; from_id: string; from_name: string; to_contact_id: string | null; to_name: string; to_email: string | null; about: string | null; duration_min: number; options: string[]; status: "pending" | "accepted" | "declined"; picked_for: string | null; room: string | null; created_at: string };
+export type Item = { id: string; owner_id: string; room: string | null; meeting_title: string | null; title: string; assignee_name: string | null; due_on: string | null; done_at: string | null; created_at: string };
+export type Contact = { id: string; owner_id: string; name: string; email: string | null; phone: string | null; created_at: string };
+export type Group = { id: string; owner_id: string; name: string; created_at: string };
+export type GroupMember = { id: string; owner_id: string; group_id: string; contact_id: string };
+export type Me = { id: string; name: string; email: string | null; username: string | null; avatar: string | null };
+
+type Tables = { meetings: Meeting[]; meeting_invites: Invite[]; meet_requests: MeetRequest[]; items: Item[]; contacts: Contact[]; groups: Group[]; group_members: GroupMember[] };
+type TableName = keyof Tables;
+type State = Tables & { me: Me | null; loading: boolean; demo: boolean };
+
+const TABLES: TableName[] = ["meetings", "meeting_invites", "meet_requests", "items", "contacts", "groups", "group_members"];
+const empty: Tables = { meetings: [], meeting_invites: [], meet_requests: [], items: [], contacts: [], groups: [], group_members: [] };
+const KEY = (t: TableName) => (t === "meetings" ? "room" : "id");
+const DEMO_KEY = "hf-demo-db-v1";
+
+let state: State = { ...empty, me: null, loading: true, demo: !isSupabaseConfigured };
+let started = false;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+const set = (patch: Partial<State>) => {
+  state = { ...state, ...patch };
+  emit();
+};
+
+export const uid = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
+export const newRoom = () => uid().replace(/-/g, "").slice(0, 12);
+
+/* ---------- demo data (this browser only) ---------- */
+
+function at(days: number, hour: number, min = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  d.setHours(hour, min, 0, 0);
+  return d.toISOString();
+}
+function seed(): Tables {
+  const me = "demo";
+  const c = (name: string, email: string | null, phone: string | null = null): Contact => ({ id: uid(), owner_id: me, name, email, phone, created_at: at(-30, 9) });
+  const kemi = c("Kemi Eze", "kemi@example.com");
+  const amara = c("Amara Obi", "amara@example.com");
+  const femi = c("Femi Adeyemi", "femi@example.com");
+  const tolu = c("Tolu Bello", "tolu@example.com");
+  const daniel = c("Daniel Musa", "daniel@example.com");
+  const sade = c("Sade Ade", "sade@example.com");
+  const ibrahim = c("Ibrahim Bala", "ibrahim@example.com");
+  const ngozi = c("Ngozi Nwosu", null, "+234 803 555 0142");
+  const choir: Group = { id: uid(), owner_id: me, name: "Grace Chapel Choir", created_at: at(-40, 9) };
+  const brand: Group = { id: uid(), owner_id: me, name: "Brand team", created_at: at(-20, 9) };
+  const gm = (g: Group, x: Contact): GroupMember => ({ id: uid(), owner_id: me, group_id: g.id, contact_id: x.id });
+  const m = (title: string, when: string, extra: Partial<Meeting> = {}): Meeting => ({ room: newRoom(), host_id: me, title, scheduled_for: when, duration_min: 30, purpose: null, agenda: [], decisions: [], repeats: "never", share_by_link: true, group_id: null, cancelled_at: null, cancel_note: null, booking_id: null, started_at: null, ended_at: null, created_at: at(-7, 9), ...extra });
+  const soon = new Date(Date.now() + 40 * 60000);
+  soon.setSeconds(0, 0);
+  const launch = m("Launch date", soon.toISOString(), { agenda: [{ title: "Launch date", mins: 30 }] });
+  const choirPlan = m("Choir planning", at(1, 18), { repeats: "weekly", group_id: choir.id });
+  const hiring = m("Hiring sync", at(6, 9), { repeats: "weekly" });
+  const review = m("Brand review", at(-5, 10), {
+    started_at: at(-5, 10),
+    ended_at: at(-5, 10, 32),
+    agenda: [{ title: "Logo shortlist", mins: 10, state: "covered" }, { title: "Pricing tiers", mins: 15, state: "covered" }, { title: "Launch date", mins: 5, state: "moved" }],
+    decisions: ["Two tiers, not three", "Go with logo option B"],
+  });
+  const oneToOne = m("Kemi · one-to-one", at(-4, 14), { started_at: at(-4, 14), ended_at: at(-4, 14, 28) });
+  const inv = (mt: Meeting, x: Contact, status: Invite["status"], suggested: string | null = null): Invite => ({ id: uid(), owner_id: me, room: mt.room, contact_id: x.id, name: x.name, email: x.email, status, suggested_for: suggested, responded_at: status === "pending" ? null : at(-2, 12), created_at: at(-6, 9) });
+  const item = (title: string, mt: Meeting, assignee: string | null, due: number, done = false): Item => ({ id: uid(), owner_id: me, room: mt.room, meeting_title: mt.title, title, assignee_name: assignee, due_on: at(due, 12).slice(0, 10), done_at: done ? at(-1, 12) : null, created_at: at(-5, 11) });
+  return {
+    contacts: [kemi, amara, femi, tolu, daniel, sade, ibrahim, ngozi],
+    groups: [choir, brand],
+    group_members: [gm(choir, ibrahim), gm(choir, ngozi), gm(choir, sade), gm(choir, femi), gm(brand, amara), gm(brand, tolu), gm(brand, kemi), gm(brand, daniel)],
+    meetings: [launch, choirPlan, hiring, review, oneToOne],
+    meeting_invites: [
+      inv(launch, amara, "accepted"), inv(launch, tolu, "accepted"), inv(launch, kemi, "accepted"), inv(launch, daniel, "accepted"), inv(launch, sade, "pending", at(1, 10)),
+      inv(choirPlan, ibrahim, "accepted"), inv(choirPlan, ngozi, "pending"), inv(choirPlan, sade, "accepted"), inv(choirPlan, femi, "pending"),
+      inv(hiring, daniel, "accepted"), inv(hiring, femi, "accepted"),
+      inv(review, amara, "accepted"), inv(review, tolu, "accepted"), inv(review, kemi, "accepted"), inv(review, daniel, "accepted"),
+      inv(oneToOne, kemi, "accepted"),
+    ],
+    meet_requests: [{ id: uid(), from_id: "femi", from_name: "Femi Adeyemi", to_contact_id: null, to_name: "You", to_email: null, about: "Pricing questions before the launch", duration_min: 30, options: [at(1, 16), at(3, 11), at(3, 14)], status: "pending", picked_for: null, room: null, created_at: at(-1, 9) }],
+    items: [item("Share the venue shortlist", choirPlan, null, 0), item("Send the pricing deck to Kemi", review, null, -1, true), item("Mobile logo options", review, "Tolu Bello", -1), item("Book the venue", choirPlan, "Amara Obi", 2)],
+  };
+}
+function demoLoad(): Tables {
+  try {
+    const raw = localStorage.getItem(DEMO_KEY);
+    if (raw) return { ...empty, ...(JSON.parse(raw) as Tables) };
+  } catch {}
+  const s = seed();
+  demoSave(s);
+  return s;
+}
+function demoSave(t: Tables) {
+  try {
+    localStorage.setItem(DEMO_KEY, JSON.stringify(t));
+  } catch {}
+}
+const tablesOf = (s: State): Tables => Object.fromEntries(TABLES.map((t) => [t, s[t]])) as Tables;
+
+/* ---------- loading ---------- */
+
+const normMeeting = (m: Partial<Meeting>): Meeting => ({ room: "", host_id: null, title: "Meeting", scheduled_for: null, duration_min: 30, purpose: null, repeats: "never", share_by_link: true, group_id: null, cancelled_at: null, cancel_note: null, booking_id: null, started_at: null, ended_at: null, created_at: new Date().toISOString(), ...m, agenda: Array.isArray(m.agenda) ? m.agenda : [], decisions: Array.isArray(m.decisions) ? m.decisions : [] });
+
+let warned = false;
+function dbError(what: string, error: { message: string; code?: string }) {
+  console.error(`[HowFar] ${what} failed`, error);
+  const missing = error.code === "42P01" || error.code === "42703" || error.code === "PGRST204" || error.code === "PGRST205" || /does not exist|schema cache/i.test(error.message);
+  if (missing && warned) return;
+  if (missing) warned = true;
+  toast.error(`Couldn’t ${what}`, { description: missing ? "Run supabase/migrations/0016_people_groups_items.sql in the Supabase SQL Editor, then reload." : error.message, duration: 12000 });
+}
+
+export async function reload() {
+  if (!isSupabaseConfigured) {
+    set({ ...demoLoad(), me: { id: "demo", name: "Joshua Olalekan", email: null, username: "joshua", avatar: null }, loading: false, demo: true });
+    return;
+  }
+  const supabase = getSupabase()!;
+  const { data } = await supabase.auth.getUser();
+  const user = data.user;
+  if (!user) return set({ ...empty, me: null, loading: false, demo: false });
+  const profile = (await supabase.from("profiles").select("full_name, username, avatar_url").eq("id", user.id).maybeSingle()).data as { full_name: string | null; username: string | null; avatar_url: string | null } | null;
+  const me: Me = { id: user.id, name: profile?.full_name || user.email?.split("@")[0] || "You", email: user.email ?? null, username: profile?.username ?? null, avatar: profile?.avatar_url ?? null };
+  const results = await Promise.all(TABLES.map((t) => supabase.from(t).select("*").order("created_at", { ascending: false }).limit(500)));
+  const next: Tables = { ...empty };
+  results.forEach((r, i) => {
+    const t = TABLES[i];
+    if (r.error) {
+      // group_members has no created_at; retry once without the order.
+      if (t !== "group_members") dbError(`load ${t.replace("_", " ")}`, r.error);
+      return;
+    }
+    (next[t] as unknown[]) = t === "meetings" ? (r.data as Partial<Meeting>[]).map(normMeeting) : (r.data ?? []);
+  });
+  if (results[TABLES.indexOf("group_members")].error) {
+    const gm = await supabase.from("group_members").select("*");
+    if (gm.error) dbError("load group members", gm.error);
+    else next.group_members = gm.data as GroupMember[];
+  }
+  set({ ...next, me, loading: false, demo: false });
+}
+
+export function useZora() {
+  const snap = React.useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => state,
+    () => state
+  );
+  React.useEffect(() => {
+    if (!started) {
+      started = true;
+      void reload();
+    }
+  }, []);
+  return snap;
+}
+
+/* ---------- writes ---------- */
+
+async function insert<T extends TableName>(table: T, rows: Tables[T]) {
+  if (!rows.length) return;
+  if (state.demo) {
+    set({ [table]: [...rows, ...state[table]] } as Partial<State>);
+    return demoSave(tablesOf(state));
+  }
+  const { error } = await getSupabase()!.from(table).insert(rows as unknown as Record<string, unknown>[]);
+  if (error) {
+    dbError("save", error);
+    throw new Error(error.message);
+  }
+  set({ [table]: [...rows, ...state[table]] } as Partial<State>);
+}
+async function update<T extends TableName>(table: T, key: string, patch: Partial<Tables[T][number]>) {
+  const k = KEY(table);
+  const apply = () => set({ [table]: (state[table] as Record<string, unknown>[]).map((r) => (r[k] === key ? { ...r, ...patch } : r)) } as unknown as Partial<State>);
+  if (state.demo) {
+    apply();
+    return demoSave(tablesOf(state));
+  }
+  const { error } = await getSupabase()!.from(table).update(patch as Record<string, unknown>).eq(k, key);
+  if (error) {
+    dbError("save", error);
+    throw new Error(error.message);
+  }
+  apply();
+}
+async function remove(table: TableName, key: string) {
+  const k = KEY(table);
+  const apply = () => set({ [table]: (state[table] as Record<string, unknown>[]).filter((r) => r[k] !== key) } as unknown as Partial<State>);
+  if (state.demo) {
+    apply();
+    return demoSave(tablesOf(state));
+  }
+  const { error } = await getSupabase()!.from(table).delete().eq(k, key);
+  if (error) {
+    dbError("delete", error);
+    throw new Error(error.message);
+  }
+  apply();
+}
+const now = () => new Date().toISOString();
+const meId = () => {
+  if (!state.me) throw new Error("Log in first");
+  return state.me.id;
+};
+
+export type Invitee = { contact_id: string | null; name: string; email: string | null };
+
+/** Find or create a contact from whatever was typed: a name, an email or a phone number. */
+export async function ensureContact(text: string): Promise<Contact> {
+  const t = text.trim();
+  const isEmail = /^\S+@\S+\.\S+$/.test(t);
+  const isPhone = /^\+?[\d\s()-]{7,}$/.test(t);
+  const found = state.contacts.find((c) => (isEmail && c.email?.toLowerCase() === t.toLowerCase()) || (isPhone && c.phone === t) || c.name.toLowerCase() === t.toLowerCase());
+  if (found) return found;
+  const name = isEmail ? t.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : t;
+  const row: Contact = { id: uid(), owner_id: meId(), name, email: isEmail ? t.toLowerCase() : null, phone: isPhone ? t : null, created_at: now() };
+  await insert("contacts", [row]);
+  return row;
+}
+
+export async function createMeeting(input: { title: string; when: Date | null; duration: number; purpose?: string | null; agenda?: AgendaTopic[]; repeats?: Repeats; shareByLink?: boolean; groupId?: string | null; invitees: Invitee[] }) {
+  const owner = meId();
+  const m = normMeeting({ room: newRoom(), host_id: owner, title: input.title.trim() || "Meeting", scheduled_for: input.when ? input.when.toISOString() : null, duration_min: input.duration, purpose: input.purpose?.trim() || null, agenda: input.agenda ?? [], repeats: input.repeats ?? "never", share_by_link: input.shareByLink ?? true, group_id: input.groupId ?? null });
+  await insert("meetings", [m]);
+  await insert("meeting_invites", input.invitees.map((p) => ({ id: uid(), owner_id: owner, room: m.room, contact_id: p.contact_id, name: p.name, email: p.email, status: "pending" as const, suggested_for: null, responded_at: null, created_at: now() })));
+  return m;
+}
+export const updateMeeting = (room: string, patch: Partial<Meeting>) => update("meetings", room, patch);
+/** Moving a meeting keeps everyone's answer and clears any "how about…" suggestions. */
+export async function moveMeeting(room: string, when: Date) {
+  await update("meetings", room, { scheduled_for: when.toISOString() });
+  await Promise.all(state.meeting_invites.filter((i) => i.room === room && i.suggested_for).map((i) => update("meeting_invites", i.id, { suggested_for: null })));
+}
+export const cancelMeeting = (room: string, note: string) => update("meetings", room, { cancelled_at: now(), cancel_note: note.trim() || null });
+export const answerInvite = (id: string, status: "accepted" | "declined") => update("meeting_invites", id, { status, suggested_for: null, responded_at: now() });
+export const suggestTime = (id: string, when: Date) => update("meeting_invites", id, { suggested_for: when.toISOString(), responded_at: now() });
+export const dismissSuggestion = (id: string) => update("meeting_invites", id, { suggested_for: null });
+export async function addInvitees(room: string, people: Invitee[]) {
+  const owner = meId();
+  const have = new Set(state.meeting_invites.filter((i) => i.room === room).map((i) => i.contact_id ?? i.name));
+  await insert("meeting_invites", people.filter((p) => !have.has(p.contact_id ?? p.name)).map((p) => ({ id: uid(), owner_id: owner, room, contact_id: p.contact_id, name: p.name, email: p.email, status: "pending" as const, suggested_for: null, responded_at: null, created_at: now() })));
+}
+export const removeInvite = (id: string) => remove("meeting_invites", id);
+
+export async function createRequest(input: { to: Contact; about: string; duration: number; options: Date[] }) {
+  const row: MeetRequest = { id: uid(), from_id: meId(), from_name: state.me!.name, to_contact_id: input.to.id, to_name: input.to.name, to_email: input.to.email, about: input.about.trim() || null, duration_min: input.duration, options: input.options.map((d) => d.toISOString()), status: "pending", picked_for: null, room: null, created_at: now() };
+  await insert("meet_requests", [row]);
+  return row;
+}
+/** Accepting a request books the meeting on the asker's side when they next open the app (see settleRequests). */
+export const answerRequest = (id: string, picked: Date | null) => update("meet_requests", id, picked ? { status: "accepted", picked_for: picked.toISOString() } : { status: "declined" });
+
+/** Requests I sent that were accepted but have no meeting yet: create it. */
+export async function settleRequests() {
+  if (!state.me) return;
+  for (const r of state.meet_requests.filter((x) => x.from_id === state.me!.id && x.status === "accepted" && !x.room && x.picked_for)) {
+    try {
+      const m = await createMeeting({ title: `${r.to_name.split(" ")[0]} · one-to-one`, when: new Date(r.picked_for!), duration: r.duration_min, purpose: r.about, invitees: [{ contact_id: r.to_contact_id, name: r.to_name, email: r.to_email }] });
+      const inv = state.meeting_invites.find((i) => i.room === m.room);
+      if (inv) await update("meeting_invites", inv.id, { status: "accepted", responded_at: now() });
+      await update("meet_requests", r.id, { room: m.room });
+    } catch {}
+  }
+}
+
+export async function addItem(input: { title: string; room?: string | null; meetingTitle?: string | null; assignee?: string | null; due?: string | null }) {
+  const row: Item = { id: uid(), owner_id: meId(), room: input.room ?? null, meeting_title: input.meetingTitle ?? null, title: input.title.trim(), assignee_name: input.assignee ?? null, due_on: input.due ?? null, done_at: null, created_at: now() };
+  await insert("items", [row]);
+  return row;
+}
+export const toggleItem = (item: Item) => update("items", item.id, { done_at: item.done_at ? null : now() });
+export const deleteItem = (id: string) => remove("items", id);
+
+export async function createGroup(name: string, contactIds: string[]) {
+  const owner = meId();
+  const g: Group = { id: uid(), owner_id: owner, name: name.trim(), created_at: now() };
+  await insert("groups", [g]);
+  await insert("group_members", contactIds.map((c) => ({ id: uid(), owner_id: owner, group_id: g.id, contact_id: c })));
+  return g;
+}
+export const renameGroup = (id: string, name: string) => update("groups", id, { name: name.trim() });
+export const deleteGroup = (id: string) => remove("groups", id);
+
+/* ---------- helpers shared by the screens ---------- */
+
+const STEP: Record<Repeats, number> = { never: 0, daily: 1, weekly: 7, monthly: 30 };
+/** When a meeting next happens: repeating meetings roll forward to their next date. */
+export function nextStart(m: Meeting, from = Date.now()): number | null {
+  if (!m.scheduled_for) return null;
+  let t = Date.parse(m.scheduled_for);
+  const end = () => t + m.duration_min * 60000;
+  if (m.repeats === "never" || end() > from) return t;
+  const d = new Date(t);
+  while (end() <= from) {
+    if (m.repeats === "monthly") d.setMonth(d.getMonth() + 1);
+    else d.setDate(d.getDate() + STEP[m.repeats]);
+    t = d.getTime();
+  }
+  return t;
+}
+export const isPast = (m: Meeting, from = Date.now()) => !!m.ended_at || (m.repeats === "never" && !!m.scheduled_for && Date.parse(m.scheduled_for) + m.duration_min * 60000 < from);
+export const repeatLabel = (m: Meeting) => {
+  if (m.repeats === "never" || !m.scheduled_for) return "";
+  if (m.repeats === "daily") return "every day";
+  if (m.repeats === "monthly") return "monthly";
+  return `every ${new Date(m.scheduled_for).toLocaleDateString(undefined, { weekday: "long" })}`;
+};
+const part = (t: number | string | Date, o: Intl.DateTimeFormatOptions) => new Date(t).toLocaleDateString(undefined, o);
+/** "Tue 25" */
+export const fmtDay = (t: number | string | Date) => `${part(t, { weekday: "short" })} ${new Date(t).getDate()}`;
+/** "10:00" */
+export const fmtTime = (t: number | string | Date) => new Date(t).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
+/** "Tue 25 Nov" */
+export const fmtDate = (t: number | string | Date) => `${fmtDay(t)} ${part(t, { month: "short" })}`;
+/** "Tue 25 Nov, 10:00" */
+export const fmtDayTime = (t: number | string | Date) => `${fmtDate(t)}, ${fmtTime(t)}`;
+export const first = (name: string) => name.split(" ")[0];

@@ -31,16 +31,17 @@ import { useRouter } from "next/navigation";
 
 type NavItem = { href: string; label: string; icon: string; also?: string[] };
 
-// The Figma has four tabs around a raised Meet button. HowFar's four real places sit in those slots;
-// everything else (booking links, availability, messages, settings) lives under You — tap your face.
+// The Figma tab bar: Meetings, Items, the raised Meet button, People, Groups.
+// Booking links, bookings, attendance, payments, messages and settings live under You — tap your face.
+const TAB_ROOTS = ["/dashboard", "/items", "/people", "/groups"];
 function useNav(): NavItem[] {
   const { vertical } = useApp();
   const t = verticals[vertical];
   return [
-    { href: "/dashboard", label: t.meetings, icon: "tab-meetings", also: ["/meetings"] },
-    { href: "/bookings", label: "Bookings", icon: "tab-items" },
-    { href: "/attendance", label: "Attendance", icon: "tab-people" },
-    { href: "/giving", label: t.money, icon: "tab-groups" },
+    { href: "/dashboard", label: t.meetings, icon: "tab-meetings", also: ["/meetings", "/meet", "/requests"] },
+    { href: "/items", label: "Items", icon: "tab-items" },
+    { href: "/people", label: "People", icon: "tab-people" },
+    { href: "/groups", label: "Groups", icon: "tab-groups" },
   ];
 }
 
@@ -245,6 +246,8 @@ function Sidebar() {
 function MobileTabBar() {
   const pathname = usePathname();
   const nav = useNav();
+  // The tab bar sits at the bottom of every tab root; deeper screens have a back arrow instead.
+  if (!TAB_ROOTS.includes(pathname)) return null;
   const tabs = [nav[0], nav[1], null, nav[2], nav[3]];
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-background lg:hidden" aria-label="Primary">
@@ -277,8 +280,8 @@ function ConnectionBanner() {
   const { user, loading } = useSession();
   if (!isSupabaseConfigured)
     return (
-      <div role="alert" className="mb-4 rounded-lg bg-accent-soft p-3 text-sm">
-        <b>Not connected to the database.</b> This build has the Supabase URL: <b>{process.env.NEXT_PUBLIC_SUPABASE_URL_FOUND ? "yes" : "no"}</b>, the Supabase key: <b>{process.env.NEXT_PUBLIC_SUPABASE_KEY_FOUND ? "yes" : "no"}</b>. In Vercel → Settings → Environment Variables, add <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> with <b>Production</b> ticked, then Deployments → ⋯ → <b>Redeploy</b>. Variables only take effect after a new deploy.
+      <div role="status" className="mb-4 rounded-lg bg-accent-soft px-4 py-2.5 text-[13px] leading-snug text-accent-text">
+        <b>Preview mode.</b> No database is connected, so this is sample data saved in this browser only.
       </div>
     );
   if (!loading && !user)
@@ -324,7 +327,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto w-full max-w-[1200px] flex-1 px-6 pt-6 pb-32 lg:px-12 lg:pt-9 lg:pb-24"
+            className={cn("mx-auto w-full max-w-[1200px] flex-1 px-6 pt-6 lg:px-12 lg:pt-9 lg:pb-24", TAB_ROOTS.includes(pathname) ? "pb-32" : "pb-6")}
           >
             <ConnectionBanner />
             {ws.team && (

@@ -1,0 +1,209 @@
+"use client";
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { Search, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { PersonAvatar, SectionLabel, ZIcon } from "@/components/app/zora";
+import { Button } from "@/components/ui/button";
+import { type Contact, type Group, type GroupMember, first } from "@/lib/zora";
+
+/** One step of a flow: close or back, progress dashes, content, and the action pinned to the bottom. */
+export function FlowScreen({ onBack, close, step, steps, right, footer, children, className }: { onBack?: () => void; close?: boolean; step?: number; steps?: number; right?: React.ReactNode; footer?: React.ReactNode; children: React.ReactNode; className?: string }) {
+  const router = useRouter();
+  const back = onBack ?? (() => router.back());
+  return (
+    <div className={cn("mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-[430px] flex-col lg:min-h-[calc(100dvh-8rem)]", className)}>
+      <div className="flex h-11 items-center justify-between">
+        <button onClick={back} aria-label={close ? "Close" : "Back"} className="-ml-2.5 grid size-11 place-items-center">
+          {close ? <X className="size-6" strokeWidth={1.75} /> : <ZIcon name="back" />}
+        </button>
+        <div className="text-sm text-ink-muted">{right}</div>
+      </div>
+      {steps ? (
+        <div className="mt-1 flex gap-1.5" aria-label={`Step ${step} of ${steps}`}>
+          {Array.from({ length: steps }, (_, i) => (
+            <span key={i} className={cn("h-[3px] flex-1 rounded-full", i < (step ?? 0) ? "bg-ink" : "bg-line")} />
+          ))}
+        </div>
+      ) : null}
+      <div className="flex-1 pt-6">{children}</div>
+      {footer && <div className="sticky bottom-0 -mx-1 flex flex-col gap-2 bg-background px-1 pt-3 pb-2">{footer}</div>}
+    </div>
+  );
+}
+
+export const FlowTitle = ({ children, sub }: { children: React.ReactNode; sub?: React.ReactNode }) => (
+  <div>
+    <h1 className="text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{children}</h1>
+    {sub && <p className="mt-1 text-[15px] text-ink-muted">{sub}</p>}
+  </div>
+);
+
+/** The round mark with rings shown when something is sent, booked or moved. */
+export function Rings({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn("relative mx-auto grid size-[190px] place-items-center", className)}>
+      <span className="absolute inset-0 rounded-full border border-brand/15" />
+      <span className="absolute inset-[26px] rounded-full border border-brand/30" />
+      <span className="relative grid size-[92px] place-items-center rounded-full bg-brand text-white">{children}</span>
+    </div>
+  );
+}
+
+export function Done({ mark, title, accent, sub, children }: { mark: React.ReactNode; title: string; accent?: string; sub?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col items-center pt-[14vh] text-center">
+      {mark}
+      <h1 className="mt-6 text-[26px] font-bold tracking-[-0.6px]">{title}</h1>
+      {accent && <p className="mt-1 font-display text-lg font-bold text-accent-text">{accent}</p>}
+      {sub && <p className="mt-2 max-w-[260px] text-[15px] leading-snug text-ink-muted">{sub}</p>}
+      {children}
+    </div>
+  );
+}
+
+/** Figma "Chip": choice pills. Selected = ink. */
+export function Chip({ selected, children, className, ...props }: React.ComponentProps<"button"> & { selected?: boolean }) {
+  return (
+    <button {...props} className={cn("h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors", selected ? "bg-ink text-background" : "bg-surface text-ink", className)}>
+      {children}
+    </button>
+  );
+}
+
+/* ---------- picking a day and a time ---------- */
+
+const startOfDay = (d: Date) => {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  return x;
+};
+export const SLOTS = ["09:00", "09:30", "10:00", "10:30", "11:00", "14:00", "15:30", "16:00", "17:00"];
+export const slotDate = (day: Date, slot: string) => {
+  const [h, m] = slot.split(":").map(Number);
+  const d = new Date(day);
+  d.setHours(h, m, 0, 0);
+  return d;
+};
+
+/** A week of days. `marked` puts a dot under days that already hold a pick. */
+export function DayStrip({ value, onChange, marked }: { value: Date; onChange: (d: Date) => void; marked?: (d: Date) => boolean }) {
+  const today = startOfDay(new Date());
+  const [offset, setOffset] = React.useState(0);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(today.getDate() + offset + i);
+    return d;
+  });
+  return (
+    <div>
+      <div className="flex justify-between">
+        {days.map((d) => {
+          const sel = d.getTime() === startOfDay(value).getTime();
+          return (
+            <button key={d.getTime()} onClick={() => onChange(d)} className={cn("flex h-[52px] w-10 flex-col items-center justify-center rounded-sm", sel ? "bg-ink text-background" : "text-ink")}>
+              <span className={cn("text-[11px] uppercase", sel ? "text-background/70" : "text-ink-muted")}>{d.toLocaleDateString(undefined, { weekday: "narrow" })}</span>
+              <span className="text-[17px] leading-tight font-semibold tabular-nums">{d.getDate()}</span>
+              <span className={cn("size-1 rounded-full", marked?.(d) ? (sel ? "bg-background" : "bg-brand") : "bg-transparent")} />
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-1 flex justify-between text-[13px] text-ink-muted">
+        <button disabled={offset === 0} onClick={() => setOffset((o) => Math.max(0, o - 7))} className="py-1 disabled:opacity-0">
+          Earlier
+        </button>
+        <span>{days[0].toLocaleDateString(undefined, { month: "long", year: "numeric" })}</span>
+        <button onClick={() => setOffset((o) => o + 7)} className="py-1">
+          Later
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Time buttons for a day. Past times and busy times are crossed out. */
+export function TimeGrid({ day, selected, onPick, busy }: { day: Date; selected: (d: Date) => boolean; onPick: (d: Date) => void; busy?: (d: Date) => boolean }) {
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {SLOTS.map((s) => {
+        const d = slotDate(day, s);
+        const off = d.getTime() < Date.now() || !!busy?.(d);
+        const on = selected(d);
+        return (
+          <button key={s} disabled={off} onClick={() => onPick(d)} className={cn("h-[46px] rounded-sm border text-[15px] font-medium tabular-nums transition-colors", on ? "border-brand bg-brand text-white" : off ? "border-line bg-surface-sunk/50 text-ink-faint line-through" : "border-line bg-surface text-ink")}>
+            {s}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---------- picking people ---------- */
+
+export function SearchField({ value, onChange, placeholder, onEnter }: { value: string; onChange: (v: string) => void; placeholder: string; onEnter?: () => void }) {
+  return (
+    <label className="flex h-12 items-center gap-2.5 rounded-full bg-surface px-4">
+      <Search className="size-[18px] text-ink-muted" strokeWidth={1.75} />
+      <input value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onEnter?.()} placeholder={placeholder} className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-muted" />
+    </label>
+  );
+}
+
+/** Recent people as a grid of faces, your groups below, and a search box that also adds new people. */
+export function PeoplePicker({ contacts, groups, members, selected, onToggle, onAddNew, onGroup, single }: { contacts: Contact[]; groups?: Group[]; members?: GroupMember[]; selected: string[]; onToggle: (c: Contact) => void; onAddNew: (text: string) => void; onGroup?: (g: Group) => void; single?: boolean }) {
+  const [q, setQ] = React.useState("");
+  const list = contacts.filter((c) => !q || [c.name, c.email, c.phone].some((v) => v?.toLowerCase().includes(q.toLowerCase())));
+  const canAdd = q.trim().length > 1 && !contacts.some((c) => c.name.toLowerCase() === q.trim().toLowerCase() || c.email === q.trim().toLowerCase());
+  const add = () => {
+    if (!canAdd) return;
+    onAddNew(q.trim());
+    setQ("");
+  };
+  return (
+    <div>
+      <SearchField value={q} onChange={setQ} placeholder="Name, email, tag or phone" onEnter={add} />
+      {canAdd && (
+        <button onClick={add} className="mt-2 flex h-12 w-full items-center gap-2.5 rounded-full border border-dashed border-line-strong px-4 text-left text-[15px]">
+          <ZIcon name="plus-sm" className="size-[18px]" /> Add “{q.trim()}”
+        </button>
+      )}
+      <SectionLabel className="mt-6">{q ? "Matches" : "Recent"}</SectionLabel>
+      {list.length === 0 && <p className="mt-3 text-sm text-ink-muted">{q ? "No one by that name yet." : "No one yet. Type a name, email or phone number above."}</p>}
+      <div className="mt-3 grid grid-cols-4 gap-y-4">
+        {list.slice(0, 12).map((c) => {
+          const on = selected.includes(c.id);
+          return (
+            <button key={c.id} onClick={() => onToggle(c)} aria-pressed={on} className="flex flex-col items-center gap-1.5">
+              <span className={cn("relative rounded-full", on && "ring-2 ring-brand ring-offset-2 ring-offset-background")}>
+                <PersonAvatar name={c.name} size={56} />
+                {on && !single && (
+                  <span className="absolute -right-0.5 -bottom-0.5 grid size-5 place-items-center rounded-full bg-brand text-white ring-2 ring-background">
+                    <ZIcon name="check" className="size-3" />
+                  </span>
+                )}
+              </span>
+              <span className="max-w-[72px] truncate text-[13px]">{first(c.name)}</span>
+            </button>
+          );
+        })}
+      </div>
+      {groups && groups.length > 0 && !q && (
+        <>
+          <SectionLabel className="mt-6">Your groups</SectionLabel>
+          <div className="mt-3 flex flex-col items-start gap-2">
+            {groups.map((g) => (
+              <button key={g.id} onClick={() => onGroup?.(g)} className="flex h-10 items-center gap-2 rounded-full bg-surface px-4 text-sm font-medium">
+                <ZIcon name="tab-groups" className="size-[18px]" /> {g.name} · {members?.filter((m) => m.group_id === g.id).length ?? 0}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+export const Primary = ({ className, ...props }: React.ComponentProps<typeof Button>) => <Button size="xl" className={cn("w-full", className)} {...props} />;
+export const Secondary = ({ className, ...props }: React.ComponentProps<typeof Button>) => <Button size="lg" variant="secondary" className={cn("w-full min-w-0 shrink bg-surface/40", className)} {...props} />;

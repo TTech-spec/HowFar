@@ -1,7 +1,336 @@
-import { redirect } from "next/navigation";
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Ban, Pencil, RefreshCw, Share } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { AvatarStack, PersonAvatar, SectionLabel, ZIcon } from "@/components/app/zora";
+import { Chip, DayStrip, Done, FlowScreen, FlowTitle, Primary, Rings, Secondary, TimeGrid } from "@/components/app/flow";
+import { ItemRow } from "@/components/app/item-row";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { meetingUrl } from "@/lib/meetings";
+import { type Meeting, type Repeats, addItem, answerInvite, cancelMeeting, dismissSuggestion, first, fmtDate, fmtDay, fmtDayTime, fmtTime, isPast, moveMeeting, nextStart, suggestTime, updateMeeting, useZora } from "@/lib/zora";
 
-// Meeting details live on the attendance register for that room.
-export default async function MeetingPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  redirect(`/attendance?room=${encodeURIComponent(id)}`);
+const REPEATS: Repeats[] = ["never", "daily", "weekly", "monthly"];
+const REPEAT_LABEL: Record<Repeats, string> = { never: "Never", daily: "Every day", weekly: "Every week", monthly: "Every month" };
+type Mode = "page" | "who" | "move" | "moved" | "edit" | "suggest" | "in";
+
+export default function MeetingPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const z = useZora();
+  const m = z.meetings.find((x) => x.room === id);
+  const [mode, setMode] = React.useState<Mode>("page");
+  const [day, setDay] = React.useState(() => new Date());
+  const [slot, setSlot] = React.useState<Date | null>(null);
+  const [cancelOpen, setCancelOpen] = React.useState(false);
+  const [note, setNote] = React.useState("");
+  const [draft, setDraft] = React.useState<Partial<Meeting>>({});
+  const [topic, setTopic] = React.useState("");
+  const [newItem, setNewItem] = React.useState("");
+  const [decision, setDecision] = React.useState("");
+
+  if (z.loading) return <div className="min-h-[60vh]" aria-busy />;
+  if (!m)
+    return (
+      <FlowScreen onBack={() => router.push("/dashboard")}>
+        <FlowTitle sub="It may have been removed, or the link is wrong.">Meeting not found</FlowTitle>
+      </FlowScreen>
+    );
+
+  const host = m.host_id === z.me?.id;
+  const invites = z.meeting_invites.filter((i) => i.room === m.room);
+  const myInvite = invites.find((i) => i.owner_id !== z.me?.id && i.email && i.email === z.me?.email);
+  const coming = invites.filter((i) => i.status === "accepted");
+  const suggestion = invites.find((i) => i.suggested_for);
+  const start = nextStart(m);
+  const past = isPast(m);
+  const items = z.items.filter((i) => i.room === m.room);
+  const whenLine = start ? `${fmtDate(start)} · ${fmtTime(start)} · ${m.duration_min} min` : "Open link · anytime";
+  const busy = (d: Date) => z.meetings.some((x) => x.room !== m.room && x.scheduled_for && !x.cancelled_at && Math.abs(Date.parse(x.scheduled_for) - d.getTime()) < 30 * 60000);
+  const run = async (fn: () => Promise<unknown>, ok?: () => void) => {
+    try {
+      await fn();
+      ok?.();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
+  const share = () => navigator.clipboard.writeText(meetingUrl(m.room)).then(() => toast.success("Link copied"));
+
+  /* ----- Flow 7.1: an invitee suggests another time ----- */
+  if (mode === "suggest" && myInvite)
+    return (
+      <FlowScreen close onBack={() => setMode("page")} footer={<Primary disabled={!slot} onClick={() => run(() => suggestTime(myInvite.id, slot!), () => { toast.success("Suggestion sent"); setMode("page"); })}>{slot ? `Suggest ${fmtDay(slot)}, ${fmtTime(slot)}` : "Pick a time"}</Primary>}>
+        <p className="text-sm text-ink-muted">{m.title}</p>
+        <FlowTitle sub={start ? `${fmtDay(start)}, ${fmtTime(start)} doesn’t work for you. Pick a time that does.` : undefined}>Suggest a time</FlowTitle>
+        <div className="mt-5"><DayStrip value={day} onChange={setDay} marked={(d) => !!slot && slot.toDateString() === d.toDateString()} /></div>
+        <div className="mt-3"><TimeGrid day={day} selected={(d) => slot?.getTime() === d.getTime()} onPick={setSlot} /></div>
+        <p className="mt-3 text-[13px] text-ink-muted">The host decides whether to move it.</p>
+      </FlowScreen>
+    );
+
+  /* ----- Flow 3.2: accepted ----- */
+  if (mode === "in")
+    return (
+      <FlowScreen close onBack={() => setMode("page")} footer={<Primary variant="dark" onClick={() => setMode("page")}>Done</Primary>}>
+        <Done mark={<Rings><ZIcon name="check" className="size-10" /></Rings>} title="You’re in" sub={start ? `It starts ${new Date(start).toLocaleDateString(undefined, { weekday: "long" })} at ${fmtTime(start)}. It’s on your Meetings screen.` : "It’s on your Meetings screen."} />
+      </FlowScreen>
+    );
+
+  /* ----- Flow 7.3–7.4: the host moves it ----- */
+  if (mode === "move")
+    return (
+      <FlowScreen onBack={() => setMode("page")} footer={<Primary disabled={!slot} onClick={() => run(() => moveMeeting(m.room, slot!), () => setMode("moved"))}>{slot ? `Move to ${fmtDay(slot)}, ${fmtTime(slot)}` : "Pick a time"}</Primary>}>
+        <p className="text-sm text-ink-muted">{m.title}</p>
+        <FlowTitle>Move it to…</FlowTitle>
+        <div className="mt-5"><DayStrip value={day} onChange={setDay} marked={(d) => !!slot && slot.toDateString() === d.toDateString()} /></div>
+        <div className="mt-3"><TimeGrid day={day} selected={(d) => slot?.getTime() === d.getTime()} onPick={setSlot} busy={busy} /></div>
+        <p className="mt-4 text-[13px] leading-snug text-ink-muted">Everyone’s accept carries over. Anyone who can’t make the new time can say so.</p>
+      </FlowScreen>
+    );
+  if (mode === "moved")
+    return (
+      <FlowScreen close onBack={() => setMode("page")} footer={<Primary variant="dark" onClick={() => setMode("page")}>Done</Primary>}>
+        <Done mark={<Rings><RefreshCw className="size-9" strokeWidth={2} /></Rings>} title={`Moved to ${slot ? slot.toLocaleDateString(undefined, { weekday: "long" }) : "a new time"}`} accent={slot ? `${fmtDate(slot)} · ${fmtTime(slot)}` : undefined} sub={invites.length ? `All ${invites.length} see the new time on their Meetings screen.` : undefined} />
+      </FlowScreen>
+    );
+
+  /* ----- Flow 7.2: who's coming ----- */
+  if (mode === "who")
+    return (
+      <FlowScreen onBack={() => setMode("page")}>
+        <p className="text-sm text-ink-muted">{m.title}{start ? ` · ${fmtDay(start)}, ${fmtTime(start)}` : ""}</p>
+        <FlowTitle>Who’s coming</FlowTitle>
+        <div className="mt-2 flex gap-1.5">
+          {invites.map((i) => <span key={i.id} className={cn("h-1 flex-1 rounded-full", i.status === "accepted" ? "bg-brand" : i.status === "declined" ? "bg-line-strong" : "bg-accent-tint")} />)}
+        </div>
+        <p className="mt-2 text-[13px] text-ink-muted">{coming.length} coming{invites.filter((i) => i.suggested_for).length ? ` · ${invites.filter((i) => i.suggested_for).length} asked to move it` : ""}</p>
+        {host && invites.filter((i) => i.suggested_for).map((i) => (
+          <div key={i.id} className="mt-3 rounded-lg bg-surface p-3.5">
+            <div className="flex items-center gap-3">
+              <PersonAvatar name={i.name} size={36} />
+              <div className="min-w-0">
+                <p className="truncate text-[15px] font-semibold">{first(i.name)} can’t make {start ? new Date(start).toLocaleDateString(undefined, { weekday: "long" }) : "it"}</p>
+                <p className="text-[13px] text-ink-muted">Suggests {fmtDay(i.suggested_for!)} · {fmtTime(i.suggested_for!)}</p>
+              </div>
+            </div>
+            <div className="mt-3 flex gap-2">
+              <Button className="flex-1" onClick={() => { setSlot(new Date(i.suggested_for!)); run(() => moveMeeting(m.room, new Date(i.suggested_for!)), () => setMode("moved")); }}>Move to {new Date(i.suggested_for!).toLocaleDateString(undefined, { weekday: "short" })}</Button>
+              <Button variant="secondary" className="flex-1 bg-surface" onClick={() => run(() => dismissSuggestion(i.id))}>Keep {start ? new Date(start).toLocaleDateString(undefined, { weekday: "long" }) : "it"}</Button>
+            </div>
+          </div>
+        ))}
+        <SectionLabel className="mt-5">Invited</SectionLabel>
+        {invites.length === 0 && <p className="mt-3 text-sm text-ink-muted">No one is invited yet. Share the link.</p>}
+        {invites.map((i) => (
+          <div key={i.id} className="flex items-center gap-3 border-b border-line py-3 last:border-b-0">
+            <PersonAvatar name={i.name} size={36} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[15px] font-medium">{i.name}</p>
+              <p className="text-[13px] text-ink-muted">{i.status === "accepted" ? `Accepted ${i.responded_at ? fmtDay(i.responded_at) : ""}` : i.status === "declined" ? "Can’t make it" : "No reply yet"}</p>
+            </div>
+            <Badge variant={i.status === "accepted" ? "success" : i.status === "declined" ? "secondary" : "accent"}>{i.status === "accepted" ? "Coming" : i.status === "declined" ? "Declined" : "Waiting"}</Badge>
+          </div>
+        ))}
+      </FlowScreen>
+    );
+
+  /* ----- Flow 7.6–7.7: edit and cancel ----- */
+  if (mode === "edit") {
+    const d = { ...m, ...draft };
+    return (
+      <FlowScreen close onBack={() => { setDraft({}); setMode("page"); }} right={<button className="font-semibold text-accent-text" onClick={() => run(() => updateMeeting(m.room, draft), () => { setDraft({}); toast.success("Saved"); setMode("page"); })}>Save</button>} footer={<button className="h-12 text-[15px] font-semibold text-accent-text" onClick={() => setCancelOpen(true)}>Cancel meeting</button>}>
+        <p className="text-sm text-ink-muted">{whenLine}</p>
+        <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{d.title}</h1>
+        <div className="mt-5 rounded-lg bg-surface px-4">
+          <label className="flex h-14 items-center gap-3.5 border-b border-line">
+            <Pencil className="size-5 text-ink-muted" strokeWidth={1.6} />
+            <span className="text-base">Name</span>
+            <input value={d.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} className="min-w-0 flex-1 bg-transparent text-right text-sm text-ink-muted outline-none" />
+          </label>
+          <EditRow icon={<ZIcon name="calendar-sm" className="size-5" />} label="When" value={start ? `${fmtDay(start)} · ${fmtTime(start)}` : "Anytime"} onClick={() => setMode("move")} />
+          <EditRow icon={<ZIcon name="tab-groups" className="size-5" />} label="People" value={String(invites.length)} onClick={() => setMode("who")} />
+          <EditRow icon={<ZIcon name="tab-items" className="size-5" />} label="Agenda" value={`${d.agenda.length} ${d.agenda.length === 1 ? "topic" : "topics"}`} onClick={() => setMode("page")} />
+          <EditRow icon={<RefreshCw className="size-5" strokeWidth={1.6} />} label="Repeats" value={REPEAT_LABEL[d.repeats]} onClick={() => setDraft({ ...draft, repeats: REPEATS[(REPEATS.indexOf(d.repeats) + 1) % REPEATS.length] })} />
+          <EditRow last icon={<ZIcon name="link" className="size-5" />} label="Join by link" value={d.share_by_link ? "On" : "Off"} onClick={() => setDraft({ ...draft, share_by_link: !d.share_by_link })} />
+        </div>
+        <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
+          <DialogContent showClose={false} className="mx-2 mb-2 w-auto gap-3 rounded-[34px] bg-background sm:mx-0 sm:mb-0 sm:w-full">
+            <DialogTitle>Cancel {m.title}?</DialogTitle>
+            <DialogDescription className="text-[15px]">{invites.length ? `All ${invites.length} see that it’s off.` : "The link stops working."}</DialogDescription>
+            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note (optional)" className="h-12 rounded-md bg-surface px-4 text-[15px] outline-none placeholder:text-ink-muted" />
+            <Button size="lg" variant="destructive" className="font-semibold" onClick={() => run(() => cancelMeeting(m.room, note), () => { toast.success("Meeting cancelled"); router.push("/dashboard"); })}>Cancel meeting</Button>
+            <Secondary onClick={() => setCancelOpen(false)}>Keep it</Secondary>
+          </DialogContent>
+        </Dialog>
+      </FlowScreen>
+    );
+  }
+
+  /* ----- Flow 3.1: an invite arrives ----- */
+  if (myInvite && myInvite.status === "pending" && !past && !m.cancelled_at)
+    return (
+      <FlowScreen close onBack={() => router.push("/dashboard")} footer={
+        <>
+          <Primary onClick={() => run(() => answerInvite(myInvite.id, "accepted"), () => setMode("in"))}>Accept</Primary>
+          <div className="flex gap-2">
+            <Secondary onClick={() => setMode("suggest")}>Suggest a time</Secondary>
+            <Secondary onClick={() => run(() => answerInvite(myInvite.id, "declined"), () => { toast("Declined"); router.push("/dashboard"); })}>Decline</Secondary>
+          </div>
+        </>
+      }>
+        <p className="text-sm text-ink-muted">You’re invited</p>
+        <h1 className="mt-3 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{m.title}</h1>
+        {start && <p className="mt-1.5 font-display text-xl font-bold text-accent-text">{fmtDayTime(start)}</p>}
+        {myInvite.suggested_for && <p className="mt-2 text-sm text-ink-muted">You suggested {fmtDayTime(myInvite.suggested_for)}.</p>}
+        {m.agenda.length > 0 && (
+          <>
+            <SectionLabel className="mt-6">On the agenda</SectionLabel>
+            <div className="mt-2 flex flex-wrap gap-2">{m.agenda.map((a, i) => <span key={i} className="rounded-full bg-surface px-3.5 py-2 text-sm">{a.title}</span>)}</div>
+          </>
+        )}
+      </FlowScreen>
+    );
+
+  /* ----- The meeting page: past ----- */
+  if (past) {
+    const nextOne = z.meetings.filter((x) => !x.cancelled_at && !isPast(x) && x.scheduled_for).sort((a, b) => nextStart(a)! - nextStart(b)!)[0];
+    return (
+      <FlowScreen onBack={() => router.push("/dashboard")} right={<button aria-label="Share" onClick={share}><Share className="size-5 text-ink" strokeWidth={1.75} /></button>} footer={nextOne ? (
+        <Link href={`/meetings/${nextOne.room}`} className="flex h-[60px] items-center gap-3 rounded-lg bg-[#1f1d2b] px-4 text-white">
+          <RefreshCw className="size-5" strokeWidth={1.75} />
+          <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">Next: {nextOne.title}</span><span className="block text-[13px] text-call-ink-muted">{fmtDayTime(nextStart(nextOne)!)}</span></span>
+          <ZIcon name="chevron" className="size-4" />
+        </Link>
+      ) : null}>
+        <p className="text-sm text-ink-muted">{whenLine}</p>
+        <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{m.title}</h1>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Stat icon={<ZIcon name="tab-groups" className="size-5 text-brand" />} value={invites.length ? `${coming.length} of ${invites.length}` : "–"} label="Who came" onClick={() => router.push(`/attendance?room=${m.room}`)} />
+          <Stat icon={<ZIcon name="check" className="size-5 text-brand" />} value={String(m.decisions.length)} label="Decisions · recap" />
+          <Stat icon={<ZIcon name="tab-items" className="size-5 text-brand" />} value={String(items.length)} label={`Items · ${items.filter((i) => !i.assignee_name).length} yours`} />
+          <Stat icon={<ZIcon name="video" className="size-5 text-brand" />} value={`${m.duration_min}:00`} label="Length" />
+        </div>
+
+        {m.agenda.length > 0 && (
+          <>
+            <SectionLabel className="mt-6">Agenda</SectionLabel>
+            <div className="mt-2 rounded-lg bg-surface px-4">
+              {m.agenda.map((a, i) => (
+                <button key={i} disabled={!host} onClick={() => run(() => updateMeeting(m.room, { agenda: m.agenda.map((x, k) => (k === i ? { ...x, state: x.state === "covered" ? "moved" : "covered" } : x)) }))} className="flex h-[52px] w-full items-center gap-3 border-b border-line text-left last:border-b-0">
+                  <span className={cn("size-1.5 rounded-full", a.state === "moved" ? "bg-line-strong" : "bg-brand")} />
+                  <span className="flex-1 text-[15px]">{a.title}</span>
+                  <span className="text-[13px] text-ink-muted">{a.state === "moved" ? "Moved on" : "Covered"}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <SectionLabel className="mt-6">Decided</SectionLabel>
+        <div className="mt-2 rounded-lg bg-surface px-4">
+          {m.decisions.map((dx, i) => (
+            <div key={i} className="flex items-center gap-3 border-b border-line py-3.5">
+              <span className="flex-1 text-[15px]">{dx}</span>
+              <button aria-label="Remove" className="text-[13px] text-ink-muted" onClick={() => run(() => updateMeeting(m.room, { decisions: m.decisions.filter((_, k) => k !== i) }))}>Remove</button>
+            </div>
+          ))}
+          <form className="flex h-[52px] items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (decision.trim()) run(() => updateMeeting(m.room, { decisions: [...m.decisions, decision.trim()] }), () => setDecision("")); }}>
+            <ZIcon name="plus-sm" className="size-[18px] text-ink-muted" />
+            <input value={decision} onChange={(e) => setDecision(e.target.value)} placeholder="Add what was decided" className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-muted" />
+          </form>
+        </div>
+
+        <SectionLabel className="mt-6">Items</SectionLabel>
+        <div className="mt-2 rounded-lg bg-surface px-4">
+          {items.map((i) => <ItemRow key={i.id} item={i} />)}
+          <form className="flex h-[52px] items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (newItem.trim()) run(() => addItem({ title: newItem, room: m.room, meetingTitle: m.title }), () => setNewItem("")); }}>
+            <ZIcon name="plus-sm" className="size-[18px] text-ink-muted" />
+            <input value={newItem} onChange={(e) => setNewItem(e.target.value)} placeholder="Add something you owe" className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-muted" />
+          </form>
+        </div>
+      </FlowScreen>
+    );
+  }
+
+  /* ----- The meeting page: upcoming ----- */
+  return (
+    <FlowScreen
+      onBack={() => router.push("/dashboard")}
+      right={host && !m.cancelled_at ? <button aria-label="Edit" onClick={() => setMode("edit")}><Pencil className="size-5 text-ink" strokeWidth={1.75} /></button> : null}
+      footer={
+        m.cancelled_at ? null : (
+          <>
+            <div className="flex gap-2">
+              <Secondary onClick={share}><ZIcon name="link" className="size-[18px]" /> Share link</Secondary>
+              {host ? <Secondary onClick={() => setMode("move")}><RefreshCw className="size-[18px]" strokeWidth={1.75} /> Move it</Secondary> : myInvite ? <Secondary onClick={() => setMode("suggest")}><ZIcon name="calendar-sm" className="size-[18px]" /> Suggest a time</Secondary> : null}
+            </div>
+            <Primary asChild><Link href={`/room/${m.room}`}>{start && start - Date.now() > 5 * 60000 ? "Join early" : "Join"}</Link></Primary>
+          </>
+        )
+      }
+    >
+      <p className="text-sm text-ink-muted">{whenLine}</p>
+      <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{m.title}</h1>
+      {m.purpose && <p className="mt-1 text-sm text-accent-text">{m.purpose}</p>}
+      {m.cancelled_at && <div className="mt-4 flex items-center gap-3 rounded-lg bg-accent-soft p-4 text-[15px]"><Ban className="size-5 text-accent-text" strokeWidth={1.75} /> Cancelled{m.cancel_note ? ` · ${m.cancel_note}` : ""}</div>}
+
+      {start && !m.cancelled_at && (
+        <div className="mt-4 flex h-14 items-center gap-3 rounded-lg bg-surface px-4">
+          <ZIcon name="bell" className="size-5 text-brand" />
+          <span className="flex-1 text-[15px]">Starts at {fmtTime(start)}{m.repeats !== "never" ? ` · ${REPEAT_LABEL[m.repeats].toLowerCase()}` : ""}</span>
+          {myInvite && <button className="text-sm text-ink-muted" onClick={() => run(() => answerInvite(myInvite.id, "declined"), () => { toast("You’re out of this one"); router.push("/dashboard"); })}>Can’t make it</button>}
+        </div>
+      )}
+
+      <SectionLabel className="mt-5">Who’s coming</SectionLabel>
+      <button onClick={() => setMode("who")} className="mt-2 flex h-[60px] w-full items-center gap-3 rounded-lg bg-surface px-4 text-left">
+        {invites.length > 0 ? <AvatarStack names={(coming.length ? coming : invites).map((i) => i.name)} size={34} ring max={4} /> : <ZIcon name="tab-groups" className="size-5 text-ink-muted" />}
+        <span className="flex-1 text-[15px]">{invites.length ? `${coming.length} coming` : "Just a link so far"}</span>
+        {suggestion ? <Badge variant="accent">1 wants to move</Badge> : invites.some((i) => i.status === "pending") ? <Badge variant="secondary">{invites.filter((i) => i.status === "pending").length} no reply</Badge> : null}
+      </button>
+
+      <SectionLabel className="mt-5">Agenda</SectionLabel>
+      <div className="mt-2 rounded-lg bg-surface px-4">
+        {m.agenda.map((a, i) => (
+          <div key={i} className="flex h-[52px] items-center gap-3 border-b border-line">
+            <span className="w-3 text-sm text-ink-muted">{i + 1}</span>
+            <span className="flex-1 truncate text-[15px]">{a.title}</span>
+            <span className="rounded-full bg-surface-sunk px-2.5 py-1 text-xs font-semibold text-ink-muted">{a.mins}m</span>
+            {host && <button aria-label="Remove topic" className="text-[13px] text-ink-muted" onClick={() => run(() => updateMeeting(m.room, { agenda: m.agenda.filter((_, k) => k !== i) }))}>Remove</button>}
+          </div>
+        ))}
+        {host ? (
+          <form className="flex h-[52px] items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (topic.trim()) run(() => updateMeeting(m.room, { agenda: [...m.agenda, { title: topic.trim(), mins: 10 }] }), () => setTopic("")); }}>
+            <ZIcon name="plus-sm" className="size-[18px] text-ink-muted" />
+            <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Add a topic" className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-muted" />
+          </form>
+        ) : m.agenda.length === 0 ? <p className="py-4 text-sm text-ink-muted">No agenda yet.</p> : null}
+      </div>
+    </FlowScreen>
+  );
+}
+
+function EditRow({ icon, label, value, onClick, last }: { icon: React.ReactNode; label: string; value: string; onClick: () => void; last?: boolean }) {
+  return (
+    <button onClick={onClick} className={cn("flex h-14 w-full items-center gap-3.5 text-left", !last && "border-b border-line")}>
+      <span className="grid size-5 place-items-center text-ink-muted">{icon}</span>
+      <span className="flex-1 text-base">{label}</span>
+      <span className="text-sm text-ink-muted">{value}</span>
+      <ZIcon name="chevron" className="size-4 text-ink-muted" />
+    </button>
+  );
+}
+function Stat({ icon, value, label, onClick }: { icon: React.ReactNode; value: string; label: string; onClick?: () => void }) {
+  return (
+    <button onClick={onClick} disabled={!onClick} className="flex flex-col items-start rounded-lg bg-surface p-4 text-left">
+      {icon}
+      <span className="mt-3 font-display text-[22px] font-bold tracking-[-0.4px] tabular-nums">{value}</span>
+      <span className="mt-0.5 text-[13px] text-ink-muted">{label}</span>
+    </button>
+  );
 }

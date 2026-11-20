@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useApp } from "@/components/providers";
 import { verticals } from "@/lib/verticals";
 import { useAvailability, useEventTypes, useSession } from "@/lib/data";
+import { useZora } from "@/lib/zora";
 import { getSupabase } from "@/lib/supabase/client";
 import { PersonAvatar, SectionLabel, ZIcon } from "@/components/app/zora";
 import { ProfileCard } from "@/components/app/profile-card";
@@ -50,8 +51,9 @@ export default function YouPage() {
   const { profile } = useSession();
   const eventTypes = useEventTypes();
   const availability = useAvailability();
-  const name = profile?.full_name || "You";
-  const handle = profile?.username ?? "";
+  const z = useZora();
+  const name = profile?.full_name || z.me?.name || "You";
+  const handle = profile?.username ?? z.me?.username ?? "";
   const [host, setHost] = React.useState("");
   React.useEffect(() => setHost(window.location.host), []);
 
@@ -79,7 +81,9 @@ export default function YouPage() {
       <SectionLabel className="mt-[22px]">Your {t.meetings.toLowerCase()}</SectionLabel>
       <Group>
         <Row icon={<ZIcon name="calendar-sm" className="size-5" />} label="Booking links" value={`${types} ${types === 1 ? "type" : "types"}`} href="/event-types" />
+        <Row icon={<ZIcon name="tab-items" className="size-5" />} label="Bookings" href="/bookings" />
         <Row icon={<ZIcon name="clock" className="size-5" />} label="Availability" value={hours} href="/availability" />
+        <Row icon={<ZIcon name="tab-people" className="size-5" />} label="Attendance" href="/attendance" />
         <Row icon={<ZIcon name="bell" className="size-5" />} label="Reminders" href="#reminders" />
       </Group>
 

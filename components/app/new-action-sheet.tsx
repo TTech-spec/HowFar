@@ -7,7 +7,6 @@ import { useApp } from "@/components/providers";
 import { useSession } from "@/lib/data";
 import { useMeetings, startInstantMeeting } from "@/lib/meetings";
 import { verticals } from "@/lib/verticals";
-import { CreateLink } from "@/components/app/create-link";
 import { ZIcon } from "@/components/app/zora";
 
 const rowClass = "flex h-[76px] w-full items-center gap-4 rounded-lg bg-surface px-4 text-left transition-colors hover:bg-surface/70";
@@ -30,7 +29,7 @@ export function NewActionSheet({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = React.useState(false);
   const router = useRouter();
   const { profile } = useSession();
-  const { userId, reload } = useMeetings();
+  const { userId } = useMeetings();
 
   async function instant() {
     if (!userId) return void toast.error("Log in to start a meeting");
@@ -58,19 +57,17 @@ export function NewActionSheet({ children }: { children: React.ReactNode }) {
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent showClose={false} className="mx-2 mb-2 w-auto gap-2 rounded-[34px] bg-background px-5 pt-3 pb-6 sm:mx-0 sm:mb-0 sm:w-full sm:max-w-[420px] sm:pt-6">
         <DialogTitle className="sr-only">Meet</DialogTitle>
-        <CreateLink hostId={userId} onCreated={reload}>
-          <button className={rowClass}>
-            <Row icon="video" label={`New ${t.meeting.toLowerCase()}`} primary />
-          </button>
-        </CreateLink>
+        <button className={rowClass} onClick={() => go("/meet/new")}>
+          <Row icon="video" label={`New ${t.meeting.toLowerCase()}`} primary />
+        </button>
+        <button className={rowClass} onClick={() => go("/meet/ask")}>
+          <Row icon="person" label="Ask someone to meet" />
+        </button>
         <button className={rowClass} onClick={instant}>
           <Row icon="link" label="Meet now with a link" />
         </button>
         <button className={rowClass} onClick={shareBookingLink}>
           <Row icon="calendar" label="Share your booking link" />
-        </button>
-        <button className={rowClass} onClick={() => go("/event-types/new")}>
-          <Row icon="plus" label="New booking link" />
         </button>
       </DialogContent>
     </Dialog>
