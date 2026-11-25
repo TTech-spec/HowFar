@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { flushPushes } from "@/lib/server/push";
+import { flushPushes, rememberSite } from "@/lib/server/push";
 import { clientIp, rateLimit } from "@/lib/server/security";
 
 /**
@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const rl = rateLimit(`push-flush:${clientIp(request)}`, 40, 60_000);
   if (!rl.ok) return NextResponse.json({ ok: false }, { status: 429 });
+  await rememberSite(request.url).catch(() => {});
   const out = await flushPushes();
   return NextResponse.json({ ok: !out.skipped });
 }
@@ -20,6 +21,7 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const rl = rateLimit(`push-flush:${clientIp(request)}`, 40, 60_000);
   if (!rl.ok) return NextResponse.json({ ok: false, reason: "Too many tries. Wait a minute." }, { status: 429 });
+  await rememberSite(request.url).catch(() => {});
   const out = await flushPushes();
   return NextResponse.json({ ok: !out.skipped, waiting: out.waiting, sent: out.sent, reason: out.reason ?? null }, { headers: { "Cache-Control": "no-store" } });
 }

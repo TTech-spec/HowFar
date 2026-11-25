@@ -94,3 +94,15 @@ export async function flushPushes(): Promise<{ sent: number; waiting: number; sk
   for (const r of (data as Row[]) ?? []) sent += (await pushNotification(r)).sent;
   return { sent, waiting: (data ?? []).length, skipped: false };
 }
+
+let savedSite = "";
+/** Remember the live site's address in the database, so the database can ask it to send alerts by itself. */
+export async function rememberSite(requestUrl: string) {
+  if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production") return;
+  const origin = new URL(requestUrl).origin;
+  if (origin === savedSite || /localhost|127\.0\.0\.1/.test(origin)) return;
+  const admin = getAdmin();
+  if (!admin) return;
+  const { error } = await admin.from("app_config").upsert({ key: "site_url", value: origin }, { onConflict: "key" });
+  if (!error) savedSite = origin;
+}
