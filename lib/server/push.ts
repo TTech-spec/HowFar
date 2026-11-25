@@ -41,7 +41,9 @@ export async function vapidKeys(): Promise<Keys | null> {
 }
 
 /** Sends a phone/browser alert to every device the user turned alerts on for. */
-export async function pushToUser(userId: string, payload: { title: string; body?: string | null; href?: string | null; tag?: string }) {
+export async function pushToUser(userId: string, payload: { title: string; body?: string | null; href?: string | null; tag?: string; kind?: string | null }) {
+  // A ringing call is only worth showing while it is fresh.
+  const ttl = payload.kind === "calling" ? 90 : 3600;
   const admin = getAdmin();
   if (!admin || !(await vapidKeys())) return { sent: 0, skipped: true };
   const { data: subs } = await admin.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("user_id", userId);
@@ -49,7 +51,7 @@ export async function pushToUser(userId: string, payload: { title: string; body?
   await Promise.all(
     (subs ?? []).map(async (s) => {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 3600, urgency: "high" });
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: ttl, urgency: "high" });
         sent++;
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode;
@@ -60,7 +62,7 @@ export async function pushToUser(userId: string, payload: { title: string; body?
   return { sent, skipped: false };
 }
 
-type Row = { id: string; user_id: string; title: string; body: string | null; href: string | null };
+type Row = { id: string; user_id: string; title: string; body: string | null; href: string | null; kind?: string | null };
 
 /** Marks one notification as sent to the phone. False when another request already took it. */
 async function claim(id: string) {
@@ -74,7 +76,7 @@ async function claim(id: string) {
 /** Push one notification row, once. */
 export async function pushNotification(r: Row) {
   if (!(await claim(r.id))) return { sent: 0, skipped: true };
-  return pushToUser(r.user_id, { title: r.title, body: r.body, href: r.href, tag: r.id });
+  return pushToUser(r.user_id, { title: r.title, body: r.body, href: r.href, tag: r.kind === "calling" && r.href ? `call-${r.href}` : r.id, kind: r.kind ?? null });
 }
 
 /** Send every recent notification that hasn't reached a phone yet. Safe to call often. */
@@ -84,7 +86,7 @@ export async function flushPushes(): Promise<{ sent: number; waiting: number; sk
   if (!(await vapidKeys())) return { sent: 0, waiting: 0, skipped: true, reason: "no alert keys (run migration 0021)" };
   const { data, error } = await admin
     .from("notifications")
-    .select("id, user_id, title, body, href")
+    .select("id, user_id, title, body, href, kind")
     .is("pushed_at", null)
     .gte("created_at", new Date(Date.now() - 15 * 60000).toISOString())
     .order("created_at")

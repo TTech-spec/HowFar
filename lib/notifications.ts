@@ -5,7 +5,7 @@ import { useSession } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { first, fmtDay, fmtTime, nextStart, reload as reloadZora, useZora } from "@/lib/zora";
 
-export type Notif = { id: string; kind: "booked" | "cancelled" | "joined" | "message" | "starting" | "request" | "invite" | "reply" | "moved"; title: string; body: string | null; href: string | null; read_at: string | null; created_at: string; live?: boolean };
+export type Notif = { id: string; kind: "booked" | "cancelled" | "joined" | "message" | "starting" | "request" | "invite" | "reply" | "moved" | "calling"; title: string; body: string | null; href: string | null; read_at: string | null; created_at: string; live?: boolean };
 export type NotifPrefs = { bookings: boolean; meetings: boolean; starting: boolean; joins: boolean };
 const DEFAULT_PREFS: NotifPrefs = { bookings: true, meetings: true, starting: true, joins: false };
 
@@ -62,6 +62,8 @@ export function useNotifications() {
           .channel(`notifications-${user.id}`)
           .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, (payload) => {
             setRows((r) => [payload.new as Notif, ...r.filter((x) => x.id !== (payload.new as Notif).id)]);
+            // A call just started: ring inside the app too.
+            if ((payload.new as Notif).kind === "calling") window.dispatchEvent(new CustomEvent("zora:calling", { detail: payload.new }));
             // Something changed for me (an invite, a reply, a move): refresh what the screens show.
             void reloadZora();
           })

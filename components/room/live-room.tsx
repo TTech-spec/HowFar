@@ -34,7 +34,7 @@ import {
 import { ConnectionState, RoomEvent, Track, type LocalAudioTrack, type LocalVideoTrack, type Participant, type RemoteTrackPublication } from "livekit-client";
 import { NoiseFilter, noiseFilterSupported } from "@/lib/noise-filter";
 import { Copilot, NotesRelay } from "@/components/room/copilot";
-import { NotebookPen, LayoutGrid, MoreHorizontal, Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X, AudioLines, Sparkles } from "lucide-react";
+import { BellRing, NotebookPen, LayoutGrid, MoreHorizontal, Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X, AudioLines, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { MusicPanel, NowPlayingBar, useRoomMusic } from "@/components/room/music";
 import { cn, initials } from "@/lib/utils";
@@ -419,6 +419,25 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
       toast.error("Couldn’t start recording", { description: (e as Error).message });
     }
   }
+  // The host is in: ring everyone invited (their phone shows it even with Zora closed).
+  const rang = React.useRef(false);
+  const ringEveryone = React.useCallback(
+    async (manual = false) => {
+      const supabase = getSupabase();
+      if (!supabase) return;
+      const { data, error } = await supabase.rpc("ring_meeting", { p_room: roomName });
+      if (error) return void (manual && toast.error("Couldn’t ring everyone", { description: error.message }));
+      fetch("/api/push/flush", { method: "POST", keepalive: true }).catch(() => {});
+      const n = Number(data ?? 0);
+      if (manual) toast(n > 0 ? `Ringing ${n} ${n === 1 ? "person" : "people"}` : "No one to ring", { description: n > 0 ? "Their phone shows the call now." : "Everyone was rung in the last few minutes, or nobody invited has Zora yet." });
+    },
+    [roomName]
+  );
+  React.useEffect(() => {
+    if (!amHost || rang.current || state !== ConnectionState.Connected) return;
+    rang.current = true;
+    void ringEveryone();
+  }, [amHost, state, ringEveryone]);
   // "Record by default" on the booking link: the host's browser starts recording as soon as they're in.
   const autoRec = React.useRef(false);
   React.useEffect(() => {
@@ -846,6 +865,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
             }
           />
           {allow("qa") && <MoreTile icon={<MessageCircleQuestion />} label="Questions" badge={questions.length ? String(questions.length) : undefined} onClick={() => more(() => setPanel("qa"))} />}
+          {amHost && <MoreTile icon={<BellRing />} label="Ring everyone" onClick={() => more(() => void ringEveryone(true))} />}
           <MoreTile icon={<Users />} label="People" onClick={() => more(() => setPanel("people"))} />
           {allow("music") && <MoreTile icon={<Music2 />} label="Music" badge={music.nowPlaying?.playing ? "On" : undefined} onClick={() => more(() => setPanel("music"))} />}
           {(amHost || roleOf(localParticipant) === "cohost") && (

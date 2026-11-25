@@ -1,6 +1,6 @@
 // Zora service worker: makes the app installable and shows an offline page.
 // Data always comes live from the network; only static files are cached.
-const CACHE = "zora-v3";
+const CACHE = "zora-v4";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (e) => {
@@ -34,18 +34,25 @@ self.addEventListener("push", (e) => {
   } catch {
     d = { title: e.data ? e.data.text() : "Zora" };
   }
+  // A call that has started rings: it stays on screen, vibrates, and offers Join.
+  const calling = d.kind === "calling";
   e.waitUntil(
     self.registration.showNotification(d.title || "Zora", {
       body: d.body || "",
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
       tag: d.tag,
+      renotify: calling,
+      requireInteraction: calling,
+      vibrate: calling ? [600, 300, 600, 300, 600, 300, 600, 300, 600] : [200, 100, 200],
+      actions: calling ? [{ action: "join", title: "Join" }, { action: "dismiss", title: "Not now" }] : [],
       data: { href: d.href || "/notifications" },
     })
   );
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
+  if (e.action === "dismiss") return;
   const href = (e.notification.data && e.notification.data.href) || "/notifications";
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {

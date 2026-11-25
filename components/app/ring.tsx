@@ -76,6 +76,20 @@ export function RingWatcher() {
   const router = useRouter();
   const [ringing, setRinging] = React.useState<{ room: string; title: string; start: number; who: string; others: number } | null>(null);
 
+  // The host just started a call I'm invited to: ring straight away, whatever the schedule says.
+  React.useEffect(() => {
+    const on = (e: Event) => {
+      const n = (e as CustomEvent<{ title: string; href: string | null }>).detail;
+      const room = n?.href?.replace("/room/", "");
+      if (!room || window.location.pathname.startsWith("/room/")) return;
+      const [who, title] = n.title.split(" is calling · ");
+      if (getRingMode() === "notify") return void toast(n.title, { duration: 20000, action: { label: "Join", onClick: () => router.push(`/room/${room}`) } });
+      setRinging({ room, title: title ?? n.title, start: Date.now(), who: who || "The host", others: 0 });
+    };
+    window.addEventListener("zora:calling", on);
+    return () => window.removeEventListener("zora:calling", on);
+  }, [router]);
+
   React.useEffect(() => {
     if (z.loading || !z.me) return;
     const check = () => {

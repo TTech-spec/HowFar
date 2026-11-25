@@ -14,6 +14,7 @@ type Hook = ReturnType<typeof useNotifications>;
 const kindStyle: Record<Notif["kind"], { icon: React.ComponentType<{ className?: string }> }> = {
   booked: { icon: CalendarCheck2 },
   starting: { icon: Video },
+  calling: { icon: Video },
   cancelled: { icon: CalendarX2 },
   joined: { icon: Users },
   message: { icon: Send },
