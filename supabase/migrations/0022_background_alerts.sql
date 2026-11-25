@@ -1,5 +1,5 @@
 -- Zora: alerts reach the phone even when nobody has the app open.
--- Every minute the database (1) raises "starts in 10 minutes" for meetings and
+-- Every 20 seconds the database (1) raises "starts in 10 minutes" for meetings and
 -- (2) asks the site to send any waiting alerts to people's phones.
 -- Run this in the Supabase SQL Editor after 0021. Safe to run again.
 
@@ -36,12 +36,18 @@ do $$
 begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
     perform cron.unschedule(jobid) from cron.job where jobname in ('zora-meeting-alerts', 'zora-tick');
-    perform cron.schedule('zora-tick', '* * * * *', 'select public.hf_tick()');
+    -- Every 20 seconds: the first call after a quiet spell can fail on a stale connection
+    -- between the database and the site, and the next run then delivers it.
+    begin
+      perform cron.schedule('zora-tick', '20 seconds', 'select public.hf_tick()');
+    exception when others then
+      perform cron.schedule('zora-tick', '* * * * *', 'select public.hf_tick()'); -- older pg_cron: every minute
+    end;
   else
     raise notice 'pg_cron is not on, so nothing was scheduled';
   end if;
 end;
 $$;
 
--- What this shows should be one row: zora-tick, every minute, active.
+-- What this shows should be one row: zora-tick, 20 seconds, active.
 select jobname, schedule, active from cron.job where jobname = 'zora-tick';
