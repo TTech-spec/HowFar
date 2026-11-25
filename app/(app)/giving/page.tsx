@@ -7,6 +7,16 @@ import { formatMoney } from "@/lib/utils";
 import { PageHeader } from "@/components/app/page-header";
 import { PersonAvatar, SectionLabel, ZIcon } from "@/components/app/zora";
 import { fmtDay } from "@/lib/zora";
+import { CountUp } from "@/components/app/fx";
+
+/** A naira total that counts up (GSAP). */
+function Money({ value }: { value: number }) {
+  return (
+    <>
+      ₦<CountUp value={Math.round(value / 100)} duration={1} />
+    </>
+  );
+}
 
 /** Money: what your paid bookings add up to. Taking payment in the app is still being set up. */
 export default function GivingPage() {
@@ -22,12 +32,12 @@ export default function GivingPage() {
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-lg bg-surface p-4">
           <p className="text-[13px] text-ink-muted">Booked so far</p>
-          <p className="mt-2 font-display text-[22px] font-bold tracking-[-0.4px] tabular-nums">{formatMoney(sum(paid))}</p>
+          <p className="mt-2 font-display text-[22px] font-bold tracking-[-0.4px] tabular-nums"><Money value={sum(paid)} /></p>
           <p className="text-[13px] text-ink-muted">{paid.length} {paid.length === 1 ? "booking" : "bookings"}</p>
         </div>
         <div className="rounded-lg bg-surface p-4">
           <p className="text-[13px] text-ink-muted">Still owed</p>
-          <p className="mt-2 font-display text-[22px] font-bold tracking-[-0.4px] text-accent-text tabular-nums">{formatMoney(sum(owed))}</p>
+          <p className="mt-2 font-display text-[22px] font-bold tracking-[-0.4px] text-accent-text tabular-nums"><Money value={sum(owed)} /></p>
           <p className="text-[13px] text-ink-muted">{owed.length} not paid yet</p>
         </div>
       </div>

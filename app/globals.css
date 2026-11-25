@@ -233,6 +233,31 @@
   -webkit-mask: var(--zicon) center / contain no-repeat;
 }
 
+/* The rings on the next-meeting card turn slowly and breathe. */
+@keyframes hf-rings {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.06); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+.hero-rings { animation: hf-rings 60s linear infinite; }
+
+/* Rows you can open lean in on hover and settle when pressed. */
+main a[href].border-b,
+main a[href].rounded-lg {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+}
+@media (hover: hover) {
+  main a[href].border-b:hover { transform: translateX(4px); }
+  main a[href].rounded-lg:hover { transform: translateY(-2px); }
+}
+main a[href].border-b:active,
+main a[href].rounded-lg:active { transform: scale(0.985); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-rings { animation: none; }
+  main a[href].border-b, main a[href].rounded-lg { transition: none; transform: none !important; }
+}
+
 /* Join screen camera area: warm and light on phones, dark like the call on desktop. */
 .lobby-preview { background-image: linear-gradient(170deg, #cdb5a5 0%, #8d7178 100%); }
 @media (min-width: 1024px) {

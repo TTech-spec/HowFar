@@ -1,4 +1,5 @@
 "use client";
+import { useBack, useFinish } from "@/lib/nav";
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
 import { CircleDollarSign } from "lucide-react";
@@ -17,11 +18,12 @@ import { fmtDate, fmtTime } from "@/lib/zora";
 export default function BookingPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const finish = useFinish();
   const { rows, loading, setStatus } = useBookings();
   const [confirm, setConfirm] = React.useState(false);
   const b = rows.find((x) => x.id === id);
   if (loading) return <div className="min-h-[60vh]" aria-busy />;
-  if (!b) return <FlowScreen close onBack={() => router.push("/bookings")}><FlowTitle sub="It may have been cancelled.">Booking not found</FlowTitle></FlowScreen>;
+  if (!b) return <FlowScreen close backTo="/bookings"><FlowTitle sub="It may have been cancelled.">Booking not found</FlowTitle></FlowScreen>;
 
   const past = Date.parse(b.start) < Date.now() - 3600000;
   const cancelled = b.status === "cancelled";
@@ -35,14 +37,14 @@ export default function BookingPage() {
   return (
     <FlowScreen
       close
-      onBack={() => router.back()}
+      backTo="/bookings"
       footer={
         cancelled ? (
           <Secondary onClick={() => router.push("/bookings")}>All bookings</Secondary>
         ) : pending ? (
           <>
             <Primary onClick={() => save("confirmed", "Booking approved")}>Approve</Primary>
-            <Secondary onClick={() => save("cancelled", "Booking declined", () => router.push("/bookings"))}>Decline</Secondary>
+            <Secondary onClick={() => save("cancelled", "Booking declined", () => finish("/bookings"))}>Decline</Secondary>
           </>
         ) : past ? (
           <>
@@ -93,7 +95,7 @@ export default function BookingPage() {
         <DialogContent showClose={false} className="mx-2 mb-2 w-auto gap-3 rounded-[34px] bg-background sm:mx-0 sm:mb-0 sm:w-full">
           <DialogTitle>Cancel this booking?</DialogTitle>
           <DialogDescription className="text-[15px]">{b.name.split(" ")[0]} is told it’s off.</DialogDescription>
-          <Button size="lg" variant="destructive" className="font-semibold" onClick={() => save("cancelled", "Booking cancelled", () => router.push("/bookings"))}>Cancel booking</Button>
+          <Button size="lg" variant="destructive" className="font-semibold" onClick={() => save("cancelled", "Booking cancelled", () => finish("/bookings"))}>Cancel booking</Button>
           <Secondary onClick={() => setConfirm(false)}>Keep it</Secondary>
         </DialogContent>
       </Dialog>

@@ -1,4 +1,5 @@
 "use client";
+import { useBack, useFinish } from "@/lib/nav";
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -9,6 +10,8 @@ import { type Contact, createRequest, ensureContact, first, fmtDayTime, useZora 
 /** Flow 2: ask one person to meet. You offer up to three times; they pick one. */
 function Ask() {
   const router = useRouter();
+  const leave = useBack("/dashboard");
+  const finish = useFinish();
   const params = useSearchParams();
   const z = useZora();
   const [step, setStep] = React.useState(1);
@@ -45,7 +48,7 @@ function Ask() {
 
   if (step === 5 && who)
     return (
-      <FlowScreen close onBack={() => router.push("/dashboard")} footer={<Primary variant="dark" onClick={() => router.push("/dashboard")}>Done</Primary>}>
+      <FlowScreen close onBack={() => finish("/dashboard")} footer={<Primary variant="dark" onClick={() => finish("/dashboard")}>Done</Primary>}>
         <Done
           mark={
             <div className="relative mx-auto grid size-[190px] place-items-center">
@@ -63,7 +66,7 @@ function Ask() {
   return (
     <FlowScreen
       close={step === 1}
-      onBack={() => (step === 1 ? router.back() : setStep(step - 1))}
+      onBack={() => (step === 1 ? leave() : setStep(step - 1))}
       step={step}
       steps={4}
       right={step === 2 ? <button onClick={() => setStep(3)}>Skip</button> : null}

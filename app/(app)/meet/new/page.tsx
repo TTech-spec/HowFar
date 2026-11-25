@@ -10,6 +10,7 @@ import { QRCode } from "@/components/app/qr";
 import { Button } from "@/components/ui/button";
 import { type AgendaTopic, type Contact, type Meeting, type Repeats, createMeeting, ensureContact, first, fmtDayTime, fmtTime, useZora } from "@/lib/zora";
 import { meetingUrl } from "@/lib/meetings";
+import { useBack, useFinish } from "@/lib/nav";
 
 const REPEATS: { value: Repeats; label: string; hint?: string }[] = [
   { value: "never", label: "Just once" },
@@ -35,6 +36,8 @@ type Speech = { start: () => void; stop: () => void; onresult: ((e: { results: A
 
 function NewMeeting() {
   const router = useRouter();
+  const leave = useBack("/dashboard");
+  const finish = useFinish();
   const params = useSearchParams();
   const z = useZora();
   const [step, setStep] = React.useState(1);
@@ -116,11 +119,11 @@ function NewMeeting() {
     setSaving(false);
   }
 
-  const back = () => (step === 1 ? router.back() : setStep(step === 4 && agenda.length === 0 ? 3 : step - 1));
+  const back = () => (step === 1 ? leave() : setStep(step === 4 && agenda.length === 0 ? 3 : step - 1));
 
   if (step === 7 && made)
     return (
-      <FlowScreen close onBack={() => router.push("/dashboard")} footer={
+      <FlowScreen close onBack={() => finish("/dashboard")} footer={
         <>
           <div className="flex gap-2">
             <button onClick={() => navigator.clipboard.writeText(meetingUrl(made.room)).then(() => toast.success("Link copied"))} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full border border-line-strong bg-surface text-[15px]">
@@ -130,7 +133,7 @@ function NewMeeting() {
               <QrCode className="size-[18px]" strokeWidth={1.75} /> {qr ? "Hide QR" : "Show QR"}
             </button>
           </div>
-          <Primary variant="dark" onClick={() => router.push(`/meetings/${made.room}`)}>
+          <Primary variant="dark" onClick={() => finish(`/meetings/${made.room}`)}>
             Done
           </Primary>
         </>
@@ -372,6 +375,8 @@ function ReviewRow({ icon, label, value, onClick, chevron, last }: { icon: React
 /** Desktop: the whole flow on one card — who, what for, when — as in the Figma desktop frame. */
 function DesktopNewMeeting() {
   const router = useRouter();
+  const leave = useBack("/dashboard");
+  const finish = useFinish();
   const params = useSearchParams();
   const z = useZora();
   const [title, setTitle] = React.useState("");
@@ -431,7 +436,7 @@ function DesktopNewMeeting() {
     try {
       const made = await createMeeting({ title: title || "Meeting", when, duration: 30, purpose, agenda: agenda.filter((a) => a.title.trim()), repeats, shareByLink: byLink, groupId, invitees: picked.map((c) => ({ contact_id: c.id, name: c.name, email: c.email })) });
       toast.success(picked.length ? "Invites sent" : "Meeting made");
-      router.push(`/meetings/${made.room}`);
+      finish(`/meetings/${made.room}`);
     } catch (e) {
       toast.error("Couldn’t send the invites", { description: (e as Error).message });
       setSaving(false);
@@ -443,7 +448,7 @@ function DesktopNewMeeting() {
     <div className="mx-auto w-full max-w-[760px] rounded-[34px] bg-surface p-9 shadow-[var(--shadow-pop)]">
       <div className="flex items-center gap-4">
         <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Name your meeting" aria-label="Meeting name" className="min-w-0 flex-1 bg-transparent font-display text-[28px] font-bold tracking-[-0.6px] outline-none placeholder:text-ink-faint/70" />
-        <button onClick={() => router.back()} aria-label="Close" className="grid size-10 place-items-center rounded-full hover:bg-background"><X className="size-6" strokeWidth={1.75} /></button>
+        <button onClick={leave} aria-label="Close" className="grid size-10 place-items-center rounded-full hover:bg-background"><X className="size-6" strokeWidth={1.75} /></button>
       </div>
 
       <div className="mt-6 flex gap-5 border-b border-line pb-6">

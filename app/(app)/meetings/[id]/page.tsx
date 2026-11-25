@@ -9,7 +9,8 @@ import { AvatarStack, PersonAvatar, SectionLabel, ZIcon, useIsDesktop } from "@/
 import { Chip, DayStrip, Done, FlowScreen, FlowTitle, Primary, Rings, Secondary, TimeGrid } from "@/components/app/flow";
 import { ItemRow } from "@/components/app/item-row";
 import { type RingMode, useRingMode } from "@/components/app/ring";
-import { CountUp, useCelebrate, useStagger } from "@/components/app/fx";
+import { useFinish } from "@/lib/nav";
+import { CountUp, useCelebrate, useGrow, useStagger } from "@/components/app/fx";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -24,6 +25,7 @@ function MeetingPageInner() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const z = useZora();
+  const finish = useFinish();
   const desktop = useIsDesktop();
   const m = z.meetings.find((x) => x.room === id);
   const search = useSearchParams();
@@ -47,12 +49,13 @@ function MeetingPageInner() {
   const [cant, setCant] = React.useState(false);
   const wrapRef = useCelebrate<HTMLDivElement>([mode]);
   const listRef = useStagger<HTMLDivElement>([mode]);
+  const fillRef = useGrow<HTMLDivElement>([mode]);
   const [ring, setRing] = useRingMode();
 
   if (z.loading) return <div className="min-h-[60vh]" aria-busy />;
   if (!m)
     return (
-      <FlowScreen onBack={() => router.push("/dashboard")}>
+      <FlowScreen backTo="/dashboard">
         <FlowTitle sub="It may have been removed, or the link is wrong.">Meeting not found</FlowTitle>
       </FlowScreen>
     );
@@ -203,7 +206,7 @@ function MeetingPageInner() {
             <DialogTitle>Cancel {m.title}?</DialogTitle>
             <DialogDescription className="text-[15px]">{invites.length ? `All ${invites.length} see that it’s off.` : "The link stops working."}</DialogDescription>
             <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note (optional)" className="h-12 rounded-md bg-surface px-4 text-[15px] outline-none placeholder:text-ink-muted" />
-            <Button size="lg" variant="destructive" className="font-semibold" onClick={() => run(() => cancelMeeting(m.room, note), () => { toast.success("Meeting cancelled"); router.push("/dashboard"); })}>Cancel meeting</Button>
+            <Button size="lg" variant="destructive" className="font-semibold" onClick={() => run(() => cancelMeeting(m.room, note), () => { toast.success("Meeting cancelled"); finish("/dashboard"); })}>Cancel meeting</Button>
             <Secondary onClick={() => setCancelOpen(false)}>Keep it</Secondary>
           </DialogContent>
         </Dialog>
@@ -214,12 +217,12 @@ function MeetingPageInner() {
   /* ----- Flow 3.1: an invite arrives ----- */
   if (myInvite && myInvite.status === "pending" && !past && !m.cancelled_at)
     return (
-      <FlowScreen close onBack={() => router.push("/dashboard")} footer={
+      <FlowScreen close backTo="/dashboard" footer={
         <>
           <Primary onClick={() => run(() => answerInvite(myInvite.id, "accepted"), () => setMode("in"))}>{series ? `Accept ${REPEAT_LABEL[m.repeats].toLowerCase()}` : "Accept"}</Primary>
           <div className="flex gap-2">
             {series ? <Secondary onClick={() => run(() => answerInvite(myInvite.id, "accepted", start ? new Date(start) : null), () => setMode("in"))}>Just this {m.repeats === "monthly" ? "month" : "week"}</Secondary> : <Secondary onClick={() => setMode("suggest")}>Suggest a time</Secondary>}
-            <Secondary onClick={() => run(() => answerInvite(myInvite.id, "declined"), () => { toast("Declined"); router.push("/dashboard"); })}>Decline</Secondary>
+            <Secondary onClick={() => run(() => answerInvite(myInvite.id, "declined"), () => { toast("Declined"); finish("/dashboard"); })}>Decline</Secondary>
           </div>
         </>
       }>
@@ -383,8 +386,8 @@ function MeetingPageInner() {
         <p className="text-sm text-ink-muted">{m.title} · {new Date(m.scheduled_for ?? m.created_at).toLocaleDateString(undefined, { weekday: "long" })}</p>
         <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">Who came</h1>
         <p className="mt-2"><span className="font-display text-[32px] font-bold tracking-[-0.9px] tabular-nums">{cameCount} of {invites.length}</span> <span className="text-[15px] text-ink-muted">invited came{guests.length ? ` · +${guests.length} ${guests.length === 1 ? "guest" : "guests"}` : ""}</span></p>
-        <div className="mt-3 flex gap-1.5">
-          {rows.filter((r) => r.tag !== "Guest").map((r) => <span key={r.key} className={cn("h-1.5 flex-1 rounded-full", r.tag === "Missed" ? "bg-line" : r.tag === "Late" ? "bg-accent-tint" : "bg-brand")} />)}
+        <div ref={fillRef} className="mt-3 flex gap-1.5">
+          {rows.filter((r) => r.tag !== "Guest").map((r) => <span key={r.key} data-fill className={cn("h-1.5 flex-1 rounded-full", r.tag === "Missed" ? "bg-line" : r.tag === "Late" ? "bg-accent-tint" : "bg-brand")} />)}
         </div>
         <div ref={listRef} className="mt-3">
           {rows.length === 0 && <p className="py-4 text-sm text-ink-muted">No one was invited and no one joined.</p>}
@@ -499,7 +502,7 @@ function MeetingPageInner() {
   if (past) {
     const nextOne = z.meetings.filter((x) => !x.cancelled_at && !isPast(x) && x.scheduled_for).sort((a, b) => nextStart(a)! - nextStart(b)!)[0];
     return (
-      <FlowScreen onBack={() => router.push("/dashboard")} right={<button aria-label="Share" onClick={share}><Share className="size-5 text-ink" strokeWidth={1.75} /></button>} footer={nextOne ? (
+      <FlowScreen backTo="/dashboard" right={<button aria-label="Share" onClick={share}><Share className="size-5 text-ink" strokeWidth={1.75} /></button>} footer={nextOne ? (
         <Link href={`/meetings/${nextOne.room}`} className="flex h-[60px] items-center gap-3 rounded-lg bg-[#1f1d2b] px-4 text-white">
           <RefreshCw className="size-5" strokeWidth={1.75} />
           <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">Next: {nextOne.title}</span><span className="block text-[13px] text-call-ink-muted">{fmtDayTime(nextStart(nextOne)!)}</span></span>
@@ -559,7 +562,7 @@ function MeetingPageInner() {
   /* ----- The meeting page: upcoming ----- */
   return (
     <FlowScreen
-      onBack={() => router.push("/dashboard")}
+      backTo="/dashboard"
       right={host && !m.cancelled_at ? <button aria-label="Edit" onClick={() => setMode("edit")}><Pencil className="size-5 text-ink" strokeWidth={1.75} /></button> : null}
       footer={
         m.cancelled_at ? null : (
@@ -618,8 +621,8 @@ function MeetingPageInner() {
           {myInvite && [
             { icon: <ZIcon name="clock" className="size-5" />, label: "Running late", sub: "Tell them you’ll be 5 or 10 min", on: () => run(() => sendNote(myInvite.id, "Running 5–10 min late"), () => toast.success("The host can see you’re running late")) },
             { icon: <ZIcon name="calendar-sm" className="size-5" />, label: "Suggest another time", sub: "The host decides", on: () => setMode("suggest") },
-            ...(series && start ? [{ icon: <Ban className="size-5 rotate-45" strokeWidth={1.6} />, label: "Skip this one", sub: `You stay in the ${m.repeats === "monthly" ? "monthly" : "weekly"} series`, on: () => run(() => skipDate(myInvite.id, new Date(start)), () => { toast("You’re out of this one"); router.push("/dashboard"); }) }] : []),
-            { icon: <Ban className="size-5" strokeWidth={1.6} />, label: "Decline", sub: "Let the host know", on: () => run(() => answerInvite(myInvite.id, "declined"), () => { toast("Declined"); router.push("/dashboard"); }) },
+            ...(series && start ? [{ icon: <Ban className="size-5 rotate-45" strokeWidth={1.6} />, label: "Skip this one", sub: `You stay in the ${m.repeats === "monthly" ? "monthly" : "weekly"} series`, on: () => run(() => skipDate(myInvite.id, new Date(start)), () => { toast("You’re out of this one"); finish("/dashboard"); }) }] : []),
+            { icon: <Ban className="size-5" strokeWidth={1.6} />, label: "Decline", sub: "Let the host know", on: () => run(() => answerInvite(myInvite.id, "declined"), () => { toast("Declined"); finish("/dashboard"); }) },
           ].map((o) => (
             <button key={o.label} onClick={() => (setCant(false), o.on())} className="flex min-h-[64px] items-center gap-3.5 rounded-lg bg-surface px-4 py-3 text-left">
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-sunk">{o.icon}</span>

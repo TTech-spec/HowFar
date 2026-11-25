@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -57,18 +58,18 @@ export function NewActionSheet({ children }: { children: React.ReactNode }) {
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent showClose={false} className="mx-2 mb-2 w-auto gap-2 rounded-[34px] bg-background px-5 pt-3 pb-6 sm:mx-0 sm:mb-0 sm:w-full sm:max-w-[420px] sm:pt-6">
         <DialogTitle className="sr-only">Meet</DialogTitle>
-        <button className={rowClass} onClick={() => go("/meet/new")}>
+        <motion.button initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04, type: "spring", stiffness: 420, damping: 30 }} whileTap={{ scale: 0.97 }} className={rowClass} onClick={() => go("/meet/new")}>
           <Row icon="video" label={`New ${t.meeting.toLowerCase()}`} primary />
-        </button>
-        <button className={rowClass} onClick={() => go("/meet/ask")}>
+        </motion.button>
+        <motion.button initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.10, type: "spring", stiffness: 420, damping: 30 }} whileTap={{ scale: 0.97 }} className={rowClass} onClick={() => go("/meet/ask")}>
           <Row icon="person" label="Ask someone to meet" />
-        </button>
-        <button className={rowClass} onClick={instant}>
+        </motion.button>
+        <motion.button initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16, type: "spring", stiffness: 420, damping: 30 }} whileTap={{ scale: 0.97 }} className={rowClass} onClick={instant}>
           <Row icon="link" label="Meet now with a link" />
-        </button>
-        <button className={rowClass} onClick={shareBookingLink}>
+        </motion.button>
+        <motion.button initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22, type: "spring", stiffness: 420, damping: 30 }} whileTap={{ scale: 0.97 }} className={rowClass} onClick={shareBookingLink}>
           <Row icon="calendar" label="Share your booking link" />
-        </button>
+        </motion.button>
       </DialogContent>
     </Dialog>
   );

@@ -1,7 +1,7 @@
 "use client";
+import { useBack } from "@/lib/nav";
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useAvailability, useEventTypes, useSession } from "@/lib/data";
@@ -14,7 +14,7 @@ const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
 
 /** Flow 6a: your booking links. One page link, plus a link per meeting type. */
 export default function BookingLinksPage() {
-  const router = useRouter();
+  const back = useBack("/settings");
   const { rows: eventTypes, setActive, live, loading } = useEventTypes();
   const { profile } = useSession();
   const availability = useAvailability();
@@ -28,7 +28,7 @@ export default function BookingLinksPage() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-[430px] flex-col lg:mx-0 lg:min-h-0 lg:max-w-2xl">
-      <button onClick={() => router.back()} aria-label="Back" className="-ml-2.5 grid size-11 place-items-center lg:hidden">
+      <button onClick={back} aria-label="Back" className="-ml-2.5 grid size-11 place-items-center lg:hidden">
         <ZIcon name="back" />
       </button>
       <h1 className="mt-5 text-[32px] leading-[1.15] font-bold tracking-[-0.9px] lg:mt-0">Your booking links</h1>

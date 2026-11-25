@@ -1,5 +1,6 @@
 "use client";
-import { useParams, useRouter } from "next/navigation";
+import { useBack } from "@/lib/nav";
+import { useParams } from "next/navigation";
 import { ZIcon } from "@/components/app/zora";
 import { ProfileCard } from "@/components/app/profile-card";
 import { CallSettings } from "@/components/app/call-settings";
@@ -21,11 +22,11 @@ const SECTIONS: Record<string, { title: string; sub: string; body: React.ReactNo
 /** One settings screen, opened from a row on You: back arrow, big title, then the controls. */
 export default function SettingsSection() {
   const { section } = useParams<{ section: string }>();
-  const router = useRouter();
+  const back = useBack("/settings");
   const s = SECTIONS[section];
   return (
     <div className="mx-auto max-w-2xl lg:mx-0">
-      <button onClick={() => router.push("/settings")} aria-label="Back" className="-ml-2.5 grid size-11 place-items-center">
+      <button onClick={back} aria-label="Back" className="-ml-2.5 grid size-11 place-items-center">
         <ZIcon name="back" />
       </button>
       <p className="mt-4 text-sm text-ink-muted">{s?.sub ?? "Settings"}</p>

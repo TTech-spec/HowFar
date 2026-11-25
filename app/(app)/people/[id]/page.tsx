@@ -12,7 +12,7 @@ export default function PersonPage() {
   const z = useZora();
   const c = z.contacts.find((x) => x.id === id);
   if (z.loading) return <div className="min-h-[60vh]" aria-busy />;
-  if (!c) return <FlowScreen onBack={() => router.push("/people")}><FlowTitle>Person not found</FlowTitle></FlowScreen>;
+  if (!c) return <FlowScreen backTo="/people"><FlowTitle>Person not found</FlowTitle></FlowScreen>;
 
   const theirs = z.meeting_invites.filter((i) => i.contact_id === c.id);
   const meetings = z.meetings.filter((m) => !m.cancelled_at && theirs.some((i) => i.room === m.room));
@@ -32,7 +32,7 @@ export default function PersonPage() {
   );
 
   return (
-    <FlowScreen onBack={() => router.push("/people")} footer={
+    <FlowScreen backTo="/people" footer={
       <>
         <Primary onClick={() => router.push(`/meet/ask?with=${c.id}`)}>Ask {first(c.name)} to meet</Primary>
         <Secondary onClick={() => router.push(`/meet/new?with=${c.id}`)}>Set a time yourself</Secondary>

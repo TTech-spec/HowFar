@@ -22,6 +22,8 @@ import {
 import { AskHowFar } from "@/components/app/ask-howfar";
 import { VoiceAssistant } from "@/components/app/voice-assistant";
 import { RingWatcher } from "@/components/app/ring";
+import { NavTracker } from "@/lib/nav";
+import { RouteFx } from "@/components/app/fx";
 import { switchWorkspace, useWorkspace } from "@/lib/team";
 import { NewActionSheet } from "@/components/app/new-action-sheet";
 import { PersonAvatar, ZIcon } from "@/components/app/zora";
@@ -54,13 +56,12 @@ function SideLink({ item }: { item: NavItem }) {
   const pathname = usePathname();
   const active = isActive(pathname, item);
   return (
-    <Link
-      href={item.href}
-      aria-current={active ? "page" : undefined}
-      className={cn("flex h-11 items-center gap-3 rounded-sm px-3.5 text-[15px] transition-colors", active ? "bg-surface font-semibold text-ink" : "font-medium text-ink-muted hover:text-ink")}
-    >
-      <ZIcon name={item.icon} className="size-5" />
-      {item.label}
+    <Link href={item.href} aria-current={active ? "page" : undefined} className={cn("relative flex h-11 items-center gap-3 rounded-sm px-3.5 text-[15px] transition-colors", active ? "font-semibold text-ink" : "font-medium text-ink-muted hover:text-ink")}>
+      {active && <motion.span layoutId="side-pill" className="absolute inset-0 rounded-sm bg-surface" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
+      <motion.span className="relative grid" animate={{ scale: active ? 1.08 : 1 }} transition={{ type: "spring", stiffness: 400, damping: 16 }}>
+        <ZIcon name={item.icon} className="size-5" />
+      </motion.span>
+      <span className="relative">{item.label}</span>
     </Link>
   );
 }
@@ -205,7 +206,9 @@ function MobileTabBar() {
           const active = isActive(pathname, item);
           return (
             <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cn("flex min-w-0 flex-1 flex-col items-center gap-1 text-xs", active ? "font-semibold text-ink" : "font-medium text-ink-muted")}>
-              <ZIcon name={item.icon} />
+              <motion.span className="grid" animate={active ? { y: [0, -5, 0], scale: [1, 1.15, 1] } : { y: 0, scale: 1 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
+                <ZIcon name={item.icon} />
+              </motion.span>
               <span className="max-w-full truncate">{item.label}</span>
             </Link>
           );
@@ -262,10 +265,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <AnimatePresence mode="wait">
           <motion.main
             key={pathname}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            initial={{ opacity: 0, y: 14, filter: "blur(6px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
             className={cn("mx-auto w-full max-w-[1200px] flex-1 px-6 pt-6 lg:px-12 lg:pt-9 lg:pb-24", TAB_ROOTS.includes(pathname) ? "pb-32" : "pb-6")}
           >
             <ConnectionBanner />
@@ -288,6 +291,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <AskHowFar />
       <VoiceAssistant />
       <RingWatcher />
+      <NavTracker />
+      <RouteFx routeKey={pathname} />
       <SearchHost />
     </div>
   );

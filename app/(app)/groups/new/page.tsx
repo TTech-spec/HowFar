@@ -1,4 +1,5 @@
 "use client";
+import { useBack, useFinish } from "@/lib/nav";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -9,6 +10,8 @@ import { type Group, createGroup, ensureContact, useZora } from "@/lib/zora";
 /** Flow 8: make a group. Name it, pick who's in it, then offer a weekly meeting. */
 export default function NewGroup() {
   const router = useRouter();
+  const leave = useBack("/groups");
+  const finish = useFinish();
   const z = useZora();
   const [step, setStep] = React.useState(1);
   const [name, setName] = React.useState("");
@@ -33,20 +36,20 @@ export default function NewGroup() {
 
   if (step === 3 && made)
     return (
-      <FlowScreen close onBack={() => router.push(`/groups/${made.id}`)}>
+      <FlowScreen close onBack={() => finish(`/groups/${made.id}`)}>
         <Done mark={<Rings><ZIcon name="tab-groups" className="size-9" /></Rings>} title={`${made.name} is ready`} sub={`${ids.length} ${ids.length === 1 ? "person" : "people"}. Only you see this list.`}>
           <div className="mt-8 w-full rounded-lg bg-surface p-4 text-left">
             <p className="font-display text-lg font-bold">Do you meet every week?</p>
             <p className="mt-1 text-sm leading-snug text-ink-muted">Set it up once and everyone is invited each week.</p>
             <Primary className="mt-4 w-full" size="lg" onClick={() => router.push(`/meet/new?group=${made.id}&weekly=1`)}>Set up a weekly meeting</Primary>
-            <button className="mt-2 h-11 w-full text-sm text-ink-muted" onClick={() => router.push(`/groups/${made.id}`)}>Not now</button>
+            <button className="mt-2 h-11 w-full text-sm text-ink-muted" onClick={() => finish(`/groups/${made.id}`)}>Not now</button>
           </div>
         </Done>
       </FlowScreen>
     );
 
   return (
-    <FlowScreen close={step === 1} onBack={() => (step === 1 ? router.back() : setStep(1))} step={step} steps={2} footer={step === 1 ? <Primary disabled={!name.trim()} onClick={() => setStep(2)}>Next</Primary> : <Primary disabled={saving || ids.length === 0} onClick={make}>{saving ? "Making…" : `Make the group · ${ids.length}`}</Primary>}>
+    <FlowScreen close={step === 1} onBack={() => (step === 1 ? leave() : setStep(1))} step={step} steps={2} footer={step === 1 ? <Primary disabled={!name.trim()} onClick={() => setStep(2)}>Next</Primary> : <Primary disabled={saving || ids.length === 0} onClick={make}>{saving ? "Making…" : `Make the group · ${ids.length}`}</Primary>}>
       {step === 1 ? (
         <>
           <FlowTitle>Name your group</FlowTitle>

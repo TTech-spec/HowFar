@@ -71,8 +71,8 @@ export function Toaster() {
           description: "mt-0.5 line-clamp-2 text-[13px] leading-snug text-[#f6f2ee]/65 dark:text-[#1f1d2b]/65",
           content: "min-w-0 py-0.5",
           icon: "relative m-0 size-[26px] shrink-0",
-          actionButton: "!ml-1 !h-auto !rounded-full !bg-transparent !p-0 !text-[14px] !font-bold !text-[#f2c9b6]",
-          cancelButton: "!ml-1 !h-auto !rounded-full !bg-transparent !p-0 !text-[14px] !font-bold !text-[#f6f2ee]/70",
+          actionButton: "!ml-1 !h-auto !shrink-0 !whitespace-nowrap !rounded-full !bg-transparent !p-0 !text-[14px] !font-bold !text-[#f2c9b6]",
+          cancelButton: "!ml-1 !h-auto !shrink-0 !whitespace-nowrap !rounded-full !bg-transparent !p-0 !text-[14px] !font-bold !text-[#f6f2ee]/70",
         },
       }}
     />

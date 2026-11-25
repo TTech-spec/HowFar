@@ -1,4 +1,5 @@
 "use client";
+import { useBack } from "@/lib/nav";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -42,6 +43,7 @@ const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
 /** You: tap your face, top right of every tab. Everything about you and how the app behaves. */
 export default function YouPage() {
   const router = useRouter();
+  const back = useBack("/dashboard");
   const { vertical, theme, toggleTheme, dataSaver, setDataSaver } = useApp();
   const t = verticals[vertical];
   const { profile } = useSession();
@@ -69,7 +71,7 @@ export default function YouPage() {
 
   return (
     <div className="mx-auto max-w-2xl lg:mx-0">
-      <button onClick={() => router.back()} aria-label="Back" className="-ml-2.5 grid size-11 place-items-center lg:hidden">
+      <button onClick={back} aria-label="Back" className="-ml-2.5 grid size-11 place-items-center lg:hidden">
         <ZIcon name="back" />
       </button>
       <div className="pt-3 lg:pt-0">

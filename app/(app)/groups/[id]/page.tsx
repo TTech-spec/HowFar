@@ -1,20 +1,24 @@
 "use client";
+import { useBack, useFinish } from "@/lib/nav";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { AvatarStack, PersonAvatar, SectionLabel } from "@/components/app/zora";
 import { FlowScreen, FlowTitle, Primary } from "@/components/app/flow";
+import { CountUp, useGrow } from "@/components/app/fx";
 import { deleteGroup, fmtDay, fmtTime, isPast, nextStart, repeatLabel, useZora } from "@/lib/zora";
 
 /** A group: who's in it, how the last meetings went, what's next, and Meet with everyone. */
 export default function GroupPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const finish = useFinish();
   const z = useZora();
   const g = z.groups.find((x) => x.id === id);
+  const growRef = useGrow<HTMLDivElement>([z.loading]);
   if (z.loading) return <div className="min-h-[60vh]" aria-busy />;
-  if (!g) return <FlowScreen onBack={() => router.push("/groups")}><FlowTitle>Group not found</FlowTitle></FlowScreen>;
+  if (!g) return <FlowScreen backTo="/groups"><FlowTitle>Group not found</FlowTitle></FlowScreen>;
 
   const members = z.group_members.filter((m) => m.group_id === g.id).map((m) => z.contacts.find((c) => c.id === m.contact_id)).filter((c) => !!c);
   const meetings = z.meetings.filter((m) => m.group_id === g.id && !m.cancelled_at);
@@ -30,18 +34,18 @@ export default function GroupPage() {
   const quiet = members.filter((c) => meetings.length > 0 && !meetings.some((m) => inv(m.room).some((i) => i.contact_id === c!.id && i.status === "accepted")));
 
   return (
-    <FlowScreen onBack={() => router.push("/groups")} right={<button aria-label="Delete group" onClick={() => confirm(`Delete ${g.name}? The people stay in People.`) && deleteGroup(g.id).then(() => router.push("/groups")).catch((e) => toast.error((e as Error).message))}><Trash2 className="size-5 text-ink" strokeWidth={1.75} /></button>} footer={<Primary onClick={() => router.push(`/meet/new?group=${g.id}`)}>Meet with everyone</Primary>}>
+    <FlowScreen backTo="/groups" right={<button aria-label="Delete group" onClick={() => confirm(`Delete ${g.name}? The people stay in People.`) && deleteGroup(g.id).then(() => finish("/groups")).catch((e) => toast.error((e as Error).message))}><Trash2 className="size-5 text-ink" strokeWidth={1.75} /></button>} footer={<Primary onClick={() => router.push(`/meet/new?group=${g.id}`)}>Meet with everyone</Primary>}>
       <p className="text-sm text-ink-muted">{members.length} {members.length === 1 ? "person" : "people"}{series ? ` · ${repeatLabel(series)}, ${fmtTime(series.scheduled_for!)}` : ""}</p>
       <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{g.name}</h1>
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
+      <div ref={growRef} className="mt-4 grid grid-cols-2 gap-2">
         <div className="rounded-lg bg-surface p-4">
           <p className="text-[13px] text-ink-muted">{upcoming[0] ? "Coming next time" : "Attendance"}</p>
-          <p className="mt-2 font-display text-[22px] font-bold tracking-[-0.4px]">{lastIn} of {members.length}</p>
+          <p className="mt-2 font-display text-[22px] font-bold tracking-[-0.4px]"><CountUp value={lastIn} duration={0.8} /> of {members.length}</p>
           <div className="mt-3 flex h-12 items-end gap-1.5">
             {bars.map((b, i) => (
               <div key={i} className="flex flex-1 flex-col items-center gap-1">
-                <span className={i === bars.length - 1 ? "w-full rounded-[6px] bg-brand" : "w-full rounded-[6px] bg-accent-tint"} style={{ height: `${Math.max(12, (b.n / max) * 100)}%` }} />
+                <span data-bar className={i === bars.length - 1 ? "w-full rounded-[6px] bg-brand" : "w-full rounded-[6px] bg-accent-tint"} style={{ height: `${Math.max(12, (b.n / max) * 100)}%` }} />
               </div>
             ))}
           </div>

@@ -9,7 +9,7 @@ import { NewActionSheet } from "@/components/app/new-action-sheet";
 import { HeaderAvatar } from "@/components/app/header-avatar";
 import { AvatarStack, PersonAvatar, SectionLabel, Segmented, ZIcon } from "@/components/app/zora";
 import { ItemRow } from "@/components/app/item-row";
-import { useDrift, useStagger } from "@/components/app/fx";
+import { useHeroIntro, useStagger } from "@/components/app/fx";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { type Meeting, first, fmtDate, fmtDay, fmtTime, isPast, nextStart, repeatLabel, settleRequests, useZora } from "@/lib/zora";
@@ -33,7 +33,7 @@ export default function MeetingsHome() {
   const [view, setView] = React.useState<"upcoming" | "past">("upcoming");
   // Greeting, dates and countdowns depend on the viewer's clock and timezone: render them in the browser only.
   const [mounted, setMounted] = React.useState(false);
-  const heroRef = useDrift<HTMLDivElement>();
+  const heroRef = useHeroIntro<HTMLDivElement>([mounted, z.loading]);
   const rowsRef = useStagger<HTMLDivElement>([mounted, z.loading]);
   React.useEffect(() => setMounted(true), []);
   // A request I sent that was accepted becomes a meeting the next time I open the app.
@@ -71,14 +71,14 @@ export default function MeetingsHome() {
   const accepted = heroInv.filter((i) => i.status === "accepted");
   const hero = (
     <div ref={heroRef} className="relative min-h-[154px] overflow-hidden rounded-xl bg-[#1f1d2b] p-5 lg:min-h-[189px] lg:p-8">
-      <img src="/zora/rings.svg" alt="" className="pointer-events-none absolute -top-[90px] -right-[42px] size-[260px] max-w-none lg:hidden" />
-      <img src="/zora/rings-lg.svg" alt="" className="pointer-events-none absolute -top-[110px] -right-[110px] hidden size-[420px] max-w-none lg:block" />
+      <span data-rings className="pointer-events-none absolute -top-[90px] -right-[42px] block size-[260px] lg:hidden"><img src="/zora/rings.svg" alt="" className="hero-rings size-full max-w-none" /></span>
+      <span data-rings className="pointer-events-none absolute -top-[110px] -right-[110px] hidden size-[420px] lg:block"><img src="/zora/rings-lg.svg" alt="" className="hero-rings size-full max-w-none" /></span>
       {next ? (
         <>
           <Link href={`/meetings/${next.m.room}`} className="relative block pr-2 lg:pr-[150px]">
-            <p className="text-[13px] font-semibold text-accent-tint lg:text-sm">{next.start ? countdown(next.start, now) : "Open link · anytime"}</p>
-            <p className="mt-2 truncate font-display text-[26px] leading-tight font-bold tracking-[-0.6px] text-white lg:mt-2.5 lg:text-[34px] lg:tracking-[-0.9px]">{next.m.title}</p>
-            <div className="mt-3 flex min-h-10 items-center gap-2.5 pr-[112px] lg:mt-4 lg:pr-0">
+            <p data-hero className="text-[13px] font-semibold text-accent-tint lg:text-sm">{next.start ? countdown(next.start, now) : "Open link · anytime"}</p>
+            <p data-hero className="mt-2 truncate font-display text-[26px] leading-tight font-bold tracking-[-0.6px] text-white lg:mt-2.5 lg:text-[34px] lg:tracking-[-0.9px]">{next.m.title}</p>
+            <div data-hero className="mt-3 flex min-h-10 items-center gap-2.5 pr-[112px] lg:mt-4 lg:pr-0">
               {accepted.length > 0 && <span className="hidden lg:block"><AvatarStack names={accepted.map((i) => i.name)} size={34} ring max={5} /></span>}
               <p className="text-[13px] leading-[1.45] text-call-ink-muted lg:text-sm">
                 {heroInv.length ? `Call · ${accepted.length} in, ${heroInv.filter((i) => i.status === "pending").length} pending` : "Call · by link"}
@@ -86,7 +86,7 @@ export default function MeetingsHome() {
               </p>
             </div>
           </Link>
-          <Button asChild variant="surface" className="absolute right-5 bottom-5 h-10 px-4 lg:top-1/2 lg:right-8 lg:bottom-auto lg:h-14 lg:-translate-y-1/2 lg:px-6 lg:text-[15px] lg:font-normal">
+          <Button asChild data-hero-pop variant="surface" className="absolute right-5 bottom-5 h-10 px-4 lg:top-1/2 lg:right-8 lg:bottom-auto lg:h-14 lg:-translate-y-1/2 lg:px-6 lg:text-[15px] lg:font-normal">
             <Link href={`/room/${next.m.room}`}>{next.start && next.start - now > 5 * 60000 ? "Join early" : "Join"}</Link>
           </Button>
         </>

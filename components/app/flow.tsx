@@ -1,4 +1,5 @@
 "use client";
+import { useBack } from "@/lib/nav";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
@@ -10,9 +11,9 @@ import { Button } from "@/components/ui/button";
 import { type Contact, type Group, type GroupMember, first } from "@/lib/zora";
 
 /** One step of a flow: close or back, progress dashes, content, and the action pinned to the bottom. */
-export function FlowScreen({ onBack, close, step, steps, right, footer, children, className }: { onBack?: () => void; close?: boolean; step?: number; steps?: number; right?: React.ReactNode; footer?: React.ReactNode; children: React.ReactNode; className?: string }) {
-  const router = useRouter();
-  const back = onBack ?? (() => router.back());
+export function FlowScreen({ onBack, backTo, close, step, steps, right, footer, children, className }: { onBack?: () => void; /** Where Back goes when there is no screen to return to. */ backTo?: string; close?: boolean; step?: number; steps?: number; right?: React.ReactNode; footer?: React.ReactNode; children: React.ReactNode; className?: string }) {
+  const goBack = useBack(backTo ?? "/dashboard");
+  const back = onBack ?? goBack;
   return (
     <div className={cn("mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-[430px] flex-col lg:min-h-[calc(100dvh-8rem)]", className)}>
       <div className="flex h-11 items-center justify-between">
@@ -40,7 +41,9 @@ export function FlowScreen({ onBack, close, step, steps, right, footer, children
 
 export const FlowTitle = ({ children, sub }: { children: React.ReactNode; sub?: React.ReactNode }) => (
   <div>
-    <h1 className="text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{children}</h1>
+    <h1 className="overflow-hidden pb-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">
+      <motion.span className="block" initial={{ y: "105%" }} animate={{ y: 0 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>{children}</motion.span>
+    </h1>
     {sub && <p className="mt-1 text-[15px] text-ink-muted">{sub}</p>}
   </div>
 );

@@ -1,6 +1,7 @@
 "use client";
+import { useBack, useFinish } from "@/lib/nav";
 import * as React from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { PersonAvatar, SectionLabel, ZIcon } from "@/components/app/zora";
@@ -11,7 +12,7 @@ import { answerRequest, first, fmtDayTime, fmtTime, useZora } from "@/lib/zora";
 /** Flow 2.6–2.7: someone asked to meet. Pick one of their times, or decline. */
 export default function RequestPage() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
+  const finish = useFinish();
   const z = useZora();
   const r = z.meet_requests.find((x) => x.id === id);
   const [pick, setPick] = React.useState<string | null>(null);
@@ -19,7 +20,7 @@ export default function RequestPage() {
   const [busy, setBusy] = React.useState(false);
 
   if (z.loading) return <div className="min-h-[60vh]" aria-busy />;
-  if (!r) return <FlowScreen close onBack={() => router.push("/dashboard")}><p className="text-ink-muted">This request is no longer here.</p></FlowScreen>;
+  if (!r) return <FlowScreen close backTo="/dashboard"><p className="text-ink-muted">This request is no longer here.</p></FlowScreen>;
   const mine = r.from_id === z.me?.id;
   const picked = pick ?? r.picked_for;
 
@@ -28,7 +29,7 @@ export default function RequestPage() {
     try {
       await answerRequest(r!.id, when ? new Date(when) : null);
       if (when) setDone(true);
-      else router.push("/dashboard");
+      else finish("/dashboard");
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -37,7 +38,7 @@ export default function RequestPage() {
 
   if (done || r.status === "accepted")
     return (
-      <FlowScreen close onBack={() => router.push("/dashboard")} footer={<Primary variant="dark" onClick={() => router.push("/dashboard")}>Done</Primary>}>
+      <FlowScreen close onBack={() => finish("/dashboard")} footer={<Primary variant="dark" onClick={() => finish("/dashboard")}>Done</Primary>}>
         <Done
           mark={
             <div className="mx-auto flex justify-center">
@@ -56,7 +57,7 @@ export default function RequestPage() {
     <FlowScreen
       close
       className="lg:max-w-[760px]"
-      onBack={() => router.push("/dashboard")}
+      backTo="/dashboard"
       footer={
         mine ? null : (
           <div className="flex gap-2 lg:mx-auto lg:w-[420px]">

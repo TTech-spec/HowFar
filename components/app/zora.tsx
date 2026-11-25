@@ -33,7 +33,9 @@ export function AvatarStack({ names, size = 28, max = 4, ring = false }: { names
   return (
     <span className="flex items-center">
       {names.slice(0, max).map((n, i) => (
-        <PersonAvatar key={n + i} name={n} size={size} ring={ring} className={i ? "-ml-2" : undefined} />
+        <motion.span key={n + i} className={cn("grid", i && "-ml-2")} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.08 + i * 0.05, type: "spring", stiffness: 480, damping: 22 }}>
+          <PersonAvatar name={n} size={size} ring={ring} />
+        </motion.span>
       ))}
     </span>
   );

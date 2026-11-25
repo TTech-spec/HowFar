@@ -37,18 +37,18 @@ export function CountUp({ value, className, duration = 1.1 }: { value: number; c
     const el = ref.current;
     if (!el) return;
     if (reduced()) {
-      el.textContent = String(value);
+      el.textContent = value.toLocaleString();
       return;
     }
     const o = { n: 0 };
-    const t = gsap.to(o, { n: value, duration, ease: "power2.out", onUpdate: () => (el.textContent = String(Math.round(o.n))) });
+    const t = gsap.to(o, { n: value, duration, ease: "power2.out", onUpdate: () => (el.textContent = Math.round(o.n).toLocaleString()) });
     return () => {
       t.kill();
     };
   }, [value, duration]);
   return (
     <span ref={ref} className={className}>
-      {value}
+      {value.toLocaleString()}
     </span>
   );
 }
@@ -84,4 +84,79 @@ export function useStagger<T extends HTMLElement>(deps: React.DependencyList = [
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   return ref;
+}
+
+/**
+ * The next-meeting card: its lines rise in one after another, the button pops,
+ * and the rings lean gently toward your pointer (GSAP).
+ */
+export function useHeroIntro<T extends HTMLElement>(deps: React.DependencyList = []) {
+  const ref = React.useRef<T>(null);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || reduced()) return;
+    const ctx = gsap.context(() => {
+      gsap.from(el, { scale: 0.96, opacity: 0, duration: 0.6, ease: "power3.out", clearProps: "transform,opacity" });
+      gsap.from("[data-hero]", { y: 18, opacity: 0, duration: 0.55, ease: "power3.out", stagger: 0.09, delay: 0.12, clearProps: "transform,opacity" });
+      gsap.from("[data-hero-pop]", { scale: 0, duration: 0.6, ease: "back.out(2.2)", delay: 0.45, clearProps: "transform" });
+    }, el);
+    const rings = el.querySelectorAll<HTMLElement>("[data-rings]");
+    const moves = Array.from(rings).map((r) => ({ x: gsap.quickTo(r, "x", { duration: 0.9, ease: "power3.out" }), y: gsap.quickTo(r, "y", { duration: 0.9, ease: "power3.out" }) }));
+    const onMove = (e: PointerEvent) => {
+      const b = el.getBoundingClientRect();
+      const dx = (e.clientX - b.left) / b.width - 0.5;
+      const dy = (e.clientY - b.top) / b.height - 0.5;
+      moves.forEach((m) => (m.x(dx * 26), m.y(dy * 18)));
+    };
+    const onLeave = () => moves.forEach((m) => (m.x(0), m.y(0)));
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerleave", onLeave);
+    return () => {
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerleave", onLeave);
+      ctx.revert();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return ref;
+}
+
+/** Bars that grow up from the baseline (attendance, totals). Mark each with data-bar. */
+export function useGrow<T extends HTMLElement>(deps: React.DependencyList = []) {
+  const ref = React.useRef<T>(null);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || reduced()) return;
+    const ctx = gsap.context(() => {
+      gsap.from("[data-bar]", { scaleY: 0, transformOrigin: "50% 100%", duration: 0.7, ease: "back.out(1.6)", stagger: 0.08, delay: 0.15 });
+      gsap.from("[data-fill]", { scaleX: 0, transformOrigin: "0% 50%", duration: 0.6, ease: "power3.out", stagger: 0.05, delay: 0.1 });
+    }, el);
+    return () => ctx.revert();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return ref;
+}
+
+/**
+ * Every screen: the white cards on it rise in softly, one after another, when the screen opens.
+ * Mounted once in the app shell and re-run on each route.
+ */
+export function RouteFx({ routeKey }: { routeKey: string }) {
+  React.useEffect(() => {
+    if (reduced()) return;
+    const main = document.querySelector("main");
+    if (!main) return;
+    // Wait a beat so the page's own content is in place.
+    const id = window.setTimeout(() => {
+      const cards = Array.from(main.querySelectorAll<HTMLElement>(".rounded-lg.bg-surface, .rounded-xl.bg-surface")).filter((c) => {
+        if (c.closest("[data-fx], [data-nofx]") || c.dataset.fxDone) return false;
+        const r = c.getBoundingClientRect();
+        return r.top < window.innerHeight && r.bottom > 0 && !c.parentElement?.closest(".rounded-lg.bg-surface, .rounded-xl.bg-surface");
+      });
+      cards.forEach((c) => (c.dataset.fxDone = "1"));
+      if (cards.length) gsap.from(cards.slice(0, 14), { y: 16, opacity: 0, scale: 0.985, duration: 0.5, ease: "power3.out", stagger: 0.05, clearProps: "transform,opacity" });
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, [routeKey]);
+  return null;
 }

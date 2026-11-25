@@ -1,4 +1,5 @@
 "use client";
+import { useBack } from "@/lib/nav";
 import { useSession } from "@/lib/data";
 import * as React from "react";
 import Link from "next/link";
@@ -115,6 +116,7 @@ export default function NewEventTypePage() {
   const { profile } = useSession();
   const handle = profile?.username ?? "you";
   const router = useRouter();
+  const back = useBack("/event-types");
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -164,9 +166,9 @@ export default function NewEventTypePage() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="mx-auto max-w-2xl lg:mx-0">
-        <Link href="/event-types" aria-label="Back" className="-ml-2.5 grid size-11 place-items-center">
+        <button type="button" onClick={back} aria-label="Back" className="-ml-2.5 grid size-11 place-items-center">
           <ZIcon name="back" />
-        </Link>
+        </button>
         <p className="mt-4 text-sm text-ink-muted">A link people can book</p>
         <h1 className="mt-1 mb-5 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">New meeting type</h1>
 
