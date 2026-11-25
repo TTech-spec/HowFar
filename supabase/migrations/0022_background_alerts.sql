@@ -21,7 +21,8 @@ begin
   select value into site from public.app_config where key = 'site_url';
   if site is null then return 'site address not known yet: open the app once'; end if;
   begin
-    execute 'select net.http_post(url := $1)' using site || '/api/push/flush';
+    -- Give the site time to wake up and send (pg_net's default wait is too short for that).
+    execute 'select net.http_post(url := $1, timeout_milliseconds := 20000)' using site || '/api/push/flush';
   exception when others then
     return 'pg_net is not on: ' || sqlerrm;
   end;
