@@ -2,26 +2,54 @@ import "server-only";
 import webpush from "web-push";
 import { getAdmin } from "@/lib/server/admin";
 
-let ready: boolean | null = null;
-function setup() {
-  if (ready !== null) return ready;
+type Keys = { publicKey: string; privateKey: string };
+let keys: Keys | null = null;
+
+/**
+ * The key pair that signs phone alerts. Taken from the environment when set; otherwise made once
+ * and kept in the database (app_config), so alerts work without anyone creating keys by hand.
+ */
+export async function vapidKeys(): Promise<Keys | null> {
+  if (keys) return keys;
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
   const priv = process.env.VAPID_PRIVATE_KEY?.trim();
-  ready = Boolean(pub && priv);
-  if (ready) webpush.setVapidDetails(process.env.VAPID_SUBJECT?.trim() || "mailto:hello@zora.app", pub!, priv!);
-  return ready;
+  if (pub && priv) keys = { publicKey: pub, privateKey: priv };
+  else {
+    const admin = getAdmin();
+    if (!admin) return null;
+    const read = async () => {
+      const { data } = await admin.from("app_config").select("value").eq("key", "vapid").maybeSingle();
+      try {
+        const k = data ? (JSON.parse(data.value) as Keys) : null;
+        return k?.publicKey && k.privateKey ? k : null;
+      } catch {
+        return null;
+      }
+    };
+    let k = await read();
+    if (!k) {
+      // First use: make the pair. If two requests race, the first insert wins and both read it back.
+      const { error } = await admin.from("app_config").insert({ key: "vapid", value: JSON.stringify(webpush.generateVAPIDKeys()) });
+      if (error && error.code !== "23505") return null; // table missing: run migration 0021
+      k = await read();
+    }
+    if (!k) return null;
+    keys = k;
+  }
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT?.trim() || "mailto:hello@zora.app", keys.publicKey, keys.privateKey);
+  return keys;
 }
 
 /** Sends a phone/browser alert to every device the user turned alerts on for. */
 export async function pushToUser(userId: string, payload: { title: string; body?: string | null; href?: string | null; tag?: string }) {
   const admin = getAdmin();
-  if (!setup() || !admin) return { sent: 0, skipped: true };
+  if (!admin || !(await vapidKeys())) return { sent: 0, skipped: true };
   const { data: subs } = await admin.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("user_id", userId);
   let sent = 0;
   await Promise.all(
     (subs ?? []).map(async (s) => {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 3600 });
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 3600, urgency: "high" });
         sent++;
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode;
@@ -29,5 +57,39 @@ export async function pushToUser(userId: string, payload: { title: string; body?
       }
     })
   );
+  return { sent, skipped: false };
+}
+
+type Row = { id: string; user_id: string; title: string; body: string | null; href: string | null };
+
+/** Marks one notification as sent to the phone. False when another request already took it. */
+async function claim(id: string) {
+  const admin = getAdmin();
+  if (!admin) return false;
+  const { data, error } = await admin.from("notifications").update({ pushed_at: new Date().toISOString() }).eq("id", id).is("pushed_at", null).select("id");
+  if (error) return true; // column not there yet (migration 0021 not run): send anyway
+  return (data ?? []).length > 0;
+}
+
+/** Push one notification row, once. */
+export async function pushNotification(r: Row) {
+  if (!(await claim(r.id))) return { sent: 0, skipped: true };
+  return pushToUser(r.user_id, { title: r.title, body: r.body, href: r.href, tag: r.id });
+}
+
+/** Send every recent notification that hasn't reached a phone yet. Safe to call often. */
+export async function flushPushes() {
+  const admin = getAdmin();
+  if (!admin || !(await vapidKeys())) return { sent: 0, skipped: true };
+  const { data, error } = await admin
+    .from("notifications")
+    .select("id, user_id, title, body, href")
+    .is("pushed_at", null)
+    .gte("created_at", new Date(Date.now() - 15 * 60000).toISOString())
+    .order("created_at")
+    .limit(60);
+  if (error) return { sent: 0, skipped: true };
+  let sent = 0;
+  for (const r of (data as Row[]) ?? []) sent += (await pushNotification(r)).sent;
   return { sent, skipped: false };
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/server/admin";
+import { flushPushes } from "@/lib/server/push";
 import { appUrl, formatWhen, sendEmail, sendSms } from "@/lib/server/notify";
 import { bookingIcs } from "@/lib/server/ics";
 import { sendTelegram } from "@/lib/server/telegram";
@@ -18,6 +19,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     .select("id, host_id, invitee_name, invitee_email, invitee_phone, answers, start_at, end_at, status, confirmation_sent_at, event_types(title), profiles!bookings_host_id_fkey(full_name, email, timezone, telegram_chat_id)")
     .eq("id", id)
     .maybeSingle();
+  await flushPushes().catch(() => {}); // the host's phone alert for this booking
   if (!b) return NextResponse.json({ error: { code: "not_found", message: "Booking not found" } }, { status: 404 });
   if (b.confirmation_sent_at) return NextResponse.json({ sent: false, reason: "already_sent" });
 

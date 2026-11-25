@@ -3,6 +3,7 @@ import { getAdmin } from "@/lib/server/admin";
 import { appUrl, formatWhen, sendEmail, sendSms } from "@/lib/server/notify";
 import { sendTelegram } from "@/lib/server/telegram";
 import { safeEqual } from "@/lib/server/security";
+import { flushPushes } from "@/lib/server/push";
 
 type Prefs = { email?: boolean; day?: boolean; hour?: boolean; ten?: boolean };
 type Host = { full_name: string | null; email: string | null; timezone: string | null; notify_prefs?: { starting?: boolean } | null; reminder_prefs?: Prefs | null; telegram_chat_id?: number | null };
@@ -78,5 +79,6 @@ export async function GET(request: Request) {
   }
   // Meetings (not only bookings): "starts in 10 minutes" for the host and everyone invited.
   const alerts = await admin.rpc("hf_meeting_alerts");
+  await flushPushes().catch(() => {});
   return NextResponse.json({ sent, meetingAlerts: alerts.error ? 0 : alerts.data, whatsappReady: Object.fromEntries(waReady) });
 }

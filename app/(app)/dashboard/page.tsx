@@ -12,6 +12,7 @@ import { ItemRow } from "@/components/app/item-row";
 import { useHeroIntro, useStagger } from "@/components/app/fx";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { PushCard } from "@/components/app/notifications";
 import { type Meeting, first, fmtDate, fmtDay, fmtTime, isPast, nextStart, repeatLabel, settleRequests, useZora } from "@/lib/zora";
 
 function countdown(start: number, now: number) {
@@ -167,6 +168,7 @@ export default function MeetingsHome() {
 
   return (
     <div>
+      {!z.demo && <PushCard userId={z.me?.self ?? null} />}
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm text-ink-muted lg:hidden">{partOfDay}, {firstName} · {fmtDate(now)}</p>

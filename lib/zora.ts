@@ -5,6 +5,11 @@ import { getSupabase } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { loadTeams } from "@/lib/team";
 
+/** After a save, ask the server to send any alerts it created to people's phones. */
+const nudge = () => {
+  if (typeof window !== "undefined") setTimeout(() => void fetch("/api/push/flush", { method: "POST", keepalive: true }).catch(() => {}), 900);
+};
+
 /**
  * Data for the redesigned app: meetings, invites, "ask to meet" requests, items, people and groups.
  * With Supabase configured it reads and writes the real tables (supabase/migrations/0016).
@@ -239,6 +244,7 @@ async function insert<T extends TableName>(table: T, rows: Tables[T]) {
     throw new Error(error.message);
   }
   set({ [table]: [...rows, ...state[table]] } as Partial<State>);
+  nudge();
 }
 async function update<T extends TableName>(table: T, key: string, patch: Partial<Tables[T][number]>) {
   const k = KEY(table);
@@ -253,6 +259,7 @@ async function update<T extends TableName>(table: T, key: string, patch: Partial
     throw new Error(error.message);
   }
   apply();
+  nudge();
 }
 async function remove(table: TableName, key: string) {
   const k = KEY(table);
@@ -307,6 +314,7 @@ export async function updateMeeting(room: string, patch: Partial<Meeting>) {
       throw new Error(error.message);
     }
     set({ meetings: state.meetings.map((x) => (x.room === room ? { ...x, ...patch } : x)) });
+    nudge();
     return;
   }
   return update("meetings", room, patch);

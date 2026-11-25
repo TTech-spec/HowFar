@@ -64,6 +64,16 @@ function MeetingPageInner() {
       setNotes((saved?.lines ?? []).map((l) => `${l.me ? "Me" : l.who}: ${l.text}`).join("\n").slice(-11000));
     } catch {}
   }, [id]);
+  // Straight after the call: write the recap from the notes without being asked (once per meeting).
+  const autoRecap = React.useRef<(() => void) | null>(null);
+  React.useEffect(() => {
+    if (mode !== "wrap" || notes.trim().length < 40) return;
+    try {
+      if (localStorage.getItem(`hf-recap-${id}`)) return;
+      localStorage.setItem(`hf-recap-${id}`, "1");
+    } catch {}
+    autoRecap.current?.();
+  }, [mode, notes, id]);
   const [sending, setSending] = React.useState(false);
   const [day, setDay] = React.useState(() => new Date());
   const [slot, setSlot] = React.useState<Date | null>(null);
@@ -295,10 +305,11 @@ function MeetingPageInner() {
     }
     setWriting(false);
   }
+  autoRecap.current = () => void writeRecap(notes);
   const writeBox = (
     <div className="mt-6 rounded-lg bg-surface-sunk p-4">
       <p className="text-[15px] font-semibold">Write the recap for me</p>
-      <p className="mt-0.5 text-[13px] leading-snug text-ink-muted">{notes ? "Uses the notes your assistant kept during this call, on this device." : "Paste or type what happened, and the decisions and items are pulled out."}</p>
+      <p className="mt-0.5 text-[13px] leading-snug text-ink-muted">{notes ? "Uses the notes Zora kept during this call, on this device." : "Paste or type what happened, and the decisions and items are pulled out."}</p>
       {!notes && <textarea value={paste} onChange={(e) => setPaste(e.target.value)} rows={3} placeholder="We agreed on two tiers. Tolu will send the mobile logo by Friday…" className="mt-3 w-full resize-none rounded-md bg-surface p-3 text-[15px] outline-none placeholder:text-ink-muted" />}
       <Button className="mt-3" variant="dark" disabled={writing || (!notes && paste.trim().length < 10)} onClick={() => writeRecap(notes || paste)}>{writing ? "Writing…" : "Write it"}</Button>
     </div>

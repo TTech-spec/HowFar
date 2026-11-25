@@ -34,12 +34,17 @@ export function NotesRelay() {
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const requesters = React.useRef(new Map<string, number>());
   const [active, setActive] = React.useState(false);
+  const told = React.useRef(false);
   const { send } = useDataChannel("notes", () => {});
   useDataChannel("notes-req", (msg) => {
     const from = msg.from?.identity;
     if (!from || from === localParticipant.identity) return;
     requesters.current.set(from, Date.now());
     setActive(true);
+    if (!told.current && canRelay()) {
+      told.current = true;
+      toast("Zora is taking notes", { description: `${msg.from?.name || "Someone"} has notes on for this call, so the recap can be written afterwards.`, id: "notes-on" });
+    }
   });
   // My own assistant wants my words too.
   React.useEffect(() => {
@@ -110,7 +115,9 @@ async function ai(payload: Record<string, unknown>) {
   return j;
 }
 
-export function Copilot({ open, onClose, roomName, sharing }: { open: boolean; onClose: () => void; roomName: string; sharing: boolean }) {
+/** `auto`: keep notes for the whole call even while this sheet is closed, so the recap can be written afterwards. */
+export function Copilot({ open, onClose, roomName, sharing, auto = false }: { open: boolean; onClose: () => void; roomName: string; sharing: boolean; auto?: boolean }) {
+  const listening = open || auto;
   const room = useRoomContext();
   const { localParticipant } = useLocalParticipant();
   const me = localParticipant.name || "You";
@@ -147,14 +154,14 @@ export function Copilot({ open, onClose, roomName, sharing }: { open: boolean; o
   // Ask everyone's computer to send me their words while the panel is open (repeat for people who join later).
   const { send: request } = useDataChannel("notes-req", () => {});
   useDataChannel("notes", (msg) => {
-    if (!open) return;
+    if (!listening) return;
     try {
       const l = JSON.parse(dec.decode(msg.payload)) as Line;
       add({ ...l, me: false, who: msg.from?.name || l.who });
     } catch {}
   });
   React.useEffect(() => {
-    if (!open) return;
+    if (!listening) return;
     const ping = () => request(enc.encode("1"), { reliable: true }).catch(() => {});
     ping();
     const i = setInterval(ping, 20e3);
@@ -166,7 +173,7 @@ export function Copilot({ open, onClose, roomName, sharing }: { open: boolean; o
       window.dispatchEvent(new CustomEvent("hf-notes-self", { detail: false }));
       window.removeEventListener("hf-notes-own", own);
     };
-  }, [open, request, add]);
+  }, [listening, request, add]);
 
   // Keep notes for this call on this device only (survives a reload, gone after a day).
   const key = `hf-copilot-${roomName}`;

@@ -66,11 +66,14 @@ Confirmations go out on booking; this timer sends the reminders 1 day, 1 hour an
 2. Add `TELEGRAM_BOT_TOKEN` (**secret**) and `TELEGRAM_BOT_NAME` (the bot’s username without `@`).
 3. Redeploy, then open `https://<your-site>/api/telegram/setup?secret=<CRON_SECRET>` once.
 
-## 6. Phone alerts (free, optional)
+## 6. Phone alerts (free)
 
-1. Run `npx web-push generate-vapid-keys`.
-2. Add `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (**secret**) and `VAPID_SUBJECT` (`mailto:you@example.com`).
-3. Supabase → **Database → Webhooks** → on insert into `notifications`, POST to `https://<your-site>/api/push/webhook` with header `x-howfar-secret: <CRON_SECRET>`.
+Alerts on the phone's own screen work with no keys to create: run migration `0021_push_alerts.sql` and make sure `SUPABASE_SERVICE_ROLE_KEY` is set. The server makes its signing keys on first use and the app sends alerts itself.
+
+- Each person turns them on once per device: the "Get alerts on this phone" card on the Meetings screen.
+- iPhone: add Zora to the home screen first (Share, Add to Home Screen), then open it from the icon.
+- Optional: set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` to use your own keys.
+- Optional: a Supabase database webhook on insert into `notifications`, POSTing to `/api/push/webhook` with header `x-howfar-secret: <CRON_SECRET>`, also delivers alerts raised while nobody has the app open (for example "starts in 10 minutes" from pg_cron).
 
 ## 7. AI
 

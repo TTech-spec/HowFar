@@ -132,10 +132,29 @@ export function useNotifications() {
 
 /* ---------- Phone alerts (web push) ---------- */
 
-export const pushKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
+let pushKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
+let keyAsked: Promise<string> | null = null;
+/** The server's public alert key (from the environment, or made by the server on first use). */
+export function loadPushKey(): Promise<string> {
+  if (pushKey) return Promise.resolve(pushKey);
+  keyAsked ??= fetch("/api/push/key")
+    .then((r) => r.json())
+    .then((j: { key?: string | null }) => (pushKey = j.key ?? ""))
+    .catch(() => ((keyAsked = null), ""));
+  return keyAsked;
+}
 
+/** Can this browser show alerts at all? (On iPhone only after Zora is added to the home screen.) */
 export function pushSupported() {
-  return typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && !!pushKey;
+  return typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+}
+
+/** Ask the server to send any waiting alerts to people's phones now. */
+let flushTimer: ReturnType<typeof setTimeout> | undefined;
+export function flushPushes(delay = 900) {
+  if (typeof window === "undefined" || !isSupabaseConfigured) return;
+  clearTimeout(flushTimer);
+  flushTimer = setTimeout(() => void fetch("/api/push/flush", { method: "POST", keepalive: true }).catch(() => {}), delay);
 }
 
 function urlB64(base64: string) {
@@ -145,7 +164,7 @@ function urlB64(base64: string) {
 }
 
 export async function pushState(): Promise<"on" | "off" | "blocked" | "unsupported"> {
-  if (!pushSupported()) return "unsupported";
+  if (!pushSupported() || !(await loadPushKey())) return "unsupported";
   if (Notification.permission === "denied") return "blocked";
   const reg = await navigator.serviceWorker.getRegistration();
   const sub = await reg?.pushManager.getSubscription();
@@ -154,7 +173,8 @@ export async function pushState(): Promise<"on" | "off" | "blocked" | "unsupport
 
 /** Asks permission, subscribes this device and saves it for the signed-in user. */
 export async function turnOnPush(userId: string) {
-  if (!pushSupported()) throw new Error("This browser can’t show alerts. On iPhone, install Zora to your home screen first.");
+  if (!pushSupported()) throw new Error("This browser can’t show alerts. On iPhone, add Zora to your home screen first (Share, then Add to Home Screen).");
+  if (!(await loadPushKey())) throw new Error("Alerts aren’t switched on for this site yet.");
   const perm = await Notification.requestPermission();
   if (perm !== "granted") throw new Error("Alerts are blocked. Allow notifications for Zora in your browser settings.");
   const reg = (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register("/sw.js"));

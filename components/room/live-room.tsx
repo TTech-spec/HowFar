@@ -34,7 +34,7 @@ import {
 import { ConnectionState, RoomEvent, Track, type LocalAudioTrack, type LocalVideoTrack, type Participant, type RemoteTrackPublication } from "livekit-client";
 import { NoiseFilter, noiseFilterSupported } from "@/lib/noise-filter";
 import { Copilot, NotesRelay } from "@/components/room/copilot";
-import { LayoutGrid, MoreHorizontal, Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X, AudioLines, Sparkles } from "lucide-react";
+import { NotebookPen, LayoutGrid, MoreHorizontal, Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X, AudioLines, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { MusicPanel, NowPlayingBar, useRoomMusic } from "@/components/room/music";
 import { cn, initials } from "@/lib/utils";
@@ -225,6 +225,21 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
   const caught = React.useRef(new Set<string>());
   const [panel, setPanel] = React.useState<"chat" | "people" | "qa" | "poll" | "music" | null>(null);
   const [copilot, setCopilot] = React.useState(false);
+  // Zora keeps notes for the whole call (on by default) so the recap can be written when it ends.
+  const [autoNotes, setAutoNotes] = React.useState(true);
+  React.useEffect(() => {
+    try {
+      setAutoNotes(localStorage.getItem("hf-auto-notes") !== "0");
+    } catch {}
+  }, []);
+  const toggleNotes = () => {
+    const next = !autoNotes;
+    setAutoNotes(next);
+    try {
+      localStorage.setItem("hf-auto-notes", next ? "1" : "0");
+    } catch {}
+    toast(next ? "Zora is taking notes" : "Notes are off", { description: next ? "They stay on this device and are used to write the recap." : "Nothing more is written down in this call." });
+  };
   const music = useRoomMusic();
   // Q&A and polls travel over LiveKit data messages (everyone in the call sees them live).
   const [questions, setQuestions] = React.useState<{ id: string; text: string; by: string; voters: string[] }[]>([]);
@@ -529,7 +544,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
         <div data-call-stage className="relative min-w-0 flex-1">
           <CallLayout tracks={tracks} hands={hands} saver={saver} onShowPeople={() => setPanel("people")} prefs={callPrefs.prefs} />
           <NotesRelay />
-          <Copilot open={copilot} onClose={() => setCopilot(false)} roomName={roomName} sharing={isScreenShareEnabled} />
+          <Copilot open={copilot} onClose={() => setCopilot(false)} roomName={roomName} sharing={isScreenShareEnabled} auto={autoNotes} />
           {participants.length === 1 && (
             <div className="absolute inset-x-0 top-4 mx-auto flex w-fit items-center gap-3 rounded-full bg-black/50 py-1.5 pr-1.5 pl-4 text-sm text-white/85 backdrop-blur">
               You’re the first one here
@@ -838,6 +853,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
           )}
           {allow("polls") && <MoreTile icon={<ChartColumn />} label="Polls" badge={poll && !poll.closed ? "Live" : undefined} onClick={() => more(() => setPanel("poll"))} />}
           <MoreTile icon={<Sparkles />} label="Ask Zora" onClick={() => more(() => setCopilot(true))} />
+          <MoreTile icon={<NotebookPen />} label="Notes" badge={autoNotes ? "On" : undefined} onClick={toggleNotes} />
           <MoreTile icon={<WifiLow />} label="Data saver" badge={saver ? "On" : undefined} onClick={() => setSaver((v) => !v)} />
           {noiseFilterSupported() && <MoreTile icon={<AudioLines />} label="Noise filter" badge={callPrefs.prefs.noise ? "On" : undefined} onClick={() => callPrefs.set({ noise: !callPrefs.prefs.noise })} />}
           <MoreTile icon={<LayoutGrid />} label="Layout" onClick={() => more(() => setLayoutSheet(true))} />

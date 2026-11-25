@@ -7,7 +7,7 @@ import { Bell, CalendarCheck2, CalendarX2, CheckCheck, Send, Users, Video } from
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { pushState, pushSupported, timeAgo, turnOffPush, turnOnPush, useNotifications, type Notif, type NotifPrefs } from "@/lib/notifications";
+import { pushState, timeAgo, turnOffPush, turnOnPush, useNotifications, type Notif, type NotifPrefs } from "@/lib/notifications";
 
 type Hook = ReturnType<typeof useNotifications>;
 
@@ -164,16 +164,32 @@ export function PushCard({ userId }: { userId: string | null }) {
       setDismissed(localStorage.getItem("hf-push-dismissed") === "1");
     } catch {}
   }, []);
+  const dismiss = () => {
+    setDismissed(true);
+    try {
+      localStorage.setItem("hf-push-dismissed", "1");
+    } catch {}
+  };
+  // iPhone and iPad only allow alerts once the site is on the home screen.
+  const iosBrowser = typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent) && !(navigator as Navigator & { standalone?: boolean }).standalone;
+  if (state === "unsupported" && iosBrowser && !dismissed && userId)
+    return (
+      <div className="mb-5 space-y-2 rounded-lg bg-accent-soft p-[18px]">
+        <p className="font-display text-lg font-bold tracking-[-0.3px]">Get alerts on this iPhone</p>
+        <p className="text-sm text-ink-muted">Tap Share in Safari, then “Add to Home Screen”. Open Zora from its new icon and turn alerts on there.</p>
+        <button onClick={dismiss} className="h-10 text-[15px] font-semibold text-accent-text">Got it</button>
+      </div>
+    );
   if (state === "loading" || state === "unsupported" || state === "on" || dismissed || !userId) return null;
   return (
-    <div className="mb-3 space-y-2.5 rounded-xl bg-[#1f1d2b] p-5 text-white">
+    <div className="mb-5 space-y-2.5 rounded-lg bg-accent-soft p-[18px]">
       <div className="flex items-center gap-2.5">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/10 text-accent-tint">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface text-accent-text">
           <Bell className="size-4" />
         </span>
-        <p className="font-display text-lg font-bold">Get alerts on your phone</p>
+        <p className="font-display text-lg font-bold tracking-[-0.3px]">Get alerts on this phone</p>
       </div>
-      <p className="text-sm text-call-ink-muted">{state === "blocked" ? "Alerts are blocked for Zora. Allow notifications in your browser settings, then come back." : "Know the moment someone books you or a call is about to start, even when Zora is closed."}</p>
+      <p className="text-sm text-ink-muted">{state === "blocked" ? "Alerts are blocked for Zora. Allow notifications in your browser settings, then come back." : "Know the moment someone books you or a call is about to start, even when Zora is closed."}</p>
       {state !== "blocked" && (
         <div className="flex gap-2">
           <button
@@ -187,7 +203,7 @@ export function PushCard({ userId }: { userId: string | null }) {
                 pushState().then(setState);
               }
             }}
-            className="h-11 flex-1 rounded-full bg-white text-[15px] font-semibold text-[#1f1d2b]"
+            className="h-11 flex-1 rounded-full bg-brand text-[15px] font-semibold text-white"
           >
             Turn on
           </button>
@@ -198,7 +214,7 @@ export function PushCard({ userId }: { userId: string | null }) {
                 localStorage.setItem("hf-push-dismissed", "1");
               } catch {}
             }}
-            className="h-11 rounded-full px-4 text-[15px] text-call-ink-muted"
+            className="h-11 rounded-full px-4 text-[15px] text-ink-muted"
           >
             Not now
           </button>
@@ -243,7 +259,7 @@ export function NotificationSettings({ n }: { n: Hook }) {
           Turn off phone alerts on this device
         </button>
       )}
-      {!pushSupported() && <p className="mt-3 text-[13px] text-ink-muted">Phone alerts aren’t available in this browser. On iPhone, install Zora to your home screen first.</p>}
+      {push === "unsupported" && <p className="mt-3 text-[13px] text-ink-muted">Phone alerts aren’t available in this browser. On iPhone, add Zora to your home screen first.</p>}
     </div>
   );
 }
