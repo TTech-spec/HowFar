@@ -45,6 +45,8 @@ function useNav(): NavItem[] {
     { href: "/items", label: "Items", icon: "tab-items" },
     { href: "/people", label: "People", icon: "tab-people" },
     { href: "/groups", label: "Groups", icon: "tab-groups" },
+    // Desktop sidebar only (the phone's tab bar keeps the four places; Calendar opens from the Meetings screen).
+    { href: "/calendar", label: "Calendar", icon: "calendar" },
   ];
 }
 
