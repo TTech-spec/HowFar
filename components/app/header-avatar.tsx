@@ -4,13 +4,14 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/lib/data";
 import { useZora } from "@/lib/zora";
+import { useNotifications } from "@/lib/notifications";
 import { PersonAvatar } from "@/components/app/zora";
-import { NotificationBell } from "@/components/app/notifications";
 
-/** Top right of every tab root on mobile: notifications, then your face, which opens You. */
+/** Top right of every tab root: your face, which opens You. A dot means there is something new. */
 export function HeaderAvatar({ className }: { className?: string }) {
   const { profile } = useSession();
   const z = useZora();
+  const n = useNotifications();
   const name = profile?.full_name || z.me?.name || "You";
   const [photo, setPhoto] = React.useState<string | null>(null);
   React.useEffect(() => setPhoto(profile?.avatar_url ?? null), [profile?.avatar_url]);
@@ -20,11 +21,9 @@ export function HeaderAvatar({ className }: { className?: string }) {
     return () => window.removeEventListener("hf-avatar", on);
   }, []);
   return (
-    <div className={cn("flex shrink-0 items-center gap-2", className)}>
-      <NotificationBell />
-      <Link href="/settings" aria-label="You" className="rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40">
-        <PersonAvatar name={name} src={photo} size={40} />
-      </Link>
-    </div>
+    <Link href="/settings" aria-label={n.unread ? `You, ${n.unread} new notifications` : "You"} className={cn("relative shrink-0 rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40", className)}>
+      <PersonAvatar name={name} src={photo} size={40} />
+      {n.unread > 0 && <span className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-brand ring-2 ring-background" />}
+    </Link>
   );
 }

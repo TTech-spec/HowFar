@@ -32,9 +32,9 @@ export function DeleteAccount() {
   }
 
   return (
-    <section className="mt-6 rounded-[1.5rem] border border-destructive/30 bg-card p-5">
-      <h2 className="text-lg font-bold">Delete my account</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
+    <section className="">
+      <h2 className="sr-only">Delete my account</h2>
+      <p className="mt-1 text-[15px] leading-snug text-ink-muted">
         Deletes your profile, photo, booking link, event types, availability, bookings, meetings and attendance for good. People who booked you won’t be able to join those calls.
       </p>
       <AnimatePresence initial={false} mode="wait">

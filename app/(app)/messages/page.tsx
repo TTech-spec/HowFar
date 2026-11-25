@@ -7,6 +7,10 @@ import { motion } from "framer-motion";
 import { Bell, Mail, MessageCircle, Send, Smartphone, Users, Braces, CalendarClock } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
+import { SectionLabel as SL } from "@/components/app/zora";
+import { Chip } from "@/components/app/flow";
+import { fmtDay } from "@/lib/zora";
+const SectionLabel = ({ children, className }: { children: React.ReactNode; className?: string }) => <SL className={`mb-2 ${className ?? ""}`}>{children}</SL>;
 import { WriteWithAI } from "@/components/app/write-with-ai";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -83,8 +87,8 @@ export default function MessagesPage() {
   }
 
   return (
-    <div>
-      <PageHeader title="Messages" description="Send announcements to the people who book you, over WhatsApp, SMS and email." />
+    <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-2xl flex-col lg:mx-0 lg:min-h-0">
+      <PageHeader title="Messages" description="Send a note to the people who book you" />
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(async (vals) => {
@@ -103,164 +107,118 @@ export default function MessagesPage() {
             form.reset({ ...vals, body: "" });
             loadHistory();
           })}
-          className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"
+          className="flex flex-1 flex-col"
           noValidate
         >
-          <Card>
-            <CardHeader>
-              <CardTitle>New broadcast</CardTitle>
-              <CardDescription>Times are sent in each recipient&apos;s own timezone.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-5">
-              <FormField
-                control={form.control}
-                name="audience"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>To</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <Users className="size-4 text-muted-foreground" />
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {audiences.map((a) => (
-                          <SelectItem key={a.v} value={a.v}>
-                            {a.label} · {a.n.toLocaleString()}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="channels"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Channels</FormLabel>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      {channels.map((c) => {
-                        const on = field.value.includes(c.id);
-                        return (
-                          <motion.button
-                            whileTap={{ scale: 0.96 }}
-                            type="button"
-                            key={c.id}
-                            aria-pressed={on}
-                            onClick={() => field.onChange(on ? field.value.filter((x) => x !== c.id) : [...field.value, c.id])}
-                            className={cn(
-                              "flex items-center gap-2 rounded-xl border p-3 text-sm font-medium transition-colors",
-                              on ? "border-primary bg-secondary text-foreground ring-1 ring-primary" : "bg-card text-muted-foreground hover:bg-muted"
-                            )}
-                          >
-                            <c.icon className={cn("size-4", on && "text-primary")} /> {c.label}
-                          </motion.button>
-                        );
-                      })}
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="body"
-                render={({ field }) => (
-                  <FormItem>
-                    <div className="flex items-center justify-between">
-                      <FormLabel>Message</FormLabel>
-                      <WriteWithAI onInsert={(t) => form.setValue("body", t, { shouldValidate: true })} />
-                    </div>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        ref={(el) => {
-                          field.ref(el);
-                          bodyRef.current = el;
-                        }}
-                        className="min-h-40"
-                        placeholder="Write your announcement…"
-                      />
-                    </FormControl>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Braces className="size-3.5 text-muted-foreground" />
-                      {variables.map((t) => (
-                        <button type="button" key={t} onClick={() => insertVar(t)} className="rounded-md bg-muted px-2 py-0.5 font-mono text-[11px] hover:bg-secondary">
-                          {t}
-                        </button>
-                      ))}
-                      <span className="ml-auto text-xs text-muted-foreground tabular-nums">{(v.body ?? "").length}/1000</span>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              {(v.channels ?? []).includes("email") && (
-                <FormField
-                  control={form.control}
-                  name="subject"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email subject</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="Optional" />
-                      </FormControl>
-                      <FormDescription>The first line of the message is used if you leave this empty.</FormDescription>
-                    </FormItem>
-                  )}
-                />
+          <FormField
+            control={form.control}
+            name="audience"
+            render={({ field }) => (
+              <FormItem>
+                <SectionLabel>Who it’s for</SectionLabel>
+                <div className="flex flex-wrap gap-2">
+                  {audiences.map((a) => (
+                    <Chip type="button" key={a.v} selected={field.value === a.v} onClick={() => field.onChange(a.v)}>
+                      {a.label} · {a.n.toLocaleString()}
+                    </Chip>
+                  ))}
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="channels"
+            render={({ field }) => (
+              <FormItem className="mt-5">
+                <SectionLabel>Send by</SectionLabel>
+                <div className="flex flex-wrap gap-2">
+                  {channels.map((c) => {
+                    const on = field.value.includes(c.id);
+                    return (
+                      <Chip type="button" key={c.id} selected={on} aria-pressed={on} onClick={() => field.onChange(on ? field.value.filter((x) => x !== c.id) : [...field.value, c.id])} className="flex items-center gap-2">
+                        <c.icon className="size-4" /> {c.label}
+                      </Chip>
+                    );
+                  })}
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="body"
+            render={({ field }) => (
+              <FormItem className="mt-5">
+                <div className="flex items-center justify-between">
+                  <SectionLabel>Message</SectionLabel>
+                  <WriteWithAI onInsert={(t) => form.setValue("body", t, { shouldValidate: true })} />
+                </div>
+                <FormControl>
+                  <textarea
+                    {...field}
+                    ref={(el) => {
+                      field.ref(el);
+                      bodyRef.current = el;
+                    }}
+                    rows={6}
+                    placeholder="Write your note…"
+                    className="w-full resize-none rounded-lg bg-surface p-4 text-base outline-none placeholder:text-ink-muted"
+                  />
+                </FormControl>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {variables.map((t) => (
+                    <button type="button" key={t} onClick={() => insertVar(t)} className="rounded-full bg-surface-sunk px-2.5 py-1 text-xs font-semibold text-ink-muted">
+                      {t.replace(/[{}]/g, "").replace(/_/g, " ")}
+                    </button>
+                  ))}
+                  <span className="ml-auto text-[13px] text-ink-muted tabular-nums">{(v.body ?? "").length}/1000</span>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          {(v.channels ?? []).includes("email") && (
+            <FormField
+              control={form.control}
+              name="subject"
+              render={({ field }) => (
+                <FormItem className="mt-5">
+                  <SectionLabel>Email subject</SectionLabel>
+                  <FormControl>
+                    <input {...field} placeholder="Optional. Otherwise the first line is used." className="h-14 w-full rounded-lg bg-surface px-[18px] text-base outline-none placeholder:text-ink-muted" />
+                  </FormControl>
+                </FormItem>
               )}
-              <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center">
-                <div className="text-sm text-muted-foreground">
-                  Each person gets one message per channel. Use {"{{invitee_name}}"} to greet them by name.
-                </div>
-                <div className="flex gap-2 sm:ml-auto">
-                  <Button type="submit" className="flex-1 sm:flex-none">
-                    <Send /> Send now
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+            />
+          )}
 
-          {/* Phone preview */}
-          <div className="space-y-3">
-            <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">WhatsApp preview</p>
-            <div className="mx-auto w-full max-w-[320px] rounded-[2rem] border-8 border-foreground/90 bg-[#e8e1d6] p-3 shadow-xl dark:bg-[#0b141a]">
-              <div className="mb-3 flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-primary-foreground">
-                <div className="grid size-7 place-items-center rounded-full bg-accent text-xs font-bold text-accent-foreground">{org[0]}</div>
-                <div className="text-xs">
-                  <div className="font-semibold">{org}</div>
-                  <div className="opacity-75">Business account</div>
+          {(v.body ?? "").trim() && (
+            <>
+              <SectionLabel className="mt-5">How it reads</SectionLabel>
+              <p className="mt-2 rounded-lg rounded-tl-sm bg-success-soft p-4 text-[15px] leading-snug whitespace-pre-wrap">{preview}</p>
+            </>
+          )}
+
+          {history.length > 0 && <SectionLabel className="mt-6">Sent before</SectionLabel>}
+          <div>
+            {history.map((r) => (
+              <div key={r.id} className="flex items-center gap-3 border-b border-line py-3 last:border-b-0">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-base font-medium">{r.subject || r.body.slice(0, 40)}</p>
+                  <p className="text-[13px] text-ink-muted">Reached {r.delivered} of {r.recipients} · {fmtDay(r.created_at)}</p>
                 </div>
+                <Badge variant="success">Sent</Badge>
               </div>
-              <motion.div key={preview.length > 0 ? "x" : "y"} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="ml-auto max-w-[88%] rounded-lg rounded-tr-none bg-[#d9fdd3] px-3 py-2 text-[13px] whitespace-pre-wrap text-black shadow-sm dark:bg-[#005c4b] dark:text-white">
-                {preview}
-                <div className="mt-1 text-right text-[10px] opacity-60">19:02 ✓✓</div>
-              </motion.div>
-            </div>
-            <Card>
-              <CardContent className="space-y-2 p-4 text-sm">
-                <div className="font-medium">Recent</div>
-                {history.length === 0 && <p className="text-xs text-muted-foreground">Messages you send show up here.</p>}
-                {history.map((r) => (
-                  <div key={r.id} className="flex items-center justify-between gap-2 border-t pt-2">
-                    <div className="min-w-0">
-                      <div className="truncate text-sm">{r.subject || r.body.slice(0, 40)}</div>
-                      <div className="text-xs text-muted-foreground">
-                        Delivered {r.delivered} / {r.recipients} · {new Date(r.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
-                      </div>
-                    </div>
-                    <Badge variant="success">Sent</Badge>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
+            ))}
+          </div>
+
+          <div className="sticky bottom-0 mt-auto bg-background pt-6 pb-2 lg:static lg:max-w-sm">
+            <Button type="submit" size="xl" className="w-full" disabled={form.formState.isSubmitting}>
+              {form.formState.isSubmitting ? "Sending…" : "Send now"}
+            </Button>
           </div>
         </form>
       </Form>

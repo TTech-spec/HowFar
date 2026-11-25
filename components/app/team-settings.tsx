@@ -74,12 +74,12 @@ export function TeamSettings() {
   if (ws.team) return null; // managing the team happens in your own workspace
 
   return (
-    <section id="team" className="mt-6 scroll-mt-20 rounded-[1.5rem] border bg-card p-5">
+    <section id="team" className="">
       <div className="flex items-center gap-3">
-        <span className="grid size-10 place-items-center rounded-full bg-accent text-[#1f1d2b]"><Users className="size-5" /></span>
+        <span className="hidden"><Users className="size-5" /></span>
         <div>
-          <h2 className="text-lg font-bold">Team</h2>
-          <p className="text-sm text-muted-foreground">Let staff run meetings and look after bookings in your workspace. They keep their own accounts.</p>
+          <h2 className="sr-only">Team</h2>
+          <p className="text-[15px] leading-snug text-ink-muted">Let staff run meetings and look after bookings in your workspace. They keep their own accounts.</p>
         </div>
       </div>
       {missing && <p className="mt-3 rounded-xl bg-destructive/10 p-3 text-sm">Run migration 0015 in Supabase to switch on teams.</p>}
@@ -103,7 +103,7 @@ export function TeamSettings() {
             </motion.div>
           ))}
         </AnimatePresence>
-        {members.length === 0 && !missing && <p className="text-sm text-muted-foreground">No one yet. Invite your first team member below.</p>}
+        {members.length === 0 && !missing && <p className="text-[15px] leading-snug text-ink-muted">No one yet. Invite your first team member below.</p>}
       </div>
 
       <form onSubmit={invite} className="mt-4 grid gap-2 rounded-2xl border p-3 sm:grid-cols-[1fr_1.3fr_auto_auto]">

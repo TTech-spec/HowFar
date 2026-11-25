@@ -1,0 +1,36 @@
+"use client";
+import { useParams, useRouter } from "next/navigation";
+import { ZIcon } from "@/components/app/zora";
+import { ProfileCard } from "@/components/app/profile-card";
+import { CallSettings } from "@/components/app/call-settings";
+import { VoiceOfferSwitch } from "@/components/app/voice-assistant";
+import { ReminderSettings } from "@/components/app/reminder-settings";
+import { DeleteAccount } from "@/components/app/delete-account";
+import { CalendarConnect } from "@/components/app/calendar-connect";
+import { TeamSettings } from "@/components/app/team-settings";
+
+const SECTIONS: Record<string, { title: string; sub: string; body: React.ReactNode }> = {
+  profile: { title: "Your profile", sub: "What people see when they book you", body: <ProfileCard /> },
+  calendar: { title: "Calendar", sub: "So people can’t book you when you’re busy", body: <CalendarConnect /> },
+  team: { title: "Team", sub: "People who help run your meetings", body: <TeamSettings /> },
+  reminders: { title: "Reminders", sub: "What goes out before a meeting", body: <ReminderSettings /> },
+  calls: { title: "Calls", sub: "How your calls look and start", body: <><CallSettings /><div className="mt-5"><VoiceOfferSwitch /></div></> },
+  account: { title: "Account", sub: "Leaving HowFar", body: <DeleteAccount /> },
+};
+
+/** One settings screen, opened from a row on You: back arrow, big title, then the controls. */
+export default function SettingsSection() {
+  const { section } = useParams<{ section: string }>();
+  const router = useRouter();
+  const s = SECTIONS[section];
+  return (
+    <div className="mx-auto max-w-2xl lg:mx-0">
+      <button onClick={() => router.push("/settings")} aria-label="Back" className="-ml-2.5 grid size-11 place-items-center">
+        <ZIcon name="back" />
+      </button>
+      <p className="mt-4 text-sm text-ink-muted">{s?.sub ?? "Settings"}</p>
+      <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{s?.title ?? "Not found"}</h1>
+      <div className="settings-body mt-5">{s?.body}</div>
+    </div>
+  );
+}

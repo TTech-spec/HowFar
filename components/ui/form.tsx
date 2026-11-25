@@ -45,7 +45,7 @@ function FormItem({ className, ...props }: React.ComponentProps<"div">) {
 }
 function FormLabel({ className, ...props }: React.ComponentProps<typeof Label>) {
   const { error, formItemId } = useFormField();
-  return <Label data-error={!!error} className={cn("data-[error=true]:text-destructive", className)} htmlFor={formItemId} {...props} />;
+  return <Label data-error={!!error} className={cn("text-[13px] font-semibold text-ink-muted data-[error=true]:text-destructive", className)} htmlFor={formItemId} {...props} />;
 }
 function FormControl(props: React.ComponentProps<typeof Slot>) {
   const { error, formItemId, formDescriptionId, formMessageId } = useFormField();

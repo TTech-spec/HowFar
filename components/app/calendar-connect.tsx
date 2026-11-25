@@ -37,18 +37,18 @@ export function CalendarConnect() {
   }
 
   return (
-    <section className="mt-6 rounded-[1.5rem] border bg-card p-5">
+    <section className="">
       <div className="flex items-center gap-3">
-        <span className="grid size-10 place-items-center rounded-full bg-accent text-[#1f1d2b]"><CalendarCheck2 className="size-5" /></span>
+        <span className="hidden"><CalendarCheck2 className="size-5" /></span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-bold">Your calendar {connected && <span className="ml-1 rounded-full bg-success/15 px-2 py-0.5 align-middle text-xs text-success">Connected</span>}</h2>
-          <p className="text-sm text-muted-foreground">When you’re busy in Google, Outlook or iPhone Calendar, people can’t book you. We only see busy times, never what the event is.</p>
+          <h2 className="sr-only">Your calendar {connected && <span className="ml-1 rounded-full bg-success/15 px-2 py-0.5 align-middle text-xs text-success">Connected</span>}</h2>
+          <p className="text-[15px] leading-snug text-ink-muted">When you’re busy in Google, Outlook or iPhone Calendar, people can’t book you. We only see busy times, never what the event is.</p>
         </div>
       </div>
       {connected ? (
         <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
           <span className="text-muted-foreground">Busy times update every few minutes.</span>
-          <button onClick={() => send(null)} disabled={busy} className="rounded-full border px-3.5 py-1.5 font-bold">Disconnect</button>
+          <button onClick={() => send(null)} disabled={busy} className="h-10 rounded-full border border-line-strong px-4 text-sm">Disconnect</button>
         </div>
       ) : (
         <>
@@ -59,12 +59,12 @@ export function CalendarConnect() {
               </button>
             ))}
           </div>
-          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+          <ol className="mt-3 list-decimal space-y-1 pl-5 text-[15px] leading-snug text-ink-muted">
             {help[tab].map((h) => <li key={h}>{h}</li>)}
           </ol>
           <form onSubmit={(e) => (e.preventDefault(), url.trim() && send(url.trim()))} className="mt-3 flex flex-col gap-2 sm:flex-row">
             <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste the calendar address (https://… or webcal://…)" className="h-11 min-w-0 flex-1 rounded-xl border bg-background px-3 text-sm outline-none focus:border-foreground" />
-            <button type="submit" disabled={busy || !url.trim()} className="flex h-11 items-center justify-center gap-2 rounded-full bg-foreground px-5 text-sm font-bold text-background disabled:opacity-40">
+            <button type="submit" disabled={busy || !url.trim()} className="flex h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-white disabled:opacity-40">
               {busy && <Loader2 className="size-4 animate-spin" />} Connect
             </button>
           </form>

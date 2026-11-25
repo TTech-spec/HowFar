@@ -37,6 +37,7 @@ import { Switch } from "@/components/ui/switch";
 import { RadioCard, RadioGroup } from "@/components/ui/radio-group";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatMoney } from "@/lib/utils";
+import { SectionLabel, ZIcon } from "@/components/app/zora";
 import { createEventType } from "@/lib/data";
 
 /** Zod schema mirrors EventType + EventQuestion in the data model (§9). */
@@ -89,25 +90,21 @@ const kinds = [
 
 function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        {description && <CardDescription>{description}</CardDescription>}
-      </CardHeader>
-      <CardContent className="grid gap-5">{children}</CardContent>
-    </Card>
+    <section>
+      <SectionLabel>{title}</SectionLabel>
+      {description && <p className="mt-1 text-[13px] leading-snug text-ink-muted">{description}</p>}
+      <div className="mt-2 grid gap-5 rounded-lg bg-surface p-4">{children}</div>
+    </section>
   );
 }
 
 function ToggleRow({ icon: Icon, label, desc, checked, onChange }: { icon: React.ComponentType<{ className?: string }>; label: string; desc: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex cursor-pointer items-center gap-3 rounded-lg py-1">
-      <span className="grid size-9 place-items-center rounded-lg bg-muted">
-        <Icon className="size-4" />
-      </span>
+    <label className="flex cursor-pointer items-center gap-3.5">
+      <Icon className="size-5 shrink-0 text-ink-muted" />
       <span className="flex-1">
-        <span className="block text-sm font-medium">{label}</span>
-        <span className="block text-xs text-muted-foreground">{desc}</span>
+        <span className="block text-base">{label}</span>
+        <span className="block text-[13px] text-ink-muted">{desc}</span>
       </span>
       <Switch checked={checked} onCheckedChange={onChange} />
     </label>
@@ -121,8 +118,8 @@ export default function NewEventTypePage() {
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
-      title: "1:1 Coaching session",
-      slug: "coaching-session",
+      title: "Intro chat",
+      slug: "intro",
       description: "A focused hour to work through your goals. Come with one challenge you want to solve.",
       duration: 60,
       location: "video",
@@ -166,21 +163,15 @@ export default function NewEventTypePage() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
-        <div className="mb-6 flex items-center gap-3">
-          <Button variant="ghost" size="icon" asChild aria-label="Back">
-            <Link href="/event-types">
-              <ArrowLeft />
-            </Link>
-          </Button>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">New event type</h1>
-            <p className="text-sm text-muted-foreground">You&apos;ll have a shareable booking link in under 5 minutes.</p>
-          </div>
-        </div>
+      <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="mx-auto max-w-2xl lg:mx-0">
+        <Link href="/event-types" aria-label="Back" className="-ml-2.5 grid size-11 place-items-center">
+          <ZIcon name="back" />
+        </Link>
+        <p className="mt-4 text-sm text-ink-muted">A link people can book</p>
+        <h1 className="mt-1 mb-5 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">New meeting type</h1>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="space-y-4">
+        <div>
+          <div className="space-y-5">
             <Section title="Basics">
               <FormField
                 control={form.control}
@@ -500,50 +491,11 @@ export default function NewEventTypePage() {
             </Section>
           </div>
 
-          {/* Live preview: sticky on desktop, hidden on mobile to keep the form focused */}
-          <aside className="hidden lg:block">
-            <div className="sticky top-24 space-y-3">
-              <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Live preview</p>
-              <Card className="overflow-hidden">
-                <div className="h-16 bg-gradient-to-br from-primary to-primary/70" />
-                <div className="-mt-7 px-5">
-                  <div className="grid size-14 place-items-center rounded-2xl border-4 border-card bg-accent text-lg font-bold text-accent-foreground">T</div>
-                </div>
-                <CardContent className="space-y-3 pt-3">
-                  <div>
-                    <p className="text-xs text-muted-foreground">{profile?.full_name ?? ""}</p>
-                    <motion.h3 key={v.title} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} className="text-lg font-semibold">
-                      {v.title || "Untitled"}
-                    </motion.h3>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Badge variant="secondary">
-                      <Clock /> {String(v.duration)} min
-                    </Badge>
-                    <Badge variant="secondary">{locations.find((l) => l.v === v.location)?.label}</Badge>
-                    {v.kind === "group" && <Badge variant="secondary">Up to {String(v.capacity)}</Badge>}
-                  </div>
-                  <p className="line-clamp-3 text-sm text-muted-foreground">{v.description}</p>
-                  <div className="flex items-center justify-between border-t pt-3">
-                    <span className="text-lg font-semibold">{v.paid ? formatMoney(Number(v.price || 0) * 100, v.currency) : "Free"}</span>
-                    <Button size="sm" type="button">
-                      Book
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-              <p className="text-xs text-muted-foreground">howfar.app/{handle}/{v.slug}</p>
-            </div>
-          </aside>
         </div>
 
-        {/* Save bar: sticky bottom on mobile (above tab bar), inline on desktop */}
-        <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+72px)] z-20 mt-6 flex gap-2 rounded-2xl border bg-card/95 p-3 shadow-lg backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
-          <Button type="button" variant="outline" className="flex-1 lg:flex-none" asChild>
-            <Link href="/event-types">Cancel</Link>
-          </Button>
-          <Button type="submit" className="flex-1 lg:flex-none" disabled={form.formState.isSubmitting}>
-            Create event type
+        <div className="sticky bottom-0 mt-6 bg-background pt-3 pb-2 lg:static lg:max-w-sm">
+          <Button type="submit" size="xl" className="w-full" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting ? "Making it…" : "Make the link"}
           </Button>
         </div>
       </form>

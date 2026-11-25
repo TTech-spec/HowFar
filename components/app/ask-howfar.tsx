@@ -48,19 +48,6 @@ export function AskHowFar() {
 
   return (
     <>
-      <motion.button
-        onClick={() => setOpen((o) => !o)}
-        whileTap={{ scale: 0.94 }}
-        className={cn(
-          "fixed right-6 bottom-6 z-40 hidden h-12 items-center gap-2 rounded-full bg-foreground px-4 text-sm font-medium text-background shadow-xl lg:flex"
-        )}
-        aria-expanded={open}
-        aria-label="Ask HowFar"
-      >
-        {open ? <X className="size-5" /> : <Sparkles className="size-5 text-accent" />}
-        <span>{open ? "Close" : "Ask HowFar"}</span>
-      </motion.button>
-
       <AnimatePresence>
         {open && (
           <motion.section

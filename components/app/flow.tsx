@@ -102,6 +102,14 @@ export function DayStrip({ value, onChange, marked }: { value: Date; onChange: (
     d.setDate(today.getDate() + offset + i);
     return d;
   });
+  // Moving a week also moves the selected day, so the times below always belong to a day you can see.
+  const shift = (by: number) => {
+    const next = Math.max(0, offset + by);
+    setOffset(next);
+    const d = new Date(today);
+    d.setDate(today.getDate() + next);
+    onChange(d);
+  };
   return (
     <div>
       <div className="flex justify-between">
@@ -117,11 +125,11 @@ export function DayStrip({ value, onChange, marked }: { value: Date; onChange: (
         })}
       </div>
       <div className="mt-1 flex justify-between text-[13px] text-ink-muted">
-        <button disabled={offset === 0} onClick={() => setOffset((o) => Math.max(0, o - 7))} className="py-1 disabled:opacity-0">
+        <button disabled={offset === 0} onClick={() => shift(-7)} className="py-1 disabled:opacity-0">
           Earlier
         </button>
         <span>{days[0].toLocaleDateString(undefined, { month: "long", year: "numeric" })}</span>
-        <button onClick={() => setOffset((o) => o + 7)} className="py-1">
+        <button onClick={() => shift(7)} className="py-1">
           Later
         </button>
       </div>

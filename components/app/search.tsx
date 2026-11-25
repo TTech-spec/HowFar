@@ -10,21 +10,45 @@ import { cn } from "@/lib/utils";
 type Result = { id: string; group: string; title: string; sub?: string; href: string; icon: React.ComponentType<{ className?: string }> };
 
 const pages: Result[] = [
-  ["Home", "/dashboard"],
+  ["Meetings", "/dashboard"],
+  ["Items", "/items"],
+  ["People", "/people"],
+  ["Groups", "/groups"],
+  ["New meeting", "/meet/new"],
+  ["Ask someone to meet", "/meet/ask"],
+  ["Booking links", "/event-types"],
   ["Bookings", "/bookings"],
-  ["Meetings", "/meetings"],
-  ["Attendance", "/attendance"],
-  ["Event types", "/event-types"],
-  ["New event type", "/event-types/new"],
+  ["Who came", "/attendance"],
   ["Availability", "/availability"],
   ["Messages", "/messages"],
   ["Notifications", "/notifications"],
-  ["Settings", "/settings"],
+  ["You", "/settings"],
 ].map(([title, href]) => ({ id: `page-${href}`, group: "Pages", title, href, icon: FileText }));
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 /** Search people, bookings, meeting links, event types and pages. Opens with ⌘K / Ctrl+K. */
+/** Search has no button of its own now: it opens from You, or with Ctrl/⌘ K. */
+export function SearchHost() {
+  const [open, setOpen] = React.useState(false);
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOpen((o) => !o);
+      }
+    };
+    const onOpen = () => setOpen(true);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("howfar:search", onOpen);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("howfar:search", onOpen);
+    };
+  }, []);
+  return open ? <SearchDialog onClose={() => setOpen(false)} /> : null;
+}
+
 export function SearchButton() {
   const [open, setOpen] = React.useState(false);
   React.useEffect(() => {
@@ -99,10 +123,10 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="top-[12%] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-xl [&>button:last-child]:hidden">
+      <DialogContent showClose={false} className="mx-2 mb-2 w-auto gap-3 rounded-[34px] bg-background p-5 sm:mx-0 sm:mb-0 sm:w-full sm:max-w-xl">
         <DialogTitle className="sr-only">Search</DialogTitle>
-        <div className="flex items-center gap-2 border-b px-4">
-          <Search className="size-5 shrink-0 text-muted-foreground" />
+        <div className="flex h-12 items-center gap-2.5 rounded-full bg-surface px-4">
+          <Search className="size-[18px] shrink-0 text-ink-muted" strokeWidth={1.75} />
           <input
             autoFocus
             value={q}
@@ -114,17 +138,17 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
             }}
             placeholder="Search people, bookings, meetings…"
             aria-label="Search"
-            className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none"
+            className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-muted"
           />
-          <button onClick={onClose} aria-label="Close search" className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted">
+          <button onClick={onClose} aria-label="Close search" className="grid size-8 place-items-center rounded-full text-ink-muted">
             <X className="size-4" />
           </button>
         </div>
-        <div className="max-h-[60vh] overflow-y-auto p-2" role="listbox" aria-label="Results">
-          {results.length === 0 && <p className="px-3 py-8 text-center text-sm text-muted-foreground">Nothing matches “{q}”.</p>}
+        <div className="max-h-[56vh] overflow-y-auto" role="listbox" aria-label="Results">
+          {results.length === 0 && <p className="py-6 text-sm text-ink-muted">Nothing matches “{q}”.</p>}
           {groups.map((g) => (
             <div key={g} className="pb-1">
-              <p className="px-3 pt-2 pb-1 text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">{q ? g : g === "Pages" ? "Go to" : "Recent bookings"}</p>
+              <p className="pt-2 pb-1 text-[13px] font-semibold text-ink-muted">{q ? g : g === "Pages" ? "Go to" : "Recent bookings"}</p>
               {results
                 .filter((r) => r.group === g)
                 .map((r) => {
@@ -137,16 +161,16 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
                       aria-selected={idx === active}
                       onMouseEnter={() => setActive(idx)}
                       onClick={() => go(r)}
-                      className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left", idx === active && "bg-muted")}
+                      className={cn("flex w-full items-center gap-3 rounded-sm border-b border-line px-2 py-3 text-left last:border-b-0", idx === active && "bg-surface")}
                     >
-                      <span className="grid size-9 shrink-0 place-items-center rounded-lg border bg-card">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-sunk">
                         <r.icon className="size-4" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-semibold">{r.title}</span>
-                        {r.sub && <span className="block truncate text-xs text-muted-foreground">{r.sub}</span>}
+                        <span className="block truncate text-base font-medium">{r.title}</span>
+                        {r.sub && <span className="block truncate text-[13px] text-ink-muted">{r.sub}</span>}
                       </span>
-                      {idx === active && <CornerDownLeft className="size-4 shrink-0 text-muted-foreground" />}
+                      
                     </button>
                   );
                 })}

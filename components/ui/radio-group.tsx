@@ -23,8 +23,8 @@ function RadioCard({ className, children, ...props }: React.ComponentProps<typeo
   return (
     <RadioGroupPrimitive.Item
       className={cn(
-        "relative flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-left shadow-xs transition-all outline-none hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/40",
-        "data-[state=checked]:border-primary data-[state=checked]:bg-secondary/60 data-[state=checked]:ring-1 data-[state=checked]:ring-primary",
+        "relative flex w-full items-start gap-3 rounded-md border-2 border-transparent bg-background p-4 text-left transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
+        "data-[state=checked]:border-brand",
         className
       )}
       {...props}

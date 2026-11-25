@@ -1,37 +1,30 @@
 "use client";
 import * as React from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { CheckCheck, Download, Search, Sparkles, UserPlus, History, AlertCircle, Link2 } from "lucide-react";
 import { toast } from "sonner";
-import { type AttendanceStatus } from "@/lib/mock-data";
-import { useMeetings, loadAttendance, saveAttendanceStatus } from "@/lib/meetings";
-import { cn, initials } from "@/lib/utils";
-import { useApp } from "@/components/providers";
-import { verticals } from "@/lib/verticals";
+import { useMeetings, loadAttendance, saveAttendanceStatus, type AttendanceRow } from "@/lib/meetings";
+import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/app/page-header";
-import { attendanceStyles } from "@/components/app/status-badge";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { PersonAvatar } from "@/components/app/zora";
+import { Chip, SearchField } from "@/components/app/flow";
+import { fmtDay, fmtTime } from "@/lib/zora";
 
-const statuses: AttendanceStatus[] = ["present", "late", "absent", "excused"];
-const short: Record<AttendanceStatus, string> = { present: "P", late: "L", absent: "A", excused: "E", unmarked: "" };
+type Status = AttendanceRow["status"];
+const ORDER: Status[] = ["present", "late", "absent", "excused"];
+const TAG: Record<Status, { text: string; cls: string; bar: string }> = {
+  present: { text: "On time", cls: "bg-success-soft text-success", bar: "bg-brand" },
+  late: { text: "Late", cls: "bg-accent-soft text-accent-text", bar: "bg-accent-tint" },
+  absent: { text: "Missed", cls: "bg-surface-sunk text-ink-muted", bar: "bg-line" },
+  excused: { text: "Excused", cls: "bg-surface-sunk text-ink-muted", bar: "bg-line-strong" },
+};
 
 /**
- * One-tap register (§6.11). Goal: attendance takes seconds.
- * Mobile: big tap targets (P / L / A / E) per row, sticky counter.
- * Desktop: same rows plus a right rail with check-in code/QR and AI insights.
+ * Who came: everyone who joined a call is listed automatically, as on the Figma "Who came" screen.
+ * Tap a person's tag to correct it; your change is saved straight away.
  */
 export default function AttendancePage() {
-  const { vertical } = useApp();
-  const t = verticals[vertical];
-  const [rows, setRows] = React.useState<{ id: string; name: string; status: AttendanceStatus; method?: "auto" | "manual" | "self" | "qr"; joined?: string; onList: boolean; streak?: number }[]>([]);
-  const [q, setQ] = React.useState("");
   const meetings = useMeetings();
+  const [rows, setRows] = React.useState<AttendanceRow[]>([]);
+  const [q, setQ] = React.useState("");
   const [room, setRoom] = React.useState<string | null>(null);
   React.useEffect(() => {
     if (!meetings.live || meetings.loading) return;
@@ -39,217 +32,82 @@ export default function AttendancePage() {
     setRoom((cur) => cur ?? fromUrl ?? meetings.rows[0]?.room ?? null);
   }, [meetings.live, meetings.loading, meetings.rows]);
   React.useEffect(() => {
-    if (!meetings.live) return;
-    if (!room) return setRows([]);
-    loadAttendance(room).then((list) =>
-      setRows(
-        list.map((a) => ({
-          id: a.id,
-          name: a.display_name,
-          status: a.status,
-          method: a.marked_manually ? ("manual" as const) : ("auto" as const),
-          joined: new Date(a.joined_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: true }),
-          onList: true,
-        }))
-      )
-    );
+    if (!meetings.live || !room) return setRows([]);
+    loadAttendance(room).then(setRows);
   }, [meetings.live, room]);
-  const currentMeeting = meetings.rows.find((m) => m.room === room);
+  const current = meetings.rows.find((m) => m.room === room);
+  const came = rows.filter((r) => r.status === "present" || r.status === "late").length;
 
-  const counts = statuses.reduce((acc, s) => ({ ...acc, [s]: rows.filter((r) => r.status === s).length }), {} as Record<AttendanceStatus, number>);
-  const expected = rows.filter((r) => r.onList).length;
-  const here = counts.present + counts.late;
-
-  function mark(id: string, status: AttendanceStatus) {
+  function cycle(r: AttendanceRow) {
+    const next = ORDER[(ORDER.indexOf(r.status) + 1) % ORDER.length];
     const prev = rows;
-    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, status: r.status === status && !meetings.live ? "unmarked" : status, method: "manual" } : r)));
-    if (meetings.live)
-      saveAttendanceStatus(id, status as "present" | "late" | "absent" | "excused").catch((e) => {
-        setRows(prev);
-        toast.error("Couldn’t save", { description: (e as Error).message });
-      });
+    setRows((rs) => rs.map((x) => (x.id === r.id ? { ...x, status: next, marked_manually: true } : x)));
+    saveAttendanceStatus(r.id, next).catch((e) => {
+      setRows(prev);
+      toast.error("Couldn’t save", { description: (e as Error).message });
+    });
   }
+  function exportCsv() {
+    const csv = ["Name,Status,Joined", ...rows.map((r) => [r.display_name, TAG[r.status].text, new Date(r.joined_at).toLocaleString()].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(","))].join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "who-came.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+  const shown = rows.filter((r) => r.display_name.toLowerCase().includes(q.toLowerCase()));
 
   return (
-    <div>
-      <PageHeader
-        title="Attendance register"
-        description={
-          <span className="flex flex-wrap items-center gap-x-2">
-            {meetings.live
-              ? currentMeeting
-                ? `${currentMeeting.title} · ${new Date(currentMeeting.started_at ?? currentMeeting.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`
-                : "No meetings yet. People are marked automatically when they join your call."
-              : "Log in to see who attended your meetings."}
-          </span>
-        }
-        actions={
-          <>
-            {meetings.live ? (
-              meetings.rows.length > 0 && (
-                <Select value={room ?? undefined} onValueChange={setRoom}>
-                  <SelectTrigger className="h-8 w-52 text-xs">
-                    <SelectValue placeholder="Pick a meeting" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {meetings.rows.map((m) => (
-                      <SelectItem key={m.room} value={m.room}>
-                        {m.title} · {new Date(m.started_at ?? m.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )
-            ) : (
-              <Select defaultValue="today">
-                <SelectTrigger className="h-8 w-44 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="today">Tue 4 Nov (this one)</SelectItem>
-                  <SelectItem value="prev">Tue 28 Oct</SelectItem>
-                  <SelectItem value="prev2">Tue 21 Oct</SelectItem>
-                </SelectContent>
-              </Select>
-            )}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                const csv = ["Name,Status,Joined,Method", ...rows.map((r) => [r.name, r.status, r.joined ?? "", r.method ?? ""].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(","))].join("\n");
-                const a = document.createElement("a");
-                a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-                a.download = "attendance.csv";
-                a.click();
-                URL.revokeObjectURL(a.href);
-              }}
-            >
-              <Download /> Export
-            </Button>
-          </>
-        }
-      />
+    <div className="mx-auto max-w-2xl lg:mx-0">
+      <PageHeader title="Who came" description={current ? `${current.title} · ${fmtDay(current.started_at ?? current.created_at)}` : meetings.live ? "People are listed automatically when they join your call" : "Log in to see who came to your meetings"} />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-3">
-          {/* Live counter */}
-          <Card className="sticky top-16 z-10 p-4 lg:top-20">
-            <div className="flex items-center gap-4">
-              <div>
-                <div className="text-xs text-muted-foreground">Present</div>
-                <div className="text-2xl font-semibold tabular-nums">
-                  <motion.span key={here} initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="inline-block">
-                    {here}
-                  </motion.span>
-                  <span className="text-base text-muted-foreground"> / {expected} expected</span>
-                </div>
-              </div>
-              <div className="ml-auto hidden gap-3 sm:flex">
-                {statuses.map((s) => (
-                  <div key={s} className="flex items-center gap-1.5 text-xs">
-                    <span className={cn("size-2 rounded-full", attendanceStyles[s].dot)} />
-                    {attendanceStyles[s].label} <span className="font-semibold tabular-nums">{counts[s]}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-muted">
-              {statuses.map((s) => (
-                <motion.div key={s} className={attendanceStyles[s].dot} animate={{ width: `${(counts[s] / rows.length) * 100}%` }} transition={{ type: "spring", stiffness: 200, damping: 30 }} />
-              ))}
-            </div>
-          </Card>
+      {meetings.rows.length > 1 && (
+        <div className="-mx-6 flex gap-2 overflow-x-auto px-6 scrollbar-none">
+          {meetings.rows.slice(0, 12).map((m) => (
+            <Chip key={m.room} selected={m.room === room} onClick={() => setRoom(m.room)}>
+              {m.title} · {fmtDay(m.started_at ?? m.created_at)}
+            </Chip>
+          ))}
+        </div>
+      )}
 
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input placeholder={`Search ${t.attendees.toLowerCase()}`} className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} />
-            </div>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setRows((rs) => rs.map((r) => (r.status === "unmarked" ? { ...r, status: "present", method: "manual" } : r)));
-                toast.success("Marked everyone remaining as present");
-              }}
-            >
-              <CheckCheck /> <span className="hidden sm:inline">Mark all present</span>
-              <span className="sm:hidden">All</span>
-            </Button>
-          </div>
+      <p className="mt-5">
+        <span className="font-display text-[32px] font-bold tracking-[-0.9px] tabular-nums">{came} of {rows.length}</span> <span className="text-[15px] text-ink-muted">came{rows.some((r) => r.status === "late") ? ` · ${rows.filter((r) => r.status === "late").length} late` : ""}</span>
+      </p>
+      {rows.length > 0 && (
+        <div className="mt-3 flex gap-1.5">
+          {rows.map((r) => <span key={r.id} className={cn("h-1.5 flex-1 rounded-full", TAG[r.status].bar)} />)}
+        </div>
+      )}
 
-          <Card className="overflow-hidden">
-            <ul className="divide-y">
-              <AnimatePresence initial={false}>
-                {rows
-                  .filter((r) => r.name.toLowerCase().includes(q.toLowerCase()))
-                  .map((r) => (
-                    <motion.li key={r.id} layout className="flex items-center gap-3 px-3 py-2.5 sm:px-4">
-                      <Avatar className="size-9">
-                        <AvatarFallback>{initials(r.name)}</AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="truncate text-sm font-medium">{r.name}</span>
-                          {!r.onList && (
-                            <Badge variant="warning" className="shrink-0">
-                              Not on list
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="truncate text-xs text-muted-foreground">
-                          {r.joined ? `Joined ${r.joined}` : r.status === "unmarked" ? "Not yet marked" : "Marked by Register Keeper"}
-                          {r.method && ` · ${r.method}`}
-                          {r.streak && <span className="text-destructive"> · missed {r.streak} in a row</span>}
-                        </div>
-                      </div>
-                      
-                      <div className="flex shrink-0 gap-1" role="radiogroup" aria-label={`Attendance for ${r.name}`}>
-                        {statuses.map((s) => {
-                          const active = r.status === s;
-                          return (
-                            <motion.button
-                              key={s}
-                              whileTap={{ scale: 0.85 }}
-                              role="radio"
-                              aria-checked={active}
-                              aria-label={attendanceStyles[s].label}
-                              onClick={() => mark(r.id, s)}
-                              className={cn(
-                                "grid size-9 place-items-center rounded-lg border text-xs font-semibold text-muted-foreground transition-colors sm:size-10",
-                                active ? attendanceStyles[s].chip : "bg-card hover:bg-muted"
-                              )}
-                            >
-                              {short[s]}
-                            </motion.button>
-                          );
-                        })}
-                      </div>
-                    </motion.li>
-                  ))}
-              </AnimatePresence>
-            </ul>
-            <button className="flex w-full items-center justify-center gap-2 border-t p-3 text-sm font-medium text-primary hover:bg-muted/50">
-              <UserPlus className="size-4" /> Add walk-in
+      {rows.length > 6 && <div className="mt-4"><SearchField value={q} onChange={setQ} placeholder="Search by name" /></div>}
+
+      <div className="mt-3">
+        {shown.map((r) => (
+          <div key={r.id} className="flex items-center gap-3 border-b border-line py-3">
+            <PersonAvatar name={r.display_name} size={40} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-base font-medium">{r.display_name}</p>
+              <p className="truncate text-[13px] text-ink-muted">
+                Joined {fmtTime(r.joined_at)}
+                {r.seconds_present > 60 ? ` · stayed ${Math.round(r.seconds_present / 60)} min` : ""}
+                {r.marked_manually ? " · changed by you" : ""}
+              </p>
+            </div>
+            <button onClick={() => cycle(r)} aria-label={`${r.display_name}: ${TAG[r.status].text}. Tap to change`} className={cn("rounded-full px-2.5 py-1.5 text-xs leading-none font-semibold", TAG[r.status].cls)}>
+              {TAG[r.status].text}
             </button>
-          </Card>
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <History className="size-3.5" /> Your manual marks override automatic ones.
-          </p>
-        </div>
-
-        <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">How it works</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm text-muted-foreground">
-              <p>Everyone who joins your HowFar call is added here automatically, with the time they joined and how long they stayed.</p>
-              <p>Tap P, L, A or E to change anyone’s status. Your change is saved straight away.</p>
-            </CardContent>
-          </Card>
-        </div>
+          </div>
+        ))}
       </div>
+      {rows.length === 0 && <p className="py-6 text-sm text-ink-muted">{room ? "No one joined this one yet." : "No meetings yet. Once someone joins a call you host, they show up here."}</p>}
 
+      {rows.length > 0 && (
+        <>
+          <p className="mt-4 text-[13px] text-ink-muted">Tap a tag to correct it. Your change is saved straight away.</p>
+          <button onClick={exportCsv} className="mt-4 h-12 w-full rounded-full border border-line-strong text-[15px] text-ink-muted lg:w-auto lg:px-6">Download as a spreadsheet</button>
+        </>
+      )}
     </div>
   );
 }

@@ -9,18 +9,18 @@ export function CallSettings() {
   const { prefs, set, saveDefault } = useCallPrefs();
   const light = THEMES[prefs.theme]?.light;
   return (
-    <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: 0.1 }} className="mt-6 rounded-2xl border bg-card p-4 sm:p-6">
+    <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: 0.1 }} className=" bg-card p-4 sm:p-6">
       <div className="mb-4 flex items-center gap-2">
-        <span className="grid size-9 place-items-center rounded-xl bg-[#f2c9b6] text-[#1f1d2b]">
+        <span className="hidden">
           <Video className="size-4" />
         </span>
         <div>
-          <h2 className="text-lg font-bold">Calls</h2>
-          <p className="text-sm text-muted-foreground">How your calls look. Only changes your screen.</p>
+          <h2 className="sr-only">Calls</h2>
+          <p className="text-[15px] leading-snug text-ink-muted">How your calls look. Only changes your screen.</p>
         </div>
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="rounded-2xl bg-[#f6f2ee] p-4">
+        <div className="rounded-lg bg-surface p-4">
           <LayoutPanel prefs={prefs} set={set} saveDefault={saveDefault} inCall={false} />
         </div>
         {/* Live preview of your choices */}

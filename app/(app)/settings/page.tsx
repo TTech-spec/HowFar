@@ -9,14 +9,9 @@ import { useZora } from "@/lib/zora";
 import { type RingMode, useRingMode } from "@/components/app/ring";
 import { getSupabase } from "@/lib/supabase/client";
 import { PersonAvatar, SectionLabel, ZIcon } from "@/components/app/zora";
-import { ProfileCard } from "@/components/app/profile-card";
-import { CallSettings } from "@/components/app/call-settings";
-import { VoiceOfferSwitch } from "@/components/app/voice-assistant";
-import { ReminderSettings } from "@/components/app/reminder-settings";
-import { DeleteAccount } from "@/components/app/delete-account";
-import { CalendarConnect } from "@/components/app/calendar-connect";
-import { TeamSettings } from "@/components/app/team-settings";
-import { Megaphone, Moon } from "lucide-react";
+import { Megaphone, Moon, Search, Sparkles } from "lucide-react";
+import { useNotifications } from "@/lib/notifications";
+import { WorkspaceSwitcher } from "@/components/app/app-shell";
 
 type RowProps = { icon: React.ReactNode; label: string; value?: string; href?: string; onClick?: () => void };
 
@@ -57,6 +52,7 @@ export default function YouPage() {
   const handle = profile?.username ?? z.me?.username ?? "";
   const [host, setHost] = React.useState("");
   const [ring, setRing] = useRingMode();
+  const notif = useNotifications();
   const RING: Record<RingMode, string> = { ring: "Ring", vibrate: "Vibrate", notify: "Just notify" };
   const ORDER: RingMode[] = ["ring", "vibrate", "notify"];
   React.useEffect(() => setHost(window.location.host), []);
@@ -72,7 +68,7 @@ export default function YouPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-2xl lg:mx-0">
       <button onClick={() => router.back()} aria-label="Back" className="-ml-2.5 grid size-11 place-items-center lg:hidden">
         <ZIcon name="back" />
       </button>
@@ -89,7 +85,7 @@ export default function YouPage() {
         <Row icon={<ZIcon name="clock" className="size-5" />} label="Availability" value={hours} href="/availability" />
         <Row icon={<ZIcon name="tab-people" className="size-5" />} label="Attendance" href="/attendance" />
         <Row icon={<ZIcon name="bell" className="size-5" />} label="When HowFar rings you" value={RING[ring]} onClick={() => setRing(ORDER[(ORDER.indexOf(ring) + 1) % 3])} />
-        <Row icon={<ZIcon name="clock" className="size-5" />} label="Reminders" href="#reminders" />
+        <Row icon={<ZIcon name="clock" className="size-5" />} label="Reminders" href="/settings/reminders" />
       </Group>
 
       <SectionLabel className="mt-[18px]">Money</SectionLabel>
@@ -99,31 +95,31 @@ export default function YouPage() {
 
       <SectionLabel className="mt-[18px]">App</SectionLabel>
       <Group>
+        <Row icon={<ZIcon name="bell" className="size-5" />} label="Notifications" value={notif.unread ? `${notif.unread} new` : undefined} href="/notifications" />
+        <Row icon={<Search className="size-5" strokeWidth={1.6} />} label="Search" onClick={() => window.dispatchEvent(new Event("howfar:search"))} />
+        <Row icon={<Sparkles className="size-5" strokeWidth={1.6} />} label="Ask HowFar" onClick={() => window.dispatchEvent(new Event("howfar:ask"))} />
         <Row icon={<Megaphone className="size-5" strokeWidth={1.6} />} label="Messages" href="/messages" />
         <Row icon={<ZIcon name="leaf" className="size-5" />} label="Data saver" value={dataSaver ? "On" : "Off"} onClick={() => setDataSaver(!dataSaver)} />
-        <Row icon={<ZIcon name="globe" className="size-5" />} label="Calendar" href="#calendar" />
+        <Row icon={<ZIcon name="globe" className="size-5" />} label="Calendar" href="/settings/calendar" />
         <Row icon={<Moon className="size-5" strokeWidth={1.6} />} label="Dark mode" value={theme === "dark" ? "On" : "Off"} onClick={toggleTheme} />
       </Group>
 
-      <SectionLabel className="mt-8">Your profile</SectionLabel>
+      <SectionLabel className="mt-[18px]">Workspace</SectionLabel>
       <div className="mt-2">
-        <ProfileCard />
+        <WorkspaceSwitcher />
       </div>
-      <div id="calendar" className="scroll-mt-6">
-        <CalendarConnect />
-      </div>
-      <TeamSettings />
-      <div id="reminders" className="scroll-mt-6">
-        <ReminderSettings />
-      </div>
-      <CallSettings />
-      <div className="mt-6">
-        <VoiceOfferSwitch />
-      </div>
+
+      <SectionLabel className="mt-[18px]">You</SectionLabel>
+      <Group>
+        <Row icon={<ZIcon name="tab-people" className="size-5" />} label="Your profile" value={handle ? `@${handle}` : "Set a username"} href="/settings/profile" />
+        <Row icon={<ZIcon name="video" className="size-5" />} label="Calls" href="/settings/calls" />
+        <Row icon={<ZIcon name="tab-groups" className="size-5" />} label="Team" href="/settings/team" />
+        <Row icon={<ZIcon name="person" className="size-5" />} label="Account" href="/settings/account" />
+      </Group>
+
       <button onClick={signOut} className="mt-6 h-14 w-full rounded-full border border-line-strong text-[15px]">
         Sign out
       </button>
-      <DeleteAccount />
     </div>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
-import { SearchButton } from "@/components/app/search";
-import { NotificationBell } from "@/components/app/notifications";
+import { SearchHost } from "@/components/app/search";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import * as React from "react";
 import Link from "next/link";
@@ -27,6 +26,7 @@ import { switchWorkspace, useWorkspace } from "@/lib/team";
 import { NewActionSheet } from "@/components/app/new-action-sheet";
 import { PersonAvatar, ZIcon } from "@/components/app/zora";
 import { useSession } from "@/lib/data";
+import { useZora } from "@/lib/zora";
 import { getSupabase } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
@@ -65,7 +65,7 @@ function SideLink({ item }: { item: NavItem }) {
   );
 }
 
-function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
+export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
   const { profile: wsProfile, user } = useSession();
   const ws = useWorkspace(user);
   const wsName = ws.team ? ws.team.owner_name || "Team workspace" : wsProfile?.full_name || "My workspace";
@@ -148,12 +148,13 @@ function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function UserMenu() {
-  const { vertical, theme, toggleTheme } = useApp();
-  const t = verticals[vertical];
-  const router = useRouter();
-  const { profile, live } = useSession();
-  const name = profile?.full_name || "You";
+// Figma sidebar: the name, the four places, and you at the bottom. Everything else is under You.
+function Sidebar() {
+  const nav = useNav();
+  const pathname = usePathname();
+  const { profile } = useSession();
+  const z = useZora();
+  const name = profile?.full_name || z.me?.name || "You";
   const [photo, setPhoto] = React.useState<string | null>(null);
   React.useEffect(() => setPhoto(profile?.avatar_url ?? null), [profile?.avatar_url]);
   React.useEffect(() => {
@@ -161,63 +162,7 @@ function UserMenu() {
     window.addEventListener("hf-avatar", on);
     return () => window.removeEventListener("hf-avatar", on);
   }, []);
-  const handle = profile?.username ?? "";
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button className="flex h-11 w-full items-center gap-2.5 rounded-sm px-3.5 text-left outline-none hover:bg-surface focus-visible:ring-[3px] focus-visible:ring-ring/40">
-          <PersonAvatar name={name} src={photo} size={32} />
-          <span className="truncate text-sm font-medium">{name.split(" ")[0]}</span>
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="top" className="w-60">
-        <DropdownMenuLabel>
-          <span className="block text-sm text-foreground">{name}</span>
-          <span className="font-normal">howfar.app/{handle}</span>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href="/settings">
-            <Settings /> You and settings
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href={handle ? `/book/${handle}` : "/settings"}>
-            <ExternalLink /> View booking page
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={toggleTheme}>
-          {theme === "dark" ? <Sun /> : <Moon />} {theme === "dark" ? "Light" : "Dark"} mode
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/design">
-            <Palette /> Design system
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link
-            href="/login"
-            onClick={async (e) => {
-              const supabase = getSupabase();
-              if (!supabase) return;
-              e.preventDefault();
-              await supabase.auth.signOut();
-              router.push("/login");
-              router.refresh();
-            }}
-          >
-            <LogOut /> Sign out
-          </Link>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function Sidebar() {
-  const nav = useNav();
-  const { theme, toggleTheme } = useApp();
+  const onYou = pathname === "/settings";
   return (
     <div className="flex h-full flex-col px-4 py-7">
       <Link href="/dashboard" className="flex h-10 items-center px-3.5">
@@ -228,17 +173,10 @@ function Sidebar() {
           <SideLink key={i.href} item={i} />
         ))}
       </nav>
-      <div className="mt-auto flex flex-col gap-2">
-        <div className="flex items-center gap-1 px-1.5">
-          <SearchButton />
-          <NotificationBell />
-          <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme">
-            {theme === "dark" ? <Sun /> : <Moon />}
-          </Button>
-        </div>
-        <WorkspaceSwitcher />
-        <UserMenu />
-      </div>
+      <Link href="/settings" aria-current={onYou ? "page" : undefined} className={cn("mt-auto flex h-11 items-center gap-2.5 rounded-sm px-3.5", onYou && "bg-surface")}>
+        <PersonAvatar name={name} src={photo} size={32} />
+        <span className="truncate text-sm font-medium">{name.split(" ")[0]}</span>
+      </Link>
     </div>
   );
 }
@@ -350,6 +288,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <AskHowFar />
       <VoiceAssistant />
       <RingWatcher />
+      <SearchHost />
     </div>
   );
 }
