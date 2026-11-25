@@ -38,6 +38,8 @@ import { LayoutGrid, MoreHorizontal, Share2, Music2, ArrowBigUp, ChartColumn, Co
 import { toast } from "sonner";
 import { MusicPanel, NowPlayingBar, useRoomMusic } from "@/components/room/music";
 import { cn, initials } from "@/lib/utils";
+import { personColour, ZIcon } from "@/components/app/zora";
+import { updateMeeting, useZora } from "@/lib/zora";
 import { Logo } from "@/components/logo";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -86,7 +88,7 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, i
       }}
       onDisconnected={() => {
         // Only leave the page if we were actually in the call (not when connecting failed).
-        if (wasConnected.current) window.location.href = "/";
+        if (wasConnected.current) window.location.href = isHost ? `/meetings/${roomName}` : "/dashboard";
       }}
       onError={(e) => {
         const m = e.message || "";
@@ -170,7 +172,10 @@ function Tile({ trackRef, raised, saver, handOrder, className, compact, mirror =
   const isScreen = trackRef.source === Track.Source.ScreenShare;
   const showVideo = isTrackReference(trackRef) && !trackRef.publication.isMuted && (!saver || isScreen || p.isLocal);
   return (
-    <div className={cn("relative size-full min-h-0 overflow-hidden rounded-2xl bg-stage-tile ring-2 transition-shadow sm:rounded-3xl", p.isSpeaking ? "ring-accent shadow-[0_0_0_4px_rgb(194_81_42/0.15)]" : p.isLocal ? "ring-white/25" : "ring-white/5", className)}>
+    <div
+      className={cn("relative size-full min-h-0 overflow-hidden rounded-[28px] bg-stage-tile transition-shadow", p.isSpeaking && "shadow-[0_0_0_2px_#c2512a]", className)}
+      style={{ backgroundImage: "radial-gradient(120% 90% at 50% 38%, rgb(194 81 42 / 0.34), rgb(34 31 38 / 0) 62%)" }}
+    >
       {showVideo ? (
         <VideoTrack trackRef={trackRef} className={cn("size-full object-cover", isScreen && "object-contain", p.isLocal && !isScreen && mirror && "-scale-x-100")} />
       ) : (
@@ -178,20 +183,22 @@ function Tile({ trackRef, raised, saver, handOrder, className, compact, mirror =
           <motion.span
             animate={p.isSpeaking ? { scale: [1, 1.06, 1] } : { scale: 1 }}
             transition={{ repeat: p.isSpeaking ? Infinity : 0, duration: 1 }}
-            className={cn("grid place-items-center rounded-full bg-accent font-bold text-stage", compact ? "size-11 text-base" : "size-16 text-xl sm:size-20 sm:text-2xl")}
+            className={cn("grid place-items-center rounded-full font-semibold text-white", compact ? "size-14 text-lg" : "size-24 text-[30px] sm:size-32 sm:text-[40px]")}
+            style={{ background: personColour(name) }}
           >
             {initials(name)}
           </motion.span>
         </div>
       )}
-      <span className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-1 text-xs backdrop-blur">
-        {!p.isMicrophoneEnabled && <MicOff className="size-3 text-red-400" />}
-        {isScreen ? `${name} is presenting` : p.isLocal ? `${name} (you)` : name}
-        {!isScreen && roleOf(p) && <span className="rounded-full bg-accent px-1.5 py-px text-[10px] font-bold text-[#1f1d2b]">{roleOf(p) === "host" ? "Host" : "Co-host"}</span>}
+      <span className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-[#17151a99] px-2.5 py-1.5 text-xs leading-none text-call-ink">
+        {!p.isMicrophoneEnabled && <MicOff className="size-3 text-accent-tint" />}
+        {isScreen ? `${name} is presenting` : p.isLocal ? "You" : name.split(" ")[0]}
+        {!isScreen && roleOf(p) && <span className="text-call-ink-muted">· {roleOf(p) === "host" ? "Host" : "Co-host"}</span>}
       </span>
       {raised && (
-        <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute top-2 right-2 rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-[#1f1d2b]">
-          ✋{handOrder ? ` ${ordinal(handOrder)}` : ""}
+        <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute top-3 right-3 flex h-8 items-center gap-1 rounded-full bg-accent-tint px-2 text-xs font-semibold text-[#1f1d2b]">
+          <Hand className="size-4 text-brand" />
+          {handOrder && handOrder > 1 ? ordinal(handOrder) : ""}
         </motion.span>
       )}
     </div>
@@ -309,6 +316,35 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
 
   const me = localParticipant.identity;
   const [moreOpen, setMoreOpen] = React.useState(false);
+  const more = (fn: () => void) => {
+    setMoreOpen(false);
+    fn();
+  };
+  // The agenda comes from the meeting (people who can't read it just see the title).
+  const zora = useZora();
+  const meeting = zora.meetings.find((m) => m.room === roomName);
+  const agenda = meeting?.agenda ?? [];
+  const [topic, setTopic] = React.useState(0);
+  const [clock, setClock] = React.useState("");
+  React.useEffect(() => {
+    const tick = () => setClock(new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false }));
+    tick();
+    const id = setInterval(tick, 15000);
+    return () => clearInterval(id);
+  }, []);
+  const [wrap, setWrap] = React.useState(false);
+  const [ending, setEnding] = React.useState(false);
+  const amHost = roleOf(localParticipant) === "host";
+  async function endForEveryone() {
+    setEnding(true);
+    try {
+      if (meeting && meeting.host_id === zora.me?.id)
+        await updateMeeting(roomName, { ended_at: new Date().toISOString(), started_at: meeting.started_at ?? new Date().toISOString(), agenda: agenda.map((a, i) => ({ ...a, state: i <= topic ? "covered" : "moved" })) }).catch(() => {});
+      await Promise.all(remotes.map((p) => manage(roomName, "remove", p.identity).catch(() => {})));
+    } finally {
+      room.disconnect();
+    }
+  }
   const [layoutOpen, setLayoutOpen] = React.useState(false);
   const [layoutSheet, setLayoutSheet] = React.useState(false);
   // Screen sharing needs getDisplayMedia. Phone browsers (iPhone and Android) don't support it, even where the function exists.
@@ -343,8 +379,8 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
     }
   }
 
-  const btn = (active: boolean, danger = false) =>
-    cn("relative grid size-12 place-items-center rounded-2xl transition-colors [&_svg]:size-5", danger ? "bg-destructive hover:bg-destructive/90" : active ? "bg-white text-stage" : "bg-white/10 hover:bg-white/20");
+  const btn = (active: boolean, off = false) =>
+    cn("relative grid size-14 shrink-0 place-items-center rounded-full transition-colors [&_svg]:size-[22px]", off ? "bg-white text-[#17151a]" : active ? "bg-white text-[#17151a]" : "bg-white/10 hover:bg-white/20");
 
   if (state === ConnectionState.Connecting)
     return (
@@ -358,27 +394,24 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
 
   return (
     <>
-      <header className="flex items-center gap-3 px-3 py-2.5 sm:px-5">
-        <Link href="/" className="hidden sm:block">
-          <Logo withText={false} className="text-white" />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-sm font-bold sm:text-base">{title}</h1>
-          <div className="flex items-center gap-1.5 text-xs text-white/55">
-            <span className={cn("size-2 rounded-full", state === ConnectionState.Connected ? "bg-success" : "bg-warning")} />
-            {state === ConnectionState.Reconnecting ? "Reconnecting…" : `${participants.length} in the room`}
-          </div>
-        </div>
-        <button onClick={() => setSaver((s) => !s)} className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs", saver ? "bg-accent/20 text-accent" : "bg-white/10")}>
-          <WifiLow className="size-3.5" /> Data saver {saver ? "on" : "off"}
-        </button>
-        {noiseFilterSupported() && (
-          <button onClick={() => callPrefs.set({ noise: !callPrefs.prefs.noise })} aria-pressed={callPrefs.prefs.noise} className={cn("hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs sm:flex", callPrefs.prefs.noise ? "bg-accent/20 text-accent" : "bg-white/10")}>
-            <AudioLines className="size-3.5" /> Noise filter {callPrefs.prefs.noise ? "on" : "off"}
-          </button>
-        )}
-        <button onClick={() => shareLink(title)} className="flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-xs font-bold text-[#1f1d2b]">
-          <Share2 className="size-3.5" /> Share link
+      {/* Figma: the bar at the top shows where the agenda is, and the time. Hosts tap it to move to the next topic. */}
+      <header className="px-4 pt-3 pb-2 sm:px-5">
+        <button
+          onClick={() => agenda.length > 1 && setTopic((t) => (t + 1) % agenda.length)}
+          className="mx-auto flex h-12 w-full max-w-3xl items-center gap-3 rounded-full bg-stage-tile px-4 text-left"
+          aria-label={agenda.length > 1 ? "Next topic" : undefined}
+        >
+          {agenda.length > 0 && (
+            <span className="flex gap-1" aria-hidden>
+              {agenda.map((_, i) => (
+                <span key={i} className={cn("h-[3px] w-4 rounded-full", i < topic ? "bg-white" : i === topic ? "bg-brand" : "bg-white/25")} />
+              ))}
+            </span>
+          )}
+          <span className="min-w-0 flex-1 truncate text-sm font-medium text-call-ink">{agenda[topic]?.title ?? title}</span>
+          <span className="flex items-center gap-1.5 text-[13px] text-call-ink-muted tabular-nums">
+            {state === ConnectionState.Reconnecting ? "Reconnecting…" : clock}
+          </span>
         </button>
       </header>
 
@@ -420,31 +453,43 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 30 }}
               transition={{ type: "spring", stiffness: 380, damping: 34 }}
-              className="fixed inset-x-0 bottom-0 z-30 flex h-[70dvh] flex-col rounded-t-3xl bg-card text-card-foreground lg:static lg:h-auto lg:w-[360px] lg:rounded-3xl"
+              className="fixed inset-x-0 bottom-0 z-30 flex h-[72dvh] flex-col rounded-t-[34px] bg-background text-foreground lg:static lg:h-auto lg:w-[380px] lg:rounded-[28px]"
             >
-              <div className="flex items-center gap-2 border-b p-3">
-                <span className="font-bold">{panel === "chat" ? "Chat" : panel === "qa" ? `Q&A · ${questions.length}` : panel === "poll" ? "Poll" : panel === "music" ? "Music" : `People · ${participants.length}`}</span>
-                <button onClick={() => setPanel(null)} aria-label="Close panel" className="ml-auto grid size-8 place-items-center rounded-full hover:bg-muted">
-                  <X className="size-4" />
+              <span className="mx-auto mt-3 block h-[5px] w-10 shrink-0 rounded-full bg-line-strong lg:hidden" />
+              <div className="flex items-center gap-2 px-4 pt-3 pb-2">
+                {panel === "chat" || panel === "qa" ? (
+                  <div role="tablist" className="flex flex-1 rounded-full bg-surface-sunk p-1">
+                    <button role="tab" aria-selected={panel === "qa"} onClick={() => setPanel("qa")} className={cn("h-10 flex-1 rounded-full text-sm", panel === "qa" ? "bg-surface font-semibold" : "text-ink-muted")}>
+                      Questions · {questions.length}
+                    </button>
+                    <button role="tab" aria-selected={panel === "chat"} onClick={() => setPanel("chat")} className={cn("h-10 flex-1 rounded-full text-sm", panel === "chat" ? "bg-surface font-semibold" : "text-ink-muted")}>
+                      Chat · {chatMessages.length}
+                    </button>
+                  </div>
+                ) : (
+                  <span className="flex-1 font-display text-[22px] font-bold tracking-[-0.4px]">{panel === "poll" ? "Poll" : panel === "music" ? "Music" : `People · ${participants.length}`}</span>
+                )}
+                <button onClick={() => setPanel(null)} aria-label="Close panel" className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-surface">
+                  <X className="size-5" />
                 </button>
               </div>
               {panel === "music" ? (
                 <MusicPanel music={music} />
               ) : panel === "qa" ? (
                 <>
-                  <div className="flex-1 space-y-2 overflow-y-auto p-3">
+                  <div className="flex-1 overflow-y-auto px-4">
                     {questions.length === 0 && <p className="text-sm text-muted-foreground">No questions yet. Ask the first one.</p>}
                     {[...questions]
                       .sort((a, b) => b.voters.length - a.voters.length)
                       .map((q) => {
                         const mine = q.voters.includes(me);
                         return (
-                          <motion.div layout key={q.id} className="flex gap-3 rounded-2xl border p-3">
+                          <motion.div layout key={q.id} className="flex gap-3 border-b border-line py-3">
                             <button
                               onClick={() => broadcastQa({ kind: "vote", id: q.id, voter: me })}
                               aria-pressed={mine}
                               aria-label="Upvote"
-                              className={cn("flex w-11 shrink-0 flex-col items-center rounded-xl border py-1 text-xs font-bold", mine && "border-foreground bg-accent text-[#1f1d2b]")}
+                              className={cn("flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-full bg-surface text-xs font-semibold", mine && "bg-ink text-background")}
                             >
                               <ArrowBigUp className="size-4" />
                               {q.voters.length}
@@ -458,7 +503,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                       })}
                   </div>
                   <form
-                    className="flex gap-2 border-t p-3"
+                    className="flex gap-2 p-4"
                     onSubmit={(e) => {
                       e.preventDefault();
                       if (!qDraft.trim()) return;
@@ -466,14 +511,14 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                       setQDraft("");
                     }}
                   >
-                    <input value={qDraft} onChange={(e) => setQDraft(e.target.value)} placeholder="Ask a question" aria-label="Question" className="min-w-0 flex-1 rounded-full border bg-background px-4 py-2 text-base outline-none focus:border-foreground md:text-sm" />
-                    <button type="submit" className="rounded-full bg-foreground px-4 text-sm font-bold text-background">
+                    <input value={qDraft} onChange={(e) => setQDraft(e.target.value)} placeholder="Ask a question" aria-label="Question" className="h-12 min-w-0 flex-1 rounded-full bg-surface px-4 text-base outline-none md:text-sm" />
+                    <button type="submit" className="h-12 rounded-full bg-ink px-5 text-sm font-semibold text-background">
                       Ask
                     </button>
                   </form>
                 </>
               ) : panel === "poll" ? (
-                <div className="flex-1 overflow-y-auto p-3">
+                <div className="flex-1 overflow-y-auto px-4 pt-2">
                   {poll ? (
                     (() => {
                       const total = Object.keys(poll.votes).length;
@@ -558,7 +603,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                 </div>
               ) : panel === "chat" ? (
                 <>
-                  <div className="flex-1 space-y-3 overflow-y-auto p-3">
+                  <div className="flex-1 space-y-3 overflow-y-auto px-4 pt-2">
                     {chatMessages.length === 0 && <p className="text-sm text-muted-foreground">No messages yet. Say hi 👋🏾</p>}
                     {chatMessages.map((m) => (
                       <div key={m.id ?? m.timestamp} className="text-sm">
@@ -569,7 +614,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                     ))}
                   </div>
                   <form
-                    className="flex gap-2 border-t p-3"
+                    className="flex gap-2 p-4"
                     onSubmit={async (e) => {
                       e.preventDefault();
                       if (!draft.trim()) return;
@@ -577,8 +622,8 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                       setDraft("");
                     }}
                   >
-                    <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Message everyone" aria-label="Chat message" className="min-w-0 flex-1 rounded-full border bg-background px-4 py-2 text-base outline-none focus:border-foreground md:text-sm" />
-                    <button type="submit" aria-label="Send" className="grid size-10 place-items-center rounded-full bg-foreground text-background">
+                    <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Message everyone" aria-label="Chat message" className="h-12 min-w-0 flex-1 rounded-full bg-surface px-4 text-base outline-none md:text-sm" />
+                    <button type="submit" aria-label="Send" className="grid size-12 place-items-center rounded-full bg-ink text-background">
                       <Send className="size-4" />
                     </button>
                   </form>
@@ -591,9 +636,9 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
         </AnimatePresence>
       </div>
 
-      <footer className="border-t border-white/5 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] sm:px-5">
+      <footer className="px-4 pt-2 pb-[max(env(safe-area-inset-bottom),16px)] sm:px-5">
         <NowPlayingBar music={music} onOpen={() => setPanel("music")} />
-        <div className="flex items-center justify-center gap-2">
+        <div className="mx-auto flex max-w-md items-center justify-between gap-2">
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => toggle("mic")} aria-label={isMicrophoneEnabled ? "Mute" : "Unmute"} className={btn(false, !isMicrophoneEnabled)}>
             {isMicrophoneEnabled ? <Mic /> : <MicOff />}
           </motion.button>
@@ -606,7 +651,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                 <SmilePlus />
               </motion.button>
             </PopoverTrigger>
-            <PopoverContent side="top" className="flex w-auto gap-1 rounded-full p-1.5">
+            <PopoverContent side="top" className="flex w-auto gap-1 rounded-full border-0 bg-background p-1.5">
               {reactionSet.map((e) => (
                 <motion.button
                   key={e}
@@ -616,7 +661,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                     spawn(e);
                     sendReaction(encoder.encode(e), { reliable: false });
                   }}
-                  className="grid size-10 place-items-center rounded-full text-2xl hover:bg-muted"
+                  className="grid size-10 place-items-center rounded-full text-2xl hover:bg-surface"
                   aria-label={`React ${e}`}
                 >
                   {e}
@@ -624,114 +669,114 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
               ))}
             </PopoverContent>
           </Popover>
-          <motion.button
-            whileTap={{ scale: 0.9 }}
-            aria-label={myHand ? "Lower hand" : "Raise hand"}
-            aria-pressed={myHand}
-            onClick={() => {
-              setHands((h) => ({ ...h, [me]: !myHand }));
-              sendHand(encoder.encode(JSON.stringify({ up: !myHand })), { reliable: true });
-            }}
-            className={btn(myHand)}
-          >
-            <Hand />
+          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setMoreOpen(true)} aria-label="More" className={btn(false)}>
+            <MoreHorizontal />
+            {(unread > 0 || (poll && !poll.closed)) && <span className="absolute top-0 right-0 size-3.5 rounded-full bg-brand ring-2 ring-stage" />}
           </motion.button>
-          <motion.button whileTap={{ scale: 0.9 }} onClick={() => toggle("screen")} aria-label="Share screen" aria-pressed={isScreenShareEnabled} className={cn(btn(isScreenShareEnabled), "max-sm:hidden", !canShare && "hidden")}>
-            <MonitorUp />
-          </motion.button>
-          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "chat" ? null : "chat")} aria-label="Chat" className={btn(panel === "chat")}>
-            <MessageSquare />
-            {unread > 0 && <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-accent text-[10px] font-bold text-stage">{unread}</span>}
-          </motion.button>
-          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "qa" ? null : "qa")} aria-label="Q&A" className={cn(btn(panel === "qa"), "max-sm:hidden")}>
-            <MessageCircleQuestion />
-          </motion.button>
-          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "poll" ? null : "poll")} aria-label="Polls" className={cn(btn(panel === "poll"), "max-sm:hidden")}>
-            <ChartColumn />
-            {poll && !poll.closed && <span className="absolute -top-1 -right-1 size-3 rounded-full bg-accent" />}
-          </motion.button>
-          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setCopilot((c) => !c)} aria-label="Your private assistant" aria-pressed={copilot} title="Your private assistant (only you can see it)" className={cn(btn(copilot), "max-sm:hidden")}>
-            <Sparkles />
-          </motion.button>
-          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "music" ? null : "music")} aria-label="Music" className={btn(panel === "music")}>
-            <Music2 />
-            {music.nowPlaying?.playing && <span className="absolute -top-1 -right-1 size-3 animate-pulse rounded-full bg-accent" />}
-          </motion.button>
-          <Popover open={layoutOpen} onOpenChange={setLayoutOpen}>
-            <PopoverTrigger asChild>
-              <motion.button whileTap={{ scale: 0.9 }} aria-label="Layout and colours" className={cn(btn(layoutOpen), "max-sm:hidden")}>
-                <LayoutGrid />
-              </motion.button>
-            </PopoverTrigger>
-            <PopoverContent side="top" align="center" sideOffset={12} className="w-[420px] rounded-[22px] border-0 bg-[#f6f2ee] p-4 shadow-2xl">
-              <LayoutPanel prefs={callPrefs.prefs} set={callPrefs.set} saveDefault={callPrefs.saveDefault} />
-            </PopoverContent>
-          </Popover>
-          {/* Phones: Share screen, Q&A and Polls live in “More” to save space. */}
-          <Popover open={moreOpen} onOpenChange={setMoreOpen}>
-            <PopoverTrigger asChild>
-              <motion.button whileTap={{ scale: 0.9 }} aria-label="More" className={cn(btn(moreOpen || isScreenShareEnabled || panel === "qa" || panel === "poll"), "sm:hidden")}>
-                <MoreHorizontal />
-                {poll && !poll.closed && <span className="absolute -top-1 -right-1 size-3 rounded-full bg-accent" />}
-              </motion.button>
-            </PopoverTrigger>
-            <PopoverContent side="top" align="end" className="w-60 rounded-2xl border-white/10 bg-stage-tile p-1.5 text-white">
-              {canShare ? (
-                <button onClick={() => (setMoreOpen(false), toggle("screen"))} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-white/10">
-                  <MonitorUp className="size-5" /> {isScreenShareEnabled ? "Stop sharing screen" : "Share screen"}
-                </button>
-              ) : (
-                <p className="flex items-start gap-3 rounded-xl px-3 py-3 text-xs text-white/60">
-                  <MonitorUp className="size-5 shrink-0 opacity-50" /> Phones can’t share their screen from a browser (iPhone and Android block it). Join from a computer to share your screen.
-                </p>
-              )}
-              <button onClick={() => (setMoreOpen(false), setCopilot(true))} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-white/10">
-                <Sparkles className="size-5" /> Private assistant <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold">Only you</span>
-              </button>
-              <button onClick={() => (setMoreOpen(false), setLayoutSheet(true))} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-white/10">
-                <LayoutGrid className="size-5" /> Layout &amp; colours
-              </button>
-              <button onClick={() => (setMoreOpen(false), setPanel("qa"))} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-white/10">
-                <MessageCircleQuestion className="size-5" /> Q&amp;A
-              </button>
-              <button onClick={() => (setMoreOpen(false), setPanel("poll"))} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-white/10">
-                <ChartColumn className="size-5" /> Polls {poll && !poll.closed && <span className="ml-auto size-2 rounded-full bg-accent" />}
-              </button>
-            </PopoverContent>
-          </Popover>
-          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setPanel(panel === "people" ? null : "people")} aria-label="People" className={btn(panel === "people")}>
-            <Users />
-          </motion.button>
-          <AnimatePresence>
-            {layoutSheet && (
-              <motion.div key="layout-sheet" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-end bg-black/50 sm:hidden" onClick={() => setLayoutSheet(false)}>
-                <motion.div
-                  role="dialog"
-                  aria-label="Layout and colours"
-                  initial={{ y: "100%" }}
-                  animate={{ y: 0 }}
-                  exit={{ y: "100%" }}
-                  transition={{ type: "spring", stiffness: 380, damping: 36 }}
-                  drag="y"
-                  dragConstraints={{ top: 0, bottom: 0 }}
-                  dragElastic={{ top: 0, bottom: 0.6 }}
-                  onDragEnd={(_, i) => i.offset.y > 100 && setLayoutSheet(false)}
-                  onClick={(e) => e.stopPropagation()}
-                  className="max-h-[85dvh] w-full overflow-y-auto rounded-t-[28px] bg-[#f6f2ee] p-4 pb-[max(env(safe-area-inset-bottom),16px)]"
-                >
-                  <span className="mx-auto mb-3 block h-1 w-10 rounded-full bg-[#d9d1c6]" />
-                  <LayoutPanel prefs={callPrefs.prefs} set={callPrefs.set} saveDefault={callPrefs.saveDefault} phone />
-                </motion.div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <Link href="/" aria-label="Leave" className="grid h-12 w-14 place-items-center rounded-2xl bg-destructive hover:bg-destructive/90 [&_svg]:size-5">
-            <PhoneOff />
-          </Link>
+          <button onClick={() => setWrap(true)} className="h-14 rounded-full bg-destructive px-6 text-[15px] font-semibold text-white hover:bg-destructive/90">
+            Leave
+          </button>
         </div>
-        <p className="mt-1 text-center text-[11px] text-white/40">Room {roomName}</p>
       </footer>
+
+      {/* Figma 4.5 "Everything else": every other control, in one sheet. */}
+      <CallSheet open={moreOpen} onClose={() => setMoreOpen(false)} label="Everything else">
+        <div className="grid grid-cols-3 gap-2">
+          {canShare && <MoreTile icon={<MonitorUp />} label={isScreenShareEnabled ? "Stop sharing" : "Share screen"} onClick={() => more(() => toggle("screen"))} />}
+          <MoreTile icon={<MessageSquare />} label="Chat" badge={unread > 0 ? String(unread) : undefined} onClick={() => more(() => setPanel("chat"))} />
+          <MoreTile
+            icon={<Hand />}
+            label={myHand ? "Lower hand" : "Raise hand"}
+            badge={myHand ? "Up" : undefined}
+            onClick={() =>
+              more(() => {
+                setHands((h) => ({ ...h, [me]: !myHand }));
+                sendHand(encoder.encode(JSON.stringify({ up: !myHand })), { reliable: true });
+              })
+            }
+          />
+          <MoreTile icon={<MessageCircleQuestion />} label="Questions" badge={questions.length ? String(questions.length) : undefined} onClick={() => more(() => setPanel("qa"))} />
+          <MoreTile icon={<Users />} label="People" onClick={() => more(() => setPanel("people"))} />
+          <MoreTile icon={<Music2 />} label="Music" badge={music.nowPlaying?.playing ? "On" : undefined} onClick={() => more(() => setPanel("music"))} />
+          <MoreTile icon={<ChartColumn />} label="Polls" badge={poll && !poll.closed ? "Live" : undefined} onClick={() => more(() => setPanel("poll"))} />
+          <MoreTile icon={<Sparkles />} label="Ask HowFar" onClick={() => more(() => setCopilot(true))} />
+          <MoreTile icon={<WifiLow />} label="Data saver" badge={saver ? "On" : undefined} onClick={() => setSaver((v) => !v)} />
+          {noiseFilterSupported() && <MoreTile icon={<AudioLines />} label="Noise filter" badge={callPrefs.prefs.noise ? "On" : undefined} onClick={() => callPrefs.set({ noise: !callPrefs.prefs.noise })} />}
+          <MoreTile icon={<LayoutGrid />} label="Layout" onClick={() => more(() => setLayoutSheet(true))} />
+          <MoreTile icon={<Share2 />} label="Share link" onClick={() => more(() => shareLink(title))} />
+        </div>
+        <button onClick={() => setMoreOpen(false)} className="mt-3 h-14 w-full rounded-full bg-surface-sunk text-[15px] font-medium">
+          Close
+        </button>
+      </CallSheet>
+
+      <CallSheet open={layoutSheet} onClose={() => setLayoutSheet(false)} label="Layout and colours">
+        <LayoutPanel prefs={callPrefs.prefs} set={callPrefs.set} saveDefault={callPrefs.saveDefault} phone />
+      </CallSheet>
+
+      {/* Figma 4.6 "Wrap up": the host can end it for everyone; anyone can just leave. */}
+      <CallSheet open={wrap} onClose={() => setWrap(false)} label="Leave the call">
+        <h2 className="font-display text-[22px] font-bold tracking-[-0.4px]">{amHost ? "Wrap up?" : "Leave the call?"}</h2>
+        {amHost && agenda.length > topic + 1 && (
+          <div className="mt-3 flex items-center gap-3 rounded-lg bg-surface p-4 text-[15px]">
+            <ZIcon name="calendar-sm" className="size-5 shrink-0 text-brand" />
+            <span className="flex-1">
+              {agenda.length - topic - 1 === 1 ? `${agenda[topic + 1].title} wasn’t covered` : `${agenda.length - topic - 1} topics weren’t covered`}
+            </span>
+          </div>
+        )}
+        <div className="mt-4 flex flex-col gap-2">
+          {amHost && (
+            <button disabled={ending} onClick={endForEveryone} className="h-[60px] rounded-full bg-destructive text-[17px] font-semibold text-white disabled:opacity-60">
+              {ending ? "Ending…" : "End for everyone"}
+            </button>
+          )}
+          <button onClick={() => room.disconnect()} className={cn("h-14 rounded-full text-[15px]", amHost ? "border border-line-strong" : "bg-destructive font-semibold text-white")}>
+            {amHost ? "Just leave" : "Leave"}
+          </button>
+          {!amHost && (
+            <button onClick={() => setWrap(false)} className="h-14 rounded-full border border-line-strong text-[15px]">
+              Stay
+            </button>
+          )}
+        </div>
+      </CallSheet>
     </>
+  );
+}
+
+/** A light sheet over the dark call: slides up from the bottom, centred on larger screens. */
+function CallSheet({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: React.ReactNode }) {
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-end justify-center bg-[#17151a99] sm:items-center" onClick={onClose}>
+          <motion.div
+            role="dialog"
+            aria-label={label}
+            initial={{ y: "100%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "100%" }}
+            transition={{ type: "spring", stiffness: 380, damping: 36 }}
+            onClick={(e) => e.stopPropagation()}
+            className="m-2 max-h-[88dvh] w-full max-w-[420px] overflow-y-auto rounded-[34px] bg-background p-5 pb-[max(env(safe-area-inset-bottom),20px)] text-foreground"
+          >
+            <span className="mx-auto mb-4 block h-[5px] w-10 rounded-full bg-line-strong" />
+            {children}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function MoreTile({ icon, label, badge, onClick }: { icon: React.ReactNode; label: string; badge?: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="relative flex h-[88px] flex-col items-center justify-center gap-2 rounded-lg bg-surface text-[13px] [&_svg]:size-[22px]">
+      {icon}
+      {label}
+      {badge && <span className="absolute top-2 right-2 rounded-full bg-success-soft px-1.5 py-0.5 text-[10px] font-semibold text-success">{badge}</span>}
+    </button>
   );
 }
 

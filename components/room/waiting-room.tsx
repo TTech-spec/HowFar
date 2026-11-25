@@ -1,6 +1,7 @@
 "use client";
 /** Host only: people asking to join appear at the top of the call with Admit / Reject. */
 import * as React from "react";
+import { PersonAvatar } from "@/components/app/zora";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, X } from "lucide-react";
 import { toast } from "sonner";
@@ -75,24 +76,24 @@ export function WaitingRequests({ room }: { room: string }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 420, damping: 30 }}
-            className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl bg-[#f6f2ee] p-2.5 pl-3 text-[#1f1d2b] shadow-xl"
+            className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[22px] bg-white p-3 text-[#1f1d2b] shadow-[var(--shadow-pop)]"
           >
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#f2c9b6] text-sm font-bold">{initials(r.name)}</span>
-            <span className="min-w-0 flex-1 text-sm">
-              <b className="block truncate">{r.name}</b>
-              <span className="text-[#1f1d2b]/60">wants to join</span>
+            <PersonAvatar name={r.name} size={40} />
+            <span className="min-w-0 flex-1">
+              <b className="block truncate text-[15px] font-semibold">{r.name.split(" ")[0]} wants to join</b>
+              <span className="text-[13px] text-[#67637b]">From your link</span>
             </span>
-            <button onClick={() => decide(r, "rejected")} aria-label={`Reject ${r.name}`} className="grid size-10 place-items-center rounded-full bg-[#1f1d2b]/8 hover:bg-[#1f1d2b]/15">
-              <X className="size-4" />
+            <button onClick={() => decide(r, "rejected")} aria-label={`Not now, ${r.name}`} className="h-10 px-2 text-sm text-[#67637b]">
+              Not now
             </button>
-            <button onClick={() => decide(r, "admitted")} className="flex h-10 items-center gap-1.5 rounded-full bg-[#1f1d2b] px-4 text-sm font-bold text-[#f6f2ee]">
-              <Check className="size-4" /> Admit
+            <button onClick={() => decide(r, "admitted")} className="h-11 rounded-full bg-[#c2512a] px-[18px] text-sm font-semibold text-white">
+              Let in
             </button>
           </motion.div>
         ))}
       </AnimatePresence>
       {reqs.length > 1 && (
-        <motion.button initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={admitAll} className="pointer-events-auto rounded-full bg-[#f2c9b6] px-4 py-2 text-xs font-bold text-[#1f1d2b]">
+        <motion.button initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={admitAll} className="pointer-events-auto rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#1f1d2b]">
           Admit all {reqs.length}
         </motion.button>
       )}
