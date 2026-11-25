@@ -17,6 +17,7 @@ const pages: Result[] = [
   ["New meeting", "/meet/new"],
   ["Ask someone to meet", "/meet/ask"],
   ["Booking links", "/event-types"],
+  ["Calendar", "/calendar"],
   ["Bookings", "/bookings"],
   ["Who came", "/attendance"],
   ["Availability", "/availability"],

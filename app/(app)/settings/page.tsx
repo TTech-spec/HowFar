@@ -102,7 +102,7 @@ export default function YouPage() {
         <Row icon={<Sparkles className="size-5" strokeWidth={1.6} />} label="Ask Zora" onClick={() => window.dispatchEvent(new Event("howfar:ask"))} />
         <Row icon={<Megaphone className="size-5" strokeWidth={1.6} />} label="Messages" href="/messages" />
         <Row icon={<ZIcon name="leaf" className="size-5" />} label="Data saver" value={dataSaver ? "On" : "Off"} onClick={() => setDataSaver(!dataSaver)} />
-        <Row icon={<ZIcon name="globe" className="size-5" />} label="Calendar" href="/settings/calendar" />
+        <Row icon={<ZIcon name="globe" className="size-5" />} label="Calendar" href="/calendar" />
         <Row icon={<Moon className="size-5" strokeWidth={1.6} />} label="Dark mode" value={theme === "dark" ? "On" : "Off"} onClick={toggleTheme} />
       </Group>
 

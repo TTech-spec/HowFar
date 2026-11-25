@@ -178,6 +178,7 @@ export default function MeetingsHome() {
             <span className="hidden lg:inline">{partOfDay}, {firstName}</span>
           </h1>
         </div>
+        <Link href="/calendar" aria-label="Calendar" className="grid size-11 shrink-0 place-items-center rounded-full bg-surface lg:size-[52px]"><ZIcon name="calendar" className="size-5" /></Link>
         <HeaderAvatar className="lg:hidden" />
         <NewActionSheet>
           <Button className="hidden h-[52px] px-[22px] text-[15px] lg:inline-flex"><ZIcon name="plus-sm" className="size-[18px]" /> New {t.meeting.toLowerCase()}</Button>
