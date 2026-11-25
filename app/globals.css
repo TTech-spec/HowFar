@@ -296,3 +296,63 @@ main a[href].rounded-lg:active { transform: scale(0.985); }
 [data-call-theme="cream"] .hover\:bg-white\/20:hover { background-color: rgb(28 27 23 / 0.14); }
 [data-call-theme="cream"] .ring-white\/5,
 [data-call-theme="cream"] .ring-white\/25 { --tw-ring-color: rgb(28 27 23 / 0.12); }
+
+
+/* ---------- Animated buttons (components/ui/button.tsx) ---------- */
+@property --btn-ripple { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --btn-shine { syntax: "<percentage>"; inherits: false; initial-value: -60%; }
+
+@layer components {
+.btn-fx { position: relative; isolation: isolate; }
+.btn-fx svg { transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* Ripple: spreads from the point that was pressed. */
+.btn-fx::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at var(--rx, 50%) var(--ry, 50%), color-mix(in srgb, currentColor 30%, transparent) 0, color-mix(in srgb, currentColor 30%, transparent) calc(var(--btn-ripple) - 1px), transparent var(--btn-ripple));
+}
+.btn-fx[data-ripple]::after { animation: btn-ripple 620ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes btn-ripple {
+  0% { --btn-ripple: 0px; opacity: 1; }
+  100% { --btn-ripple: 340px; opacity: 0; }
+}
+
+/* Shine: a soft band of light crosses the button when the pointer arrives. */
+.btn-fx::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent calc(var(--btn-shine) - 18%), color-mix(in srgb, currentColor 22%, transparent) var(--btn-shine), transparent calc(var(--btn-shine) + 18%));
+}
+@media (hover: hover) {
+  .btn-fx:hover::before { animation: btn-shine 780ms ease-out; }
+  .btn-fx:hover svg { transform: scale(1.14) rotate(-4deg); }
+  .btn-fx:hover { translate: 0 -1px; }
+}
+@keyframes btn-shine {
+  from { --btn-shine: -40%; }
+  to { --btn-shine: 150%; }
+}
+
+/* Spring back when the press is released. */
+.btn-fx[data-pop] { animation: btn-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes btn-pop {
+  0% { scale: 0.95; }
+  55% { scale: 1.035; }
+  100% { scale: 1; }
+}
+.btn-fx:active { translate: 0 0; }
+.btn-fx:active svg { transform: scale(0.9); }
+.btn-fx:disabled::before, .btn-fx:disabled::after { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-fx, .btn-fx::before, .btn-fx::after, .btn-fx svg { animation: none !important; transition: none !important; translate: none; }
+}
+}

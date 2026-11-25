@@ -41,6 +41,11 @@ export default function PersonPage() {
       <PersonAvatar name={c.name} size={72} />
       <p className="mt-3.5 text-sm text-ink-muted">{contactLine(c) ?? "No contact details yet"}</p>
       <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{c.name}</h1>
+      {c.status && (
+        <span className={c.status === "accepted" ? "mt-2 inline-block rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success" : "mt-2 inline-block rounded-full bg-surface-sunk px-2.5 py-1 text-xs font-semibold text-ink-muted"}>
+          {c.status === "accepted" ? "Accepted your request" : c.status === "pending" ? "Waiting for them to accept" : "Declined your request"}
+        </span>
+      )}
       <p className="mt-1 text-sm text-ink-muted">{past.length ? `Came to ${came} of ${past.length} ${past.length === 1 ? "meeting" : "meetings"} with you` : "You haven’t met yet"}</p>
 
       {upcoming.length > 0 && <><SectionLabel className="mt-5">Next together</SectionLabel><div>{upcoming.map((m) => row(m, `${m.scheduled_for ? fmtTime(nextStart(m)!) : "Open link"} · ${theirs.find((i) => i.room === m.room)?.status === "accepted" ? "accepted" : "no reply yet"}`))}</div></>}

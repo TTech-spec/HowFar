@@ -45,7 +45,7 @@ export type Meeting = {
 export type Invite = { id: string; owner_id: string; room: string; contact_id: string | null; name: string; email: string | null; status: "pending" | "accepted" | "declined"; suggested_for: string | null; responded_at: string | null; created_at: string; only_for?: string | null; note?: string | null };
 export type MeetRequest = { id: string; from_id: string; from_name: string; to_contact_id: string | null; to_name: string; to_email: string | null; about: string | null; duration_min: number; options: string[]; status: "pending" | "accepted" | "declined"; picked_for: string | null; room: string | null; created_at: string };
 export type Item = { id: string; owner_id: string; room: string | null; meeting_title: string | null; title: string; assignee_name: string | null; assignee_email?: string | null; /** Someone else gave me this (shown on my side). */ given_by?: string | null; due_on: string | null; done_at: string | null; created_at: string };
-export type Contact = { id: string; owner_id: string; name: string; email: string | null; phone: string | null; created_at: string };
+export type Contact = { id: string; owner_id: string; name: string; email: string | null; phone: string | null; created_at: string; /** Set when the person is on Zora: they were asked, and this is their answer. */ status?: "pending" | "accepted" | "declined" | null; owner_name?: string | null; answered_at?: string | null };
 export type Group = { id: string; owner_id: string; name: string; created_at: string };
 export type GroupMember = { id: string; owner_id: string; group_id: string; contact_id: string };
 /** `id` is the workspace I am working in (mine, or a team's); `self` is always my own account. */
@@ -53,7 +53,7 @@ export type Me = { id: string; self: string; role: "owner" | "host" | "helper"; 
 
 type Tables = { meetings: Meeting[]; meeting_invites: Invite[]; meet_requests: MeetRequest[]; items: Item[]; contacts: Contact[]; groups: Group[]; group_members: GroupMember[] };
 type TableName = keyof Tables;
-type State = Tables & { me: Me | null; loading: boolean; demo: boolean };
+type State = Tables & { me: Me | null; loading: boolean; demo: boolean; /** People who added me and are waiting for my answer. */ contact_requests: Contact[] };
 
 const TABLES: TableName[] = ["meetings", "meeting_invites", "meet_requests", "items", "contacts", "groups", "group_members"];
 const empty: Tables = { meetings: [], meeting_invites: [], meet_requests: [], items: [], contacts: [], groups: [], group_members: [] };
@@ -61,7 +61,7 @@ const KEY = (t: TableName) => (t === "meetings" ? "room" : "id");
 const DEMO_KEY = "hf-demo-db-v1";
 
 // What the server renders, and what the browser must start from so the two match.
-const INITIAL: State = { ...empty, me: null, loading: true, demo: !isSupabaseConfigured };
+const INITIAL: State = { ...empty, contact_requests: [], me: null, loading: true, demo: !isSupabaseConfigured };
 let state: State = INITIAL;
 let started = false;
 const listeners = new Set<() => void>();
@@ -213,14 +213,16 @@ export async function reload() {
   next.meetings = next.meetings.filter((m) => !m.host_id || !others.has(m.host_id) || myRooms.has(m.room));
   next.meeting_invites = next.meeting_invites.filter((i) => !others.has(i.owner_id) || myRooms.has(i.room));
   next.meet_requests = next.meet_requests.filter((r) => !others.has(r.from_id) || toMe(r.to_email));
-  next.contacts = next.contacts.filter((c) => !others.has(c.owner_id));
+  // Rows in contacts that belong to someone else are requests: that person added me.
+  const contact_requests = next.contacts.filter((c) => c.owner_id !== user.id && !others.has(c.owner_id) && c.owner_id !== owner && c.status === "pending" && (toMe(c.email) || (!!tag && c.email?.toLowerCase() === tag)));
+  next.contacts = next.contacts.filter((c) => c.owner_id === owner);
   next.groups = next.groups.filter((g) => !others.has(g.owner_id));
   next.group_members = next.group_members.filter((g) => !others.has(g.owner_id));
   // Items someone else gave me read as mine: no assignee on my side, and a note of who asked.
   next.items = next.items
     .filter((i) => i.owner_id === owner || toMe(i.assignee_email))
     .map((i) => (i.owner_id !== owner ? { ...i, assignee_name: null, given_by: i.meeting_title || "someone" } : i));
-  set({ ...next, me, loading: false, demo: false });
+  set({ ...next, contact_requests, me, loading: false, demo: false });
 }
 
 export function useZora() {
@@ -294,6 +296,18 @@ const meId = () => {
   return state.me.id;
 };
 
+/** Answer someone who added me. Accepting also puts them in my People. */
+export async function answerContact(id: string, accept: boolean) {
+  const { error } = await getSupabase()!.rpc("answer_contact", { p_id: id, p_accept: accept });
+  if (error) {
+    dbError("answer the request", error);
+    throw new Error(error.message);
+  }
+  set({ contact_requests: state.contact_requests.filter((c) => c.id !== id) });
+  nudge();
+  void reload();
+}
+
 export type Invitee = { contact_id: string | null; name: string; email: string | null };
 
 /** Find or create a contact from whatever was typed: a name, an email or a phone number. */
@@ -311,7 +325,9 @@ export async function ensureContact(text: string): Promise<Contact> {
     if (p.id === state.me?.self) throw new Error("That’s your own username.");
     const row: Contact = { id: uid(), owner_id: meId(), name: p.full_name || username, email: tagOf(username), phone: null, created_at: now() };
     await insert("contacts", [row]);
-    return row;
+    set({ contacts: state.contacts.map((c) => (c.id === row.id ? { ...c, status: "pending" } : c)) });
+    toast.success(`Request sent to ${row.name.split(" ")[0]}`, { description: "You’ll be told when they accept." });
+    return { ...row, status: "pending" };
   }
   const isEmail = /^\S+@\S+\.\S+$/.test(t);
   const isPhone = /^\+?[\d\s()-]{7,}$/.test(t);
@@ -320,6 +336,16 @@ export async function ensureContact(text: string): Promise<Contact> {
   const name = isEmail ? t.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : t;
   const row: Contact = { id: uid(), owner_id: meId(), name, email: isEmail ? t.toLowerCase() : null, phone: isPhone ? t : null, created_at: now() };
   await insert("contacts", [row]);
+  // If that email belongs to someone on Zora, the database turned this into a request: show it as waiting.
+  if (isEmail && !state.demo) {
+    const { data } = await getSupabase()!.from("contacts").select("status").eq("id", row.id).maybeSingle();
+    const status = (data as { status?: Contact["status"] } | null)?.status ?? null;
+    if (status) {
+      set({ contacts: state.contacts.map((c) => (c.id === row.id ? { ...c, status } : c)) });
+      if (status === "pending") toast.success(`Request sent to ${row.name.split(" ")[0]}`, { description: "They’re on Zora. You’ll be told when they accept." });
+      return { ...row, status };
+    }
+  }
   return row;
 }
 

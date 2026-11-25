@@ -61,6 +61,7 @@ export default function MeetingsHome() {
   const booked = bookings.filter((b) => ["confirmed", "pending_payment"].includes(b.status) && Date.parse(b.start) > now - 3600000).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 
   const waiting: Waiting[] = [
+    ...z.contact_requests.map((r) => ({ key: r.id, name: r.owner_name ?? "Someone", text: "wants to add you", action: "Answer", href: "/people" })),
     ...z.meet_requests.filter((r) => r.status === "pending" && r.from_id !== me?.id).map((r) => ({ key: r.id, name: r.from_name, text: "wants to meet", sub: `Offered ${r.options.length} ${r.options.length === 1 ? "time" : "times"}`, action: "Pick a time", href: `/requests/${r.id}` })),
     ...z.meeting_invites.filter((i) => i.status === "pending" && i.owner_id !== me?.id).map((i) => ({ key: i.id, name: z.meetings.find((m) => m.room === i.room)?.title ?? "A meeting", text: "· you’re invited", action: "Answer", href: `/meetings/${i.room}` })),
     ...z.meeting_invites.filter((i) => i.suggested_for && i.owner_id === me?.id).map((i) => ({ key: i.id, name: i.name, text: "wants to move it", sub: `Suggests ${fmtDay(i.suggested_for!)} ${fmtTime(i.suggested_for!)}`, action: "See", href: `/meetings/${i.room}` })),
