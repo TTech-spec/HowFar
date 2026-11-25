@@ -61,7 +61,7 @@ function NewMeeting() {
   const [typing, setTyping] = React.useState(false);
   const [listening, setListening] = React.useState(false);
   const [agenda, setAgenda] = React.useState<AgendaTopic[]>([]);
-  const [day, setDay] = React.useState(() => new Date());
+  const [day, setDay] = React.useState(() => dayFromUrl(params.get("day")));
   const [when, setWhen] = React.useState<Date | null>(null);
   const [duration, setDuration] = React.useState(30);
   const [repeats, setRepeats] = React.useState<Repeats>("never");
@@ -406,7 +406,7 @@ function DesktopNewMeeting() {
   const [repeats, setRepeats] = React.useState<Repeats>("never");
   const [saving, setSaving] = React.useState(false);
   const rec = React.useRef<Speech | null>(null);
-  const days = React.useMemo(() => Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i); return d; }), []);
+  const days = React.useMemo(() => Array.from({ length: 6 }, (_, i) => { const d = dayFromUrl(params.get("day")); d.setDate(d.getDate() + i); return d; }), [params]);
   const [day, setDay] = React.useState(days[0]);
   const [when, setWhen] = React.useState<Date | null>(null);
 
@@ -586,6 +586,16 @@ function DesktopNewMeeting() {
 function Switcher() {
   const desktop = useIsDesktop();
   return desktop ? <DesktopNewMeeting /> : <NewMeeting />;
+}
+
+/** ?day=2026-11-28 from the calendar: start on that day (never one that has passed). */
+function dayFromUrl(v: string | null) {
+  const m = v?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (!m) return today;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return isNaN(d.getTime()) || d < today ? today : d;
 }
 
 export default function Page() {

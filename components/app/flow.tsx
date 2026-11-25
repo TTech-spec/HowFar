@@ -99,7 +99,8 @@ export const slotDate = (day: Date, slot: string) => {
 /** A week of days. `marked` puts a dot under days that already hold a pick. */
 export function DayStrip({ value, onChange, marked }: { value: Date; onChange: (d: Date) => void; marked?: (d: Date) => boolean }) {
   const today = startOfDay(new Date());
-  const [offset, setOffset] = React.useState(0);
+  // Start on the week that holds the chosen day (it may be weeks ahead when opened from the calendar).
+  const [offset, setOffset] = React.useState(() => Math.max(0, Math.floor((startOfDay(value).getTime() - today.getTime()) / 86400000 / 7) * 7));
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(today);
     d.setDate(today.getDate() + offset + i);
