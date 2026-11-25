@@ -36,7 +36,9 @@ export function ChatPanel() {
   const [msgs, setMsgs] = React.useState(seedChat);
   const [draft, setDraft] = React.useState("");
   const endRef = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [msgs.length]);
+  React.useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [msgs.length]);
   const pinned = msgs.find((m) => m.pinned);
   return (
     <div className="flex h-full flex-col">

@@ -11,13 +11,16 @@ import { pushState, pushSupported, timeAgo, turnOffPush, turnOnPush, useNotifica
 
 type Hook = ReturnType<typeof useNotifications>;
 
-const kindStyle: Record<Notif["kind"], { icon: React.ComponentType<{ className?: string }>; badge: string }> = {
-  booked: { icon: CalendarCheck2, badge: "border-[#1f1d2b] bg-[#f2c9b6] text-[#1f1d2b]" },
-  starting: { icon: Video, badge: "border-[#1f1d2b] bg-[#1f1d2b] text-[#f2c9b6]" },
-  cancelled: { icon: CalendarX2, badge: "border-destructive bg-[color-mix(in_oklch,var(--destructive)_12%,white)] text-destructive" },
-  joined: { icon: Users, badge: "border-border bg-card text-foreground" },
-  message: { icon: Send, badge: "border-border bg-card text-foreground" },
-  request: { icon: Users, badge: "border-[#1f1d2b] bg-[#f2c9b6] text-[#1f1d2b]" },
+const kindStyle: Record<Notif["kind"], { icon: React.ComponentType<{ className?: string }> }> = {
+  booked: { icon: CalendarCheck2 },
+  starting: { icon: Video },
+  cancelled: { icon: CalendarX2 },
+  joined: { icon: Users },
+  message: { icon: Send },
+  request: { icon: Users },
+  invite: { icon: CalendarCheck2 },
+  reply: { icon: CheckCheck },
+  moved: { icon: CalendarCheck2 },
 };
 
 function groupOf(n: Notif) {
@@ -213,6 +216,7 @@ export function NotificationSettings({ n }: { n: Hook }) {
   }, []);
   const rows: { key: keyof NotifPrefs; label: string }[] = [
     { key: "bookings", label: "Someone books or cancels" },
+    { key: "meetings", label: "Someone invites me, answers or moves a meeting" },
     { key: "starting", label: "A call is about to start" },
     { key: "joins", label: "Someone joins my room" },
   ];
@@ -221,7 +225,7 @@ export function NotificationSettings({ n }: { n: Hook }) {
       <p className="pt-3 pb-2 text-[13px] font-semibold text-ink-muted">Tell me when</p>
       <div className="rounded-lg bg-surface px-4">
         {rows.map((r) => (
-          <label key={r.key} className="flex h-14 items-center justify-between gap-3 border-b border-line text-base last:border-b-0">
+          <label key={r.key} className="flex min-h-14 items-center justify-between gap-3 border-b border-line py-2 text-base last:border-b-0">
             {r.label}
             <Switch checked={n.prefs[r.key]} onCheckedChange={(c) => n.setPrefs({ ...n.prefs, [r.key]: c })} />
           </label>

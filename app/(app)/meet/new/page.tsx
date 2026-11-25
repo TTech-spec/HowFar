@@ -32,6 +32,19 @@ function toAgenda(text: string, total: number): AgendaTopic[] {
   return parts.map((p) => ({ title: p[0].toUpperCase() + p.slice(1), mins }));
 }
 
+/** Ask the assistant for an agenda; if it isn't available, fall back to splitting the sentence. */
+async function draftAgenda(text: string, total: number, title: string): Promise<AgendaTopic[]> {
+  if (text.trim().length < 3) return [];
+  try {
+    const res = await fetch("/api/ai/meeting", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ task: "agenda", text, title: title || undefined, minutes: total }) });
+    if (res.ok) {
+      const j = (await res.json()) as { topics?: AgendaTopic[] };
+      if (j.topics?.length) return j.topics.map((t) => ({ title: t.title, mins: Math.max(5, Math.round(t.mins / 5) * 5) }));
+    }
+  } catch {}
+  return toAgenda(text, total);
+}
+
 type Speech = { start: () => void; stop: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; continuous: boolean; interimResults: boolean };
 
 function NewMeeting() {
@@ -102,8 +115,11 @@ function NewMeeting() {
     rec.current?.stop();
     setListening(false);
   }
-  function toAgendaStep(text: string) {
-    setAgenda(toAgenda(text, duration));
+  const [drafting, setDrafting] = React.useState(false);
+  async function toAgendaStep(text: string) {
+    setDrafting(true);
+    setAgenda(await draftAgenda(text, duration, title));
+    setDrafting(false);
     setStep(4);
   }
 
@@ -204,7 +220,7 @@ function NewMeeting() {
         ) : step === 2 ? (
           <Primary disabled={!title.trim()} onClick={() => setStep(3)}>Next</Primary>
         ) : step === 3 ? (
-          typing ? <Primary onClick={() => toAgendaStep(purpose)}>Next</Primary> : <p className="pb-4 text-center text-[13px] text-ink-muted">{listening ? "Let go to finish" : ""}</p>
+          typing ? <Primary disabled={drafting} onClick={() => toAgendaStep(purpose)}>{drafting ? "Writing your agenda…" : "Next"}</Primary> : <p className="pb-4 text-center text-[13px] text-ink-muted">{drafting ? "Writing your agenda…" : listening ? "Let go to finish" : ""}</p>
         ) : step === 4 ? (
           <Primary onClick={() => setStep(5)}>Looks good</Primary>
         ) : step === 5 ? (
@@ -425,10 +441,17 @@ function DesktopNewMeeting() {
     r.interimResults = true;
     let heard = "";
     r.onresult = (e) => { heard = Array.from(e.results).map((x) => x[0].transcript).join(" "); setPurpose(heard); };
-    r.onend = () => { setListening(false); if (heard) setAgenda(toAgenda(heard, 30)); };
+    r.onend = () => { setListening(false); if (heard) void draft(heard); };
     rec.current = r;
     setListening(true);
     r.start();
+  }
+  const [drafting, setDrafting] = React.useState(false);
+  async function draft(text: string) {
+    if (!text.trim() || drafting) return;
+    setDrafting(true);
+    setAgenda(await draftAgenda(text, 30, title));
+    setDrafting(false);
   }
   async function send() {
     if (!when) return;
@@ -499,7 +522,7 @@ function DesktopNewMeeting() {
             </button>
             <div className="min-w-0 flex-1">
               {agenda.length === 0 ? (
-                <input value={purpose} onChange={(e) => setPurpose(e.target.value)} onKeyDown={(e) => e.key === "Enter" && setAgenda(toAgenda(purpose, 30))} onBlur={() => purpose.trim() && setAgenda(toAgenda(purpose, 30))} placeholder={listening ? "Listening…" : "Say it, or type it: logo shortlist, pricing tiers, launch date"} aria-label="What it’s for" className="h-11 w-full rounded-sm bg-background px-4 text-[15px] outline-none placeholder:text-ink-muted" />
+                <input value={purpose} onChange={(e) => setPurpose(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void draft(purpose)} onBlur={() => void draft(purpose)} placeholder={drafting ? "Writing your agenda…" : listening ? "Listening…" : "Say it, or type it: logo shortlist, pricing tiers, launch date"} aria-label="What it’s for" className="h-11 w-full rounded-sm bg-background px-4 text-[15px] outline-none placeholder:text-ink-muted" />
               ) : (
                 <div className="flex flex-col gap-1.5">
                   {agenda.map((t, i) => (

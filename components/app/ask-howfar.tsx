@@ -1,129 +1,141 @@
 "use client";
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bot, LifeBuoy, Send, Sparkles, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Mic, Send, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { describeForAI, useZora } from "@/lib/zora";
 
-const suggestions = ["How do I create my booking link?", "When do reminders go out?", "How do guests join a call?"];
+const suggestions = ["What’s next for me?", "What do I owe?", "Who’s waiting on me?", "How do I share my booking link?"];
 
 type Msg = { role: "user" | "ai"; text: string };
+type Rec = { lang: string; interimResults: boolean; continuous: boolean; start(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
+
+const Spark = () => (
+  <svg viewBox="0 0 20 20" className="mt-0.5 size-5 shrink-0 text-brand" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden>
+    <path d="M10 2.5 11.8 8.2 17.5 10l-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8L10 2.5Z" />
+  </svg>
+);
 
 /**
- * "Ask HowFar" (AI v1): floating help assistant for hosts.
- * Desktop: floating pill + anchored card bottom-right. Mobile: ✨ in the top bar opens a full-height panel above the tab bar.
+ * Ask HowFar: the assistant outside a call, opened from You.
+ * It answers how-to questions from the help guide, and questions about your own meetings,
+ * items and people from what is on your screens. Same sheet style as the in-call assistant.
  */
 export function AskHowFar() {
+  const z = useZora();
   const [open, setOpen] = React.useState(false);
-  const [msgs, setMsgs] = React.useState<Msg[]>([
-    { role: "ai", text: "Hi! I can answer how-to questions using the help docs and your workspace settings. I never change anything without asking." },
-  ]);
+  const [msgs, setMsgs] = React.useState<Msg[]>([]);
   const [draft, setDraft] = React.useState("");
   const [thinking, setThinking] = React.useState(false);
+  const [listening, setListening] = React.useState(false);
+  const endRef = React.useRef<HTMLDivElement>(null);
 
-  // The mobile top bar opens the assistant with a window event, so it needs no shared state.
   React.useEffect(() => {
     const onOpen = () => setOpen(true);
     window.addEventListener("howfar:ask", onOpen);
     return () => window.removeEventListener("howfar:ask", onOpen);
   }, []);
+  React.useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+  }, [msgs, thinking]);
 
   async function ask(q: string) {
-    if (!q.trim()) return;
-    setMsgs((m) => [...m, { role: "user", text: q }]);
+    if (!q.trim() || thinking) return;
+    setMsgs((m) => [...m, { role: "user", text: q.trim() }]);
     setDraft("");
     setThinking(true);
     let text: string;
     try {
-      const res = await fetch("/api/ai/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });
-      const body = await res.json();
-      text = res.ok ? body.answer : res.status === 503 ? "AI help isn’t switched on yet. Add your OpenRouter key (OPENROUTER_API_KEY) in Vercel, then redeploy." : body?.error?.message ?? "Something went wrong. Try again.";
+      const res = await fetch("/api/ai/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q.trim(), context: describeForAI(z) }) });
+      const body = await res.json().catch(() => ({}));
+      text = res.ok ? body.answer : res.status === 503 ? "The assistant isn’t switched on for this site yet. It needs an AI key (ANTHROPIC_API_KEY or OPENROUTER_API_KEY) in the site’s settings." : body?.error?.message ?? "Something went wrong. Try again.";
     } catch {
       text = "I couldn’t reach HowFar. Check your connection and try again.";
     }
     setThinking(false);
     setMsgs((m) => [...m, { role: "ai", text }]);
   }
+  function dictate() {
+    const W = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec };
+    const C = W.SpeechRecognition ?? W.webkitSpeechRecognition;
+    if (!C) return;
+    const r = new C();
+    r.lang = navigator.language || "en-NG";
+    r.continuous = false;
+    r.interimResults = true;
+    r.onresult = (e) => setDraft(Array.from(e.results).map((x) => x[0].transcript).join(" "));
+    r.onend = () => setListening(false);
+    r.onerror = () => setListening(false);
+    setListening(true);
+    try {
+      r.start();
+    } catch {
+      setListening(false);
+    }
+  }
 
   return (
-    <>
-      <AnimatePresence>
-        {open && (
+    <AnimatePresence>
+      {open && (
+        <motion.div key="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-end justify-center bg-[#1f1d2b61] lg:items-end lg:justify-end lg:bg-transparent lg:p-6" onClick={() => setOpen(false)}>
           <motion.section
-            initial={{ opacity: 0, y: 24, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 380, damping: 32 }}
-            className="fixed inset-x-0 top-14 bottom-[calc(env(safe-area-inset-bottom)+64px)] z-40 flex flex-col border-t bg-card shadow-2xl lg:inset-auto lg:right-6 lg:bottom-22 lg:h-[560px] lg:w-[380px] lg:rounded-2xl lg:border"
-            aria-label="Ask HowFar assistant"
+            initial={{ y: 60, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 60, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 380, damping: 34 }}
+            onClick={(e) => e.stopPropagation()}
+            aria-label="Ask HowFar"
+            className="m-2 flex max-h-[82dvh] w-full max-w-[430px] flex-col gap-3 rounded-[34px] bg-background p-5 pb-[max(env(safe-area-inset-bottom),20px)] shadow-[var(--shadow-pop)] lg:m-0 lg:h-[600px] lg:w-[400px]"
           >
-            <header className="flex items-center gap-3 border-b p-4">
-              <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
-                <Bot className="size-5" />
-              </span>
-              <div className="flex-1">
-                <div className="text-sm font-semibold">Ask HowFar</div>
-                <div className="text-xs text-muted-foreground">AI help · reads docs &amp; your settings</div>
-              </div>
-              <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Close">
-                <X />
-              </Button>
-            </header>
-            <div className="flex-1 space-y-3 overflow-y-auto p-4">
-              {msgs.map((m, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className={cn(
-                    "max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm",
-                    m.role === "user" ? "ml-auto rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md bg-muted"
-                  )}
-                >
-                  {m.text}
-                </motion.div>
-              ))}
-              {thinking && (
-                <div className="flex w-16 gap-1 rounded-2xl bg-muted px-3.5 py-3">
-                  {[0, 1, 2].map((d) => (
-                    <motion.span
-                      key={d}
-                      className="size-1.5 rounded-full bg-muted-foreground"
-                      animate={{ opacity: [0.3, 1, 0.3] }}
-                      transition={{ repeat: Infinity, duration: 1, delay: d * 0.15 }}
-                    />
-                  ))}
-                </div>
-              )}
-              {msgs.length === 1 && (
-                <div className="flex flex-wrap gap-2 pt-2">
-                  {suggestions.map((s) => (
-                    <button key={s} onClick={() => ask(s)} className="rounded-full border bg-card px-3 py-1.5 text-xs hover:bg-muted">
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              )}
+            <span className="mx-auto -mt-1 block h-[5px] w-10 shrink-0 rounded-full bg-line-strong lg:hidden" />
+            <div className="flex items-center gap-2">
+              <h2 className="flex-1 font-display text-[22px] font-bold tracking-[-0.4px]">Ask HowFar</h2>
+              <button onClick={() => setOpen(false)} aria-label="Close" className="grid size-9 place-items-center rounded-full bg-surface-sunk"><X className="size-4" /></button>
             </div>
-            <form
-              className="flex items-center gap-2 border-t p-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                ask(draft);
-              }}
-            >
-              <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ask anything about HowFar…" aria-label="Message" />
-              <Button size="icon" type="submit" aria-label="Send">
-                <Send />
-              </Button>
+
+            <div className="flex min-h-[160px] flex-1 flex-col gap-2 overflow-y-auto">
+              {msgs.length === 0 && (
+                <>
+                  <p className="text-[15px] leading-snug text-ink-muted">Ask about your meetings, items and people, or how to do something. I can’t change anything for you.</p>
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    {suggestions.map((s, i) => (
+                      <motion.button key={s} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.05 }} onClick={() => ask(s)} className="h-10 rounded-full bg-surface px-4 text-sm font-semibold">
+                        {s}
+                      </motion.button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {msgs.map((m, i) =>
+                m.role === "user" ? (
+                  <motion.p key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="ml-auto max-w-[85%] rounded-lg rounded-br-sm bg-ink px-4 py-2.5 text-[15px] leading-snug text-background">{m.text}</motion.p>
+                ) : (
+                  <motion.div key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex gap-3 rounded-lg bg-surface p-4 text-[15px] leading-snug whitespace-pre-wrap">
+                    <Spark />
+                    <span className="min-w-0 flex-1">{m.text}</span>
+                  </motion.div>
+                )
+              )}
+              {thinking && (
+                <p className="flex items-center gap-2 px-1 text-[13px] text-ink-muted">
+                  <span className="flex gap-1">{[0, 1, 2].map((d) => <motion.span key={d} className="size-1.5 rounded-full bg-brand" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ repeat: Infinity, duration: 1, delay: d * 0.18 }} />)}</span>
+                  Thinking…
+                </p>
+              )}
+              <div ref={endRef} />
+            </div>
+
+            <form onSubmit={(e) => (e.preventDefault(), ask(draft))} className="flex h-14 shrink-0 items-center gap-2 rounded-full bg-surface pr-2 pl-5">
+              <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={listening ? "Listening…" : "Ask anything"} aria-label="Your question" className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-muted" />
+              {draft.trim() ? (
+                <button type="submit" aria-label="Ask" className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-background"><Send className="size-4" /></button>
+              ) : (
+                <button type="button" onClick={dictate} aria-label="Speak your question" aria-pressed={listening} className={cn("grid size-10 shrink-0 place-items-center rounded-full bg-ink text-background", listening && "animate-pulse bg-brand")}><Mic className="size-4" /></button>
+              )}
             </form>
-            <button className="flex items-center justify-center gap-1.5 pb-3 text-xs text-muted-foreground hover:text-foreground">
-              <LifeBuoy className="size-3.5" /> Contact a human
-            </button>
           </motion.section>
-        )}
-      </AnimatePresence>
-    </>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

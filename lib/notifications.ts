@@ -2,10 +2,12 @@
 import * as React from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/data";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { first, fmtDay, fmtTime, nextStart, reload as reloadZora, useZora } from "@/lib/zora";
 
-export type Notif = { id: string; kind: "booked" | "cancelled" | "joined" | "message" | "starting" | "request"; title: string; body: string | null; href: string | null; read_at: string | null; created_at: string; live?: boolean };
-export type NotifPrefs = { bookings: boolean; starting: boolean; joins: boolean };
-const DEFAULT_PREFS: NotifPrefs = { bookings: true, starting: true, joins: false };
+export type Notif = { id: string; kind: "booked" | "cancelled" | "joined" | "message" | "starting" | "request" | "invite" | "reply" | "moved"; title: string; body: string | null; href: string | null; read_at: string | null; created_at: string; live?: boolean };
+export type NotifPrefs = { bookings: boolean; meetings: boolean; starting: boolean; joins: boolean };
+const DEFAULT_PREFS: NotifPrefs = { bookings: true, meetings: true, starting: true, joins: false };
 
 /**
  * The signed-in person's notifications: stored ones (bookings, cancellations, joins,
@@ -60,6 +62,8 @@ export function useNotifications() {
           .channel(`notifications-${user.id}`)
           .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, (payload) => {
             setRows((r) => [payload.new as Notif, ...r.filter((x) => x.id !== (payload.new as Notif).id)]);
+            // Something changed for me (an invite, a reply, a move): refresh what the screens show.
+            void reloadZora();
           })
           .subscribe();
       } catch {}
@@ -70,15 +74,50 @@ export function useNotifications() {
     };
   }, [load, user]);
 
-  const items = React.useMemo(() => [...soon, ...rows], [soon, rows]);
-  const unread = items.filter((x) => !x.read_at && !x.live).length + soon.length;
+  // Preview mode (no database): work the notifications out from what is on your screens,
+  // so this page still shows real things to act on. "Read" is remembered in this browser.
+  const z = useZora();
+  const [demoRead, setDemoRead] = React.useState<string[]>([]);
+  React.useEffect(() => {
+    try {
+      setDemoRead(JSON.parse(localStorage.getItem("hf-demo-read") || "[]"));
+    } catch {}
+  }, []);
+  const demo = React.useMemo<Notif[]>(() => {
+    if (isSupabaseConfigured || !z.me) return [];
+    const now = Date.now();
+    const at = (iso: string) => iso;
+    const list: Notif[] = [
+      ...z.meetings
+        .filter((m) => !m.cancelled_at && !m.ended_at && m.scheduled_for)
+        .map((m) => ({ m, start: nextStart(m, now) }))
+        .filter((x) => x.start !== null && x.start - now < 15 * 60e3 && x.start - now > -10 * 60e3)
+        .map((x) => ({ id: `soon-${x.m.room}`, kind: "starting" as const, title: `${x.m.title} ${x.start! <= now ? "is starting now" : `starts in ${Math.round((x.start! - now) / 60e3)} min`}`, body: null, href: `/room/${x.m.room}`, read_at: null, created_at: new Date(x.start!).toISOString(), live: true })),
+      ...z.meet_requests.filter((r) => r.status === "pending" && r.from_id !== z.me!.id).map((r) => ({ id: `d-req-${r.id}`, kind: "request" as const, title: `${first(r.from_name)} wants to meet`, body: r.about, href: `/requests/${r.id}`, read_at: null, created_at: at(r.created_at) })),
+      ...z.meet_requests.filter((r) => r.status !== "pending" && r.from_id === z.me!.id).map((r) => ({ id: `d-ans-${r.id}`, kind: "reply" as const, title: `${first(r.to_name)} ${r.status === "accepted" ? "picked a time" : "can’t meet"}`, body: r.picked_for ? `${fmtDay(r.picked_for)} · ${fmtTime(r.picked_for)}` : null, href: `/requests/${r.id}`, read_at: null, created_at: at(r.created_at) })),
+      ...z.meeting_invites.filter((i) => i.suggested_for && i.owner_id === z.me!.id).map((i) => ({ id: `d-sug-${i.id}`, kind: "reply" as const, title: `${first(i.name)} wants to move ${z.meetings.find((m) => m.room === i.room)?.title ?? "a meeting"}`, body: `Suggests ${fmtDay(i.suggested_for!)} · ${fmtTime(i.suggested_for!)}`, href: `/meetings/${i.room}`, read_at: null, created_at: at(i.responded_at ?? i.created_at) })),
+      ...z.meeting_invites.filter((i) => i.status === "accepted" && i.owner_id === z.me!.id && i.responded_at).slice(0, 6).map((i) => ({ id: `d-acc-${i.id}`, kind: "reply" as const, title: `${first(i.name)} is coming to ${z.meetings.find((m) => m.room === i.room)?.title ?? "a meeting"}`, body: null, href: `/meetings/${i.room}`, read_at: null, created_at: at(i.responded_at!) })),
+    ];
+    return list.map((n) => (n.live || !demoRead.includes(n.id) ? n : { ...n, read_at: n.created_at })).sort((a, b) => Number(!!b.live) - Number(!!a.live) || Date.parse(b.created_at) - Date.parse(a.created_at));
+  }, [z.me, z.meetings, z.meet_requests, z.meeting_invites, demoRead]);
+  const saveDemoRead = (ids: string[]) => {
+    setDemoRead(ids);
+    try {
+      localStorage.setItem("hf-demo-read", JSON.stringify(ids));
+    } catch {}
+  };
+
+  const items = React.useMemo(() => (isSupabaseConfigured ? [...soon, ...rows] : demo), [soon, rows, demo]);
+  const unread = items.filter((x) => !x.read_at).length;
 
   async function markRead(id: string) {
     if (id.startsWith("soon-")) return;
+    if (id.startsWith("d-")) return saveDemoRead([...new Set([...demoRead, id])]);
     setRows((r) => r.map((x) => (x.id === id && !x.read_at ? { ...x, read_at: new Date().toISOString() } : x)));
     await getSupabase()?.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id).is("read_at", null);
   }
   async function markAllRead() {
+    if (!isSupabaseConfigured) return saveDemoRead(demo.map((n) => n.id));
     if (!user) return;
     const at = new Date().toISOString();
     setRows((r) => r.map((x) => (x.read_at ? x : { ...x, read_at: at })));
@@ -88,7 +127,7 @@ export function useNotifications() {
     setPrefsState(next);
     if (user) await getSupabase()?.from("profiles").update({ notify_prefs: next }).eq("id", user.id);
   }
-  return { items, unread, loading, prefs, setPrefs, markRead, markAllRead, signedIn: !!user, userId: user?.id ?? null, reload: load };
+  return { items, unread, loading: isSupabaseConfigured ? loading : z.loading, prefs, setPrefs, markRead, markAllRead, signedIn: !!user, userId: user?.id ?? null, reload: load };
 }
 
 /* ---------- Phone alerts (web push) ---------- */

@@ -384,3 +384,24 @@ export const fmtDate = (t: number | string | Date) => `${fmtDay(t)} ${part(t, { 
 /** "Tue 25 Nov, 10:00" */
 export const fmtDayTime = (t: number | string | Date) => `${fmtDate(t)}, ${fmtTime(t)}`;
 export const first = (name: string) => name.split(" ")[0];
+
+/** A short plain-text picture of your workspace, so the assistant can answer "what's next?" or "what do I owe?". */
+export function describeForAI(z: { me: Me | null; meetings: Meeting[]; meeting_invites: Invite[]; meet_requests: MeetRequest[]; items: Item[]; contacts: Contact[]; groups: Group[]; group_members: GroupMember[] }) {
+  if (!z.me) return "The user is not signed in.";
+  const now = Date.now();
+  const live = z.meetings.filter((m) => !m.cancelled_at);
+  const upcoming = live.filter((m) => !isPast(m, now)).map((m) => ({ m, start: nextStart(m, now) })).sort((a, b) => (a.start ?? Infinity) - (b.start ?? Infinity)).slice(0, 8);
+  const past = live.filter((m) => isPast(m, now)).sort((a, b) => Date.parse(b.scheduled_for ?? b.created_at) - Date.parse(a.scheduled_for ?? a.created_at)).slice(0, 4);
+  const who = (room: string) => z.meeting_invites.filter((i) => i.room === room);
+  const lines = [
+    `Name: ${z.me.name}. Now: ${fmtDayTime(now)}.`,
+    `Upcoming meetings (${upcoming.length}): ` + (upcoming.map(({ m, start }) => `${m.title}, ${start ? fmtDayTime(start) : "open link"}${m.repeats !== "never" ? `, ${repeatLabel(m)}` : ""}, ${who(m.room).filter((i) => isIn(i, start)).length} of ${who(m.room).length} coming${m.agenda.length ? `, agenda: ${m.agenda.map((a) => a.title).join(" / ")}` : ""}`).join("; ") || "none") + ".",
+    `Recent meetings: ` + (past.map((m) => `${m.title} on ${fmtDay(m.scheduled_for ?? m.created_at)}${m.decisions.length ? `, decided: ${m.decisions.join(" / ")}` : ""}`).join("; ") || "none") + ".",
+    `Waiting on the user: ` + ([...z.meet_requests.filter((r) => r.status === "pending" && r.from_id !== z.me!.id).map((r) => `${r.from_name} wants to meet${r.about ? ` about ${r.about}` : ""}`), ...z.meeting_invites.filter((i) => i.suggested_for && i.owner_id === z.me!.id).map((i) => `${i.name} wants to move ${z.meetings.find((m) => m.room === i.room)?.title ?? "a meeting"} to ${fmtDayTime(i.suggested_for!)}`)].join("; ") || "nothing") + ".",
+    `The user's open items: ` + (z.items.filter((i) => !i.assignee_name && !i.done_at).map((i) => `${i.title}${i.due_on ? ` (due ${i.due_on})` : ""}${i.meeting_title ? ` from ${i.meeting_title}` : ""}`).join("; ") || "none") + ".",
+    `Waiting on others: ` + (z.items.filter((i) => i.assignee_name && !i.done_at).map((i) => `${i.assignee_name}: ${i.title}${i.due_on ? ` (due ${i.due_on})` : ""}`).join("; ") || "none") + ".",
+    `People (${z.contacts.length}): ${z.contacts.slice(0, 25).map((c) => c.name).join(", ") || "none"}.`,
+    `Groups: ${z.groups.map((g) => `${g.name} (${z.group_members.filter((m) => m.group_id === g.id).length})`).join(", ") || "none"}.`,
+  ];
+  return lines.join("\n").slice(0, 3900);
+}

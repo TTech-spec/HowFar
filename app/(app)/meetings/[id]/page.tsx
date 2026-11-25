@@ -36,6 +36,16 @@ function MeetingPageInner() {
     loadAttendance(id).then(setAttendance).catch(() => {});
   }, [id]);
   const [nextDraft, setNextDraft] = React.useState<Date | null>(null);
+  // The private assistant keeps this call's notes on this device; the recap can be written from them.
+  const [notes, setNotes] = React.useState("");
+  const [writing, setWriting] = React.useState(false);
+  const [paste, setPaste] = React.useState("");
+  React.useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(`hf-copilot-${id}`) || "null") as { lines?: { who: string; me?: boolean; text: string }[] } | null;
+      setNotes((saved?.lines ?? []).map((l) => `${l.me ? "Me" : l.who}: ${l.text}`).join("\n").slice(-11000));
+    } catch {}
+  }, [id]);
   const [sending, setSending] = React.useState(false);
   const [day, setDay] = React.useState(() => new Date());
   const [slot, setSlot] = React.useState<Date | null>(null);
@@ -246,6 +256,36 @@ function MeetingPageInner() {
       </FlowScreen>
     );
 
+  async function writeRecap(source: string) {
+    if (source.trim().length < 10) return void toast("Add a few lines about what happened first");
+    setWriting(true);
+    try {
+      const res = await fetch("/api/ai/meeting", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ task: "recap", text: source, title: m!.title, agenda: m!.agenda.map((a) => a.title), people: [z.me?.name ?? "Me", ...invites.map((i) => i.name)] }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(res.status === 503 ? "The assistant isn’t switched on for this site yet." : j?.error?.message ?? "Try again.");
+      const out = j as { decisions: string[]; items: { title: string; who: string; due: string }[]; not_covered: string[] };
+      const decisions = [...m!.decisions, ...out.decisions.filter((d) => !m!.decisions.includes(d))];
+      const agenda = m!.agenda.map((a) => (out.not_covered.some((n) => n.toLowerCase() === a.title.toLowerCase()) ? { ...a, state: "moved" as const } : { ...a, state: a.state ?? ("covered" as const) }));
+      await updateMeeting(m!.room, { decisions, agenda });
+      const have = new Set(items.map((i) => i.title.toLowerCase()));
+      for (const it of out.items.filter((x) => !have.has(x.title.toLowerCase())))
+        await addItem({ title: it.title, room: m!.room, meetingTitle: m!.title, assignee: /^(me|i)$/i.test(it.who) || it.who === z.me?.name ? null : it.who, due: /^\d{4}-\d{2}-\d{2}$/.test(it.due) ? it.due : null });
+      toast.success("Recap written", { description: `${out.decisions.length} decided · ${out.items.length} items. Fix anything that’s wrong.` });
+      setPaste("");
+    } catch (e) {
+      toast.error("Couldn’t write the recap", { description: (e as Error).message });
+    }
+    setWriting(false);
+  }
+  const writeBox = (
+    <div className="mt-6 rounded-lg bg-surface-sunk p-4">
+      <p className="text-[15px] font-semibold">Write the recap for me</p>
+      <p className="mt-0.5 text-[13px] leading-snug text-ink-muted">{notes ? "Uses the notes your assistant kept during this call, on this device." : "Paste or type what happened, and the decisions and items are pulled out."}</p>
+      {!notes && <textarea value={paste} onChange={(e) => setPaste(e.target.value)} rows={3} placeholder="We agreed on two tiers. Tolu will send the mobile logo by Friday…" className="mt-3 w-full resize-none rounded-md bg-surface p-3 text-[15px] outline-none placeholder:text-ink-muted" />}
+      <Button className="mt-3" variant="dark" disabled={writing || (!notes && paste.trim().length < 10)} onClick={() => writeRecap(notes || paste)}>{writing ? "Writing…" : "Write it"}</Button>
+    </div>
+  );
+
   /* ----- Flow 5: after the meeting ----- */
   const mine = items.filter((i) => !i.assignee_name);
   const theirs = items.filter((i) => i.assignee_name);
@@ -332,7 +372,8 @@ function MeetingPageInner() {
             </div>
           </>
         )}
-        <p className="mt-6 rounded-lg bg-surface-sunk px-4 py-3.5 text-sm leading-snug text-ink-muted">Anyone who was there can fix this recap.</p>
+        {writeBox}
+        <p className="mt-3 text-[13px] text-ink-muted">Anyone who was there can fix this recap.</p>
       </FlowScreen>
     );
 
@@ -462,7 +503,8 @@ function MeetingPageInner() {
               <input value={newItem} onChange={(e) => setNewItem(e.target.value)} placeholder="Add something you owe" className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-muted" />
             </form>
           </div>
-          <div className="mt-auto flex items-center gap-3 rounded-lg bg-surface-sunk px-4 py-3">
+          {writeBox}
+          <div className="mt-4 flex items-center gap-3 rounded-lg bg-surface-sunk px-4 py-3">
             <span className="flex-1 text-sm leading-snug text-ink-muted">Anyone who was there can fix this recap.</span>
             <button onClick={() => navigator.clipboard.writeText([`${m.title} recap`, ...m.decisions.map((d) => `• ${d}`)].join("\n")).then(() => toast.success("Recap copied"))} className="flex h-10 items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-sm font-semibold"><Share className="size-4" strokeWidth={1.75} /> Copy recap</button>
           </div>

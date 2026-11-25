@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { describeForAI, useZora } from "@/lib/zora";
 import { AnimatePresence, motion } from "framer-motion";
 import { Mic, MicOff, Send, Volume2, VolumeX, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -56,8 +57,10 @@ const chips = [
 ];
 
 const pages: [RegExp, string][] = [
-  [/booking/i, "/bookings"], [/meeting|call/i, "/meetings"], [/event|link type|service/i, "/event-types"], [/availab|hours|schedule/i, "/availability"],
-  [/attendance|who came|present/i, "/attendance"], [/message|announce|broadcast/i, "/messages"], [/setting|profile|photo/i, "/settings"], [/notification|alert/i, "/notifications"], [/home|dashboard/i, "/dashboard"],
+  [/new meeting|create a meeting|set up a meeting/i, "/meet/new"], [/ask .* to meet|request a meeting/i, "/meet/ask"], [/new group|make a group/i, "/groups/new"],
+  [/item|to.?do|task|owe/i, "/items"], [/people|contact/i, "/people"], [/group/i, "/groups"],
+  [/booking link|event|link type|service/i, "/event-types"], [/booking/i, "/bookings"], [/availab|hours|schedule/i, "/availability"],
+  [/attendance|who came|present/i, "/attendance"], [/message|announce|broadcast/i, "/messages"], [/setting|profile|photo/i, "/settings"], [/notification|alert/i, "/notifications"], [/meeting|call|home|dashboard/i, "/dashboard"],
 ];
 function guess(q: string): string {
   if (/start|begin|launch/i.test(q) && /meeting|call|room/i.test(q)) return "start_meeting";
@@ -73,6 +76,7 @@ type Phase = "offer" | "speaking" | "listening" | "thinking" | "idle";
 /** Slides up on the dashboard (at most once a day) offering voice help; if accepted it greets by name, talks and listens. */
 export function VoiceAssistant() {
   const { profile, user } = useSession();
+  const zora = useZora();
   const router = useRouter();
   const { theme, toggleTheme } = useApp();
   const { rows } = useBookings();
@@ -194,7 +198,7 @@ export function VoiceAssistant() {
   async function ask(q: string) {
     setHeard(q);
     setPhase("thinking");
-    const context = `The user's first name is ${first}. Today they have ${today.length} meeting(s)${today.length ? ": " + today.map((b) => `${b.event} with ${b.name} at ${new Date(b.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`).join("; ") : ""}. Their booking link is howfar.app/book/${profile?.username ?? "their-link"}.`;
+    const context = `The user's first name is ${first}. Their booking link is howfar.app/book/${profile?.username ?? "their-link"}.\n${describeForAI(zora)}`;
     let text: string;
     try {
       const res = await fetch("/api/ai/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q, context, voice: true }) });
