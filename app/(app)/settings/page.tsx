@@ -6,6 +6,7 @@ import { useApp } from "@/components/providers";
 import { verticals } from "@/lib/verticals";
 import { useAvailability, useEventTypes, useSession } from "@/lib/data";
 import { useZora } from "@/lib/zora";
+import { type RingMode, useRingMode } from "@/components/app/ring";
 import { getSupabase } from "@/lib/supabase/client";
 import { PersonAvatar, SectionLabel, ZIcon } from "@/components/app/zora";
 import { ProfileCard } from "@/components/app/profile-card";
@@ -55,6 +56,9 @@ export default function YouPage() {
   const name = profile?.full_name || z.me?.name || "You";
   const handle = profile?.username ?? z.me?.username ?? "";
   const [host, setHost] = React.useState("");
+  const [ring, setRing] = useRingMode();
+  const RING: Record<RingMode, string> = { ring: "Ring", vibrate: "Vibrate", notify: "Just notify" };
+  const ORDER: RingMode[] = ["ring", "vibrate", "notify"];
   React.useEffect(() => setHost(window.location.host), []);
 
   const open = DAYS.filter((d) => (availability.weekly[d] ?? []).length > 0).map((d) => d.slice(0, 3));
@@ -84,7 +88,8 @@ export default function YouPage() {
         <Row icon={<ZIcon name="tab-items" className="size-5" />} label="Bookings" href="/bookings" />
         <Row icon={<ZIcon name="clock" className="size-5" />} label="Availability" value={hours} href="/availability" />
         <Row icon={<ZIcon name="tab-people" className="size-5" />} label="Attendance" href="/attendance" />
-        <Row icon={<ZIcon name="bell" className="size-5" />} label="Reminders" href="#reminders" />
+        <Row icon={<ZIcon name="bell" className="size-5" />} label="When HowFar rings you" value={RING[ring]} onClick={() => setRing(ORDER[(ORDER.indexOf(ring) + 1) % 3])} />
+        <Row icon={<ZIcon name="clock" className="size-5" />} label="Reminders" href="#reminders" />
       </Group>
 
       <SectionLabel className="mt-[18px]">Money</SectionLabel>

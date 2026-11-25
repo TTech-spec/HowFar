@@ -9,6 +9,8 @@ import { NewActionSheet } from "@/components/app/new-action-sheet";
 import { HeaderAvatar } from "@/components/app/header-avatar";
 import { AvatarStack, PersonAvatar, SectionLabel, Segmented, ZIcon } from "@/components/app/zora";
 import { ItemRow } from "@/components/app/item-row";
+import { useDrift, useStagger } from "@/components/app/fx";
+import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { type Meeting, first, fmtDate, fmtDay, fmtTime, isPast, nextStart, repeatLabel, settleRequests, useZora } from "@/lib/zora";
 
@@ -31,6 +33,8 @@ export default function MeetingsHome() {
   const [view, setView] = React.useState<"upcoming" | "past">("upcoming");
   // Greeting, dates and countdowns depend on the viewer's clock and timezone: render them in the browser only.
   const [mounted, setMounted] = React.useState(false);
+  const heroRef = useDrift<HTMLDivElement>();
+  const rowsRef = useStagger<HTMLDivElement>([mounted, z.loading]);
   React.useEffect(() => setMounted(true), []);
   // A request I sent that was accepted becomes a meeting the next time I open the app.
   React.useEffect(() => {
@@ -66,7 +70,7 @@ export default function MeetingsHome() {
   const heroInv = next ? invitesOf(next.m.room) : [];
   const accepted = heroInv.filter((i) => i.status === "accepted");
   const hero = (
-    <div className="relative min-h-[154px] overflow-hidden rounded-xl bg-[#1f1d2b] p-5 lg:min-h-[189px] lg:p-8">
+    <div ref={heroRef} className="relative min-h-[154px] overflow-hidden rounded-xl bg-[#1f1d2b] p-5 lg:min-h-[189px] lg:p-8">
       <img src="/zora/rings.svg" alt="" className="pointer-events-none absolute -top-[90px] -right-[42px] size-[260px] max-w-none lg:hidden" />
       <img src="/zora/rings-lg.svg" alt="" className="pointer-events-none absolute -top-[110px] -right-[110px] hidden size-[420px] max-w-none lg:block" />
       {next ? (
@@ -99,8 +103,9 @@ export default function MeetingsHome() {
     </div>
   );
 
-  const waitingList = waiting.map((w) => (
-    <Link key={w.key} href={w.href} className="flex min-h-[60px] items-center gap-3 rounded-lg bg-surface px-3.5 py-3 lg:flex-wrap lg:p-[18px]">
+  const waitingList = waiting.map((w, i) => (
+    <motion.div key={w.key} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.06, duration: 0.35 }} whileTap={{ scale: 0.985 }}>
+    <Link href={w.href} className="flex min-h-[60px] items-center gap-3 rounded-lg bg-surface px-3.5 py-3 lg:flex-wrap lg:p-[18px]">
       <PersonAvatar name={w.name} size={36} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px]"><b className="font-semibold">{first(w.name)}</b> {w.text}</span>
@@ -109,6 +114,7 @@ export default function MeetingsHome() {
       <span className="text-sm font-semibold text-accent-text lg:hidden">{w.action}</span>
       <span className="hidden w-full lg:block"><span className="inline-flex h-10 items-center rounded-full bg-ink px-4 text-sm font-semibold text-background">{w.action}</span></span>
     </Link>
+    </motion.div>
   ));
 
   const row = (m: Meeting, start: number | null) => {
@@ -190,7 +196,7 @@ export default function MeetingsHome() {
             )}
             <SectionLabel className="mt-5 lg:mt-9">Coming up</SectionLabel>
             {rest.length === 0 && booked.length === 0 && !z.loading && <p className="py-4 text-sm text-ink-muted">{next ? "Nothing else coming up." : "No meetings yet. Tap + to make one."}</p>}
-            <div>
+            <div ref={rowsRef}>
               {rest.map((u) => row(u.m, u.start))}
               {booked.map((b) => (
                 <Link key={b.id} href={`/bookings/${b.id}`} className="flex items-center gap-3.5 border-b border-line py-3.5 last:border-b-0 lg:gap-[18px] lg:py-[18px]">

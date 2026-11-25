@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { AskHowFar } from "@/components/app/ask-howfar";
 import { VoiceAssistant } from "@/components/app/voice-assistant";
+import { RingWatcher } from "@/components/app/ring";
 import { switchWorkspace, useWorkspace } from "@/lib/team";
 import { NewActionSheet } from "@/components/app/new-action-sheet";
 import { PersonAvatar, ZIcon } from "@/components/app/zora";
@@ -257,9 +258,9 @@ function MobileTabBar() {
             return (
               <div key={idx} className="relative h-[34px] w-[60px] shrink-0">
                 <NewActionSheet>
-                  <button aria-label="Meet" className="absolute -top-[26px] left-0 grid size-[60px] place-items-center rounded-full bg-brand text-white shadow-[var(--shadow-fab)] transition-transform active:scale-95">
+                  <motion.button aria-label="Meet" whileTap={{ scale: 0.9, rotate: 90 }} whileHover={{ scale: 1.05 }} transition={{ type: "spring", stiffness: 420, damping: 18 }} className="absolute -top-[26px] left-0 grid size-[60px] place-items-center rounded-full bg-brand text-white shadow-[var(--shadow-fab)]">
                     <ZIcon name="plus" className="size-7" />
-                  </button>
+                  </motion.button>
                 </NewActionSheet>
               </div>
             );
@@ -348,6 +349,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <MobileTabBar />
       <AskHowFar />
       <VoiceAssistant />
+      <RingWatcher />
     </div>
   );
 }

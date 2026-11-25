@@ -49,9 +49,9 @@ function Ask() {
         <Done
           mark={
             <div className="relative mx-auto grid size-[190px] place-items-center">
-              <span className="absolute inset-0 rounded-full border border-brand/15" />
-              <span className="absolute inset-[26px] rounded-full border border-brand/30" />
-              <PersonAvatar name={who.name} size={92} className="relative" />
+              <span data-fx="ring" className="absolute inset-0 rounded-full border border-brand/15" />
+              <span data-fx="ring" className="absolute inset-[26px] rounded-full border border-brand/30" />
+              <span data-fx="pop" className="relative"><PersonAvatar name={who.name} size={92} /></span>
             </div>
           }
           title="Request sent"

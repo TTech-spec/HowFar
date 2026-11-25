@@ -3,7 +3,7 @@ import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useDataChannel, useLocalParticipant, useRoomContext } from "@livekit/components-react";
 import { RoomEvent } from "livekit-client";
-import { Check, Copy, Lock, Send, Volume2, VolumeX, X } from "lucide-react";
+import { Check, Copy, Lock, Mic, Send, Volume2, VolumeX, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -283,85 +283,102 @@ export function Copilot({ open, onClose, roomName, sharing }: { open: boolean; o
     el.scrollTo({ top: tab === "live" ? el.scrollHeight : 0, behavior: "smooth" });
   }, [lines.length, tab]);
 
+  // Speak a question instead of typing it (the Figma's mic button in the ask box).
+  const [dictating, setDictating] = React.useState(false);
+  function dictate() {
+    const r = newRec();
+    if (!r) return void toast("Voice isn’t available in this browser", { description: "Type your question instead." });
+    r.lang = navigator.language || "en-NG";
+    r.continuous = false;
+    r.interimResults = true;
+    r.onresult = (e) => setAsk(Array.from(e.results).map((x) => x[0].transcript).join(" "));
+    r.onend = () => setDictating(false);
+    r.onerror = () => setDictating(false);
+    setDictating(true);
+    try {
+      r.start();
+    } catch {
+      setDictating(false);
+    }
+  }
+  const chip = (on: boolean) => cn("h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors", on ? "bg-ink text-background" : "border border-line-strong bg-surface text-ink");
+  const active = tab === "notes" ? notes?.kind ?? null : null;
+  const Spark = () => (
+    <svg viewBox="0 0 20 20" className="mt-0.5 size-5 shrink-0 text-brand" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden>
+      <path d="M10 2.5 11.8 8.2 17.5 10l-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8L10 2.5Z" />
+    </svg>
+  );
+
+  // Figma 4.7 "Ask Zora (only you see it)": a light sheet over the call.
   return (
     <AnimatePresence>
       {visible && (
         <motion.aside
           key="copilot"
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 20 }}
+          exit={{ opacity: 0, y: 40 }}
           transition={{ type: "spring", stiffness: 380, damping: 34 }}
-          aria-label="Your private assistant"
-          className="absolute inset-x-2 bottom-[84px] z-30 flex max-h-[62%] flex-col gap-2.5 overflow-hidden rounded-[1.4rem] border border-[#f2c9b6]/35 bg-[#1f1d2b] p-3 text-[#f6f2ee] shadow-2xl sm:inset-x-auto sm:top-3 sm:right-3 sm:bottom-[84px] sm:max-h-none sm:w-[340px]"
+          aria-label="Ask HowFar, only you can see this"
+          className="fixed inset-x-2 bottom-2 z-40 flex max-h-[74dvh] flex-col gap-3 overflow-hidden rounded-[34px] bg-background p-5 text-foreground shadow-[var(--shadow-pop)] sm:inset-x-auto sm:right-5 sm:bottom-24 sm:w-[400px]"
         >
-          <div className="flex items-center gap-2">
-            <span className="relative size-8 shrink-0 overflow-hidden rounded-full bg-[#1f1d2b]">
-              <motion.img src="/images/orb.jpg" alt="" className="absolute max-w-none object-cover mix-blend-screen" style={{ inset: "-25%", width: "150%", height: "150%", filter: "grayscale(1) sepia(1) saturate(5) hue-rotate(6deg) brightness(1.08)" }} animate={{ rotate: thinking ? 360 : 0 }} transition={thinking ? { repeat: Infinity, duration: 1.4, ease: "linear" } : {}} />
-            </span>
-            <b className="text-sm">Your assistant</b>
-            <span className="flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10.5px] font-bold text-[#f6f2ee]/80"><Lock className="size-3" /> Only you</span>
-            <button onClick={() => setVoice((v) => !v)} aria-label={voice ? "Stop speaking to me" : "Speak to me"} title={voice ? "Speaking tips in your earphones" : "Speak tips to me (use earphones)"} className={cn("ml-auto grid size-7 place-items-center rounded-full", voice ? "bg-[#f2c9b6] text-[#1f1d2b]" : "bg-white/10")}>
-              {voice ? <Volume2 className="size-3.5" /> : <VolumeX className="size-3.5" />}
-            </button>
-            <button onClick={onClose} aria-label="Close assistant" className="grid size-7 place-items-center rounded-full bg-white/10"><X className="size-3.5" /></button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="flex flex-1 rounded-full bg-white/[0.07] p-[3px] text-[11.5px] font-bold">
-              {(["live", "questions", "people", "notes"] as Tab[]).map((t) => (
-                <button key={t} onClick={() => (setTab(t), t === "people" && !people && loadPeople())} className={cn("flex-1 rounded-full px-1 py-1 capitalize", tab === t ? "bg-[#f6f2ee] text-[#1f1d2b]" : "text-[#f6f2ee]/65")}>
-                  {t}
-                  {t === "questions" && openQs.length > 0 && ` ${openQs.length}`}
-                </button>
-              ))}
-            </div>
-            <button onClick={() => setMode((m) => (m === "meeting" ? "interview" : "meeting"))} title="Switch between meeting help and interviewer help" className="shrink-0 rounded-full border border-[#f6f2ee]/25 px-2 py-1 text-[11px] font-bold">
+          <span className="mx-auto -mt-1 block h-[5px] w-10 shrink-0 rounded-full bg-line-strong sm:hidden" />
+          <div className="flex items-center gap-2 text-[13px] text-ink-muted">
+            <Lock className="size-4" strokeWidth={1.75} />
+            <span className="flex-1">Only you can see this</span>
+            <button onClick={() => setMode((m) => (m === "meeting" ? "interview" : "meeting"))} title="Switch between meeting help and interviewer help" className="rounded-full bg-surface-sunk px-2.5 py-1 text-xs font-semibold text-ink-muted">
               {mode === "meeting" ? "Meeting" : "Interviewing"}
             </button>
+            <button onClick={() => setVoice((v) => !v)} aria-label={voice ? "Stop speaking to me" : "Speak to me"} aria-pressed={voice} title={voice ? "Speaking tips in your earphones" : "Speak tips to me (use earphones)"} className={cn("grid size-8 place-items-center rounded-full", voice ? "bg-ink text-background" : "bg-surface-sunk text-ink")}>
+              {voice ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
+            </button>
+            <button onClick={onClose} aria-label="Close" className="grid size-8 place-items-center rounded-full bg-surface-sunk text-ink"><X className="size-4" /></button>
           </div>
 
-          {blocked && <p className="rounded-2xl bg-white/[0.08] px-3 py-2 text-[12.5px] text-[#f6f2ee]/80">{blocked} Sign in to HowFar, then rejoin the call.</p>}
+          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 scrollbar-none">
+            <button onClick={() => run("catchup")} className={chip(active === "catchup")}>Catch me up</button>
+            <button onClick={() => run("ask", mode === "interview" ? "What should I still ask before the interview ends?" : "What should I ask next? Give me two or three good questions.")} className={chip(active === "ask" && !!notes?.q?.startsWith("What should I"))}>What should I ask?</button>
+            <button onClick={() => run("summary")} className={chip(active === "summary")}>Summary</button>
+            <button onClick={() => setTab("live")} className={chip(tab === "live")}>Live words</button>
+            <button onClick={() => setTab("questions")} className={chip(tab === "questions")}>Questions{openQs.length ? ` · ${openQs.length}` : ""}</button>
+            <button onClick={() => (setTab("people"), !people && loadPeople())} className={chip(tab === "people")}>People</button>
+          </div>
+
+          {blocked && <p className="rounded-lg bg-accent-soft px-4 py-3 text-sm text-accent-text">{blocked} Sign in to HowFar, then rejoin the call.</p>}
           {showCatchup && (
-            <button onClick={() => run("catchup")} className="rounded-2xl bg-[#f2c9b6] px-3 py-2 text-left text-[13px] font-bold text-[#1f1d2b]">
+            <button onClick={() => run("catchup")} className="rounded-lg bg-accent-soft px-4 py-3 text-left text-sm font-semibold text-accent-text">
               You were away. {missed} things were said. <u>Catch me up</u>
             </button>
           )}
 
-          <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-0.5">
+          <div ref={listRef} className="flex min-h-[120px] flex-1 flex-col gap-2 overflow-y-auto">
             {tab === "live" && (
               <>
                 {sug && (
                   <motion.div key={sug.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-2">
                     {sug.trigger && (
-                      <div className={cn("rounded-2xl px-3 py-2 text-[12.5px] leading-snug", sug.mention ? "bg-[#f2c9b6] text-[#1f1d2b]" : "bg-white/[0.06] text-[#f6f2ee]/85")}>
-                        {sug.mention && <span className="mb-0.5 block text-[10px] font-bold tracking-[0.12em] uppercase opacity-70">You were mentioned</span>}
+                      <div className={cn("rounded-lg px-4 py-3 text-sm leading-snug", sug.mention ? "bg-accent-soft text-accent-text" : "bg-surface-sunk text-ink-muted")}>
+                        {sug.mention && <span className="mb-0.5 block text-xs font-semibold">You were mentioned</span>}
                         {sug.trigger}
                       </div>
                     )}
-                    <div className="rounded-2xl bg-[#f6f2ee] px-3 py-2 text-[13px] leading-snug text-[#1f1d2b]">
-                      <span className="mb-0.5 block text-[10px] font-bold tracking-[0.12em] text-[#6b6656] uppercase">{mode === "interview" ? "Ask next" : "Suggested answer"}</span>
-                      {sug.suggestion}
+                    <div className="flex gap-3 rounded-lg bg-surface p-4 text-[15px] leading-snug">
+                      <Spark />
+                      <span><span className="mb-0.5 block text-xs font-semibold text-ink-muted">{mode === "interview" ? "Ask next" : "Suggested answer"}</span>{sug.suggestion}</span>
                     </div>
-                    {sug.heads_up && (
-                      <div className="rounded-2xl bg-[#f6f2ee] px-3 py-2 text-[12.5px] leading-snug text-[#1f1d2b]">
-                        <span className="mb-0.5 block text-[10px] font-bold tracking-[0.12em] text-[#6b6656] uppercase">Heads up</span>
-                        {sug.heads_up}
-                      </div>
-                    )}
+                    {sug.heads_up && <div className="rounded-lg bg-surface p-4 text-sm leading-snug"><span className="mb-0.5 block text-xs font-semibold text-ink-muted">Heads up</span>{sug.heads_up}</div>}
                   </motion.div>
                 )}
                 {lines.length === 0 ? (
-                  <p className="px-1 py-3 text-[12.5px] leading-relaxed text-[#f6f2ee]/60">
+                  <p className="rounded-lg bg-surface p-4 text-sm leading-relaxed text-ink-muted">
                     Listening… When people speak, their words show here and I’ll suggest answers{mode === "interview" ? " and follow-up questions" : ""}.
-                    {phone && " You’re on a phone, so your own words aren’t captured; people on computers are."}
-                    {" "}Works best in Chrome on a computer.
+                    {phone && " You’re on a phone, so your own words aren’t captured; people on computers are."} Works best in Chrome on a computer.
                   </p>
                 ) : (
                   lines.slice(-40).map((l) => (
-                    <div key={l.id} className="flex gap-2 text-[12.5px] leading-snug text-[#f6f2ee]/75">
-                      <span className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-[#e6cf9a] text-[8.5px] font-bold text-[#1f1d2b]">{(l.me ? "You" : l.who).slice(0, 2).toUpperCase()}</span>
-                      <span><b className="text-[#f6f2ee]">{l.me ? "You" : l.who}:</b> {l.text}</span>
+                    <div key={l.id} className="flex gap-2.5 text-sm leading-snug text-ink-muted">
+                      <span className="mt-px grid size-6 shrink-0 place-items-center rounded-full bg-[#8a8496] text-[9px] font-semibold text-white">{(l.me ? "You" : l.who).slice(0, 2).toUpperCase()}</span>
+                      <span><b className="font-semibold text-ink">{l.me ? "You" : l.who}:</b> {l.text}</span>
                     </div>
                   ))
                 )}
@@ -370,16 +387,16 @@ export function Copilot({ open, onClose, roomName, sharing }: { open: boolean; o
 
             {tab === "questions" &&
               (questions.length === 0 ? (
-                <p className="px-1 py-3 text-[12.5px] text-[#f6f2ee]/60">No questions yet. Questions people ask show here until someone answers them.</p>
+                <p className="rounded-lg bg-surface p-4 text-sm text-ink-muted">No questions yet. Questions people ask out loud show here until someone answers them.</p>
               ) : (
                 questions.map((q) => {
                   const done = answered.has(q.id);
                   return (
-                    <div key={q.id} className={cn("flex items-start gap-2 rounded-xl bg-white/[0.06] p-2 text-[12.5px] leading-snug", done && "opacity-50")}>
-                      <button onClick={() => setAnswered((s) => { const n = new Set(s); if (done) n.delete(q.id); else n.add(q.id); return n; })} aria-label={done ? "Mark as open" : "Mark as answered"} className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded border border-[#f6f2ee]/50", done && "border-[#a8b89a] bg-[#a8b89a] text-[#1f1d2b]")}>
-                        {done && <Check className="size-3" strokeWidth={3} />}
+                    <div key={q.id} className={cn("flex items-start gap-3 rounded-lg bg-surface p-4 text-sm leading-snug", done && "opacity-50")}>
+                      <button onClick={() => setAnswered((s) => { const n = new Set(s); if (done) n.delete(q.id); else n.add(q.id); return n; })} aria-label={done ? "Mark as open" : "Mark as answered"} className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full", done ? "bg-ink text-background" : "border-2 border-line-strong")}>
+                        {done && <Check className="size-3.5" strokeWidth={3} />}
                       </button>
-                      <span><b>{q.who}</b> · {Math.max(1, Math.round((Date.now() - q.t) / 60e3))} min ago<br />“{q.text}”</span>
+                      <span><span className="text-[15px] text-ink">{q.text}</span><br /><span className="text-[13px] text-ink-muted">{q.who} · {Math.max(1, Math.round((Date.now() - q.t) / 60e3))} min ago</span></span>
                     </div>
                   );
                 })
@@ -388,38 +405,37 @@ export function Copilot({ open, onClose, roomName, sharing }: { open: boolean; o
             {tab === "people" && (
               <>
                 {(people ?? []).map((p) => (
-                  <div key={p.name} className="rounded-xl bg-white/[0.06] p-2 text-[12.5px] leading-snug"><b>{p.name}</b><br /><span className="text-[#f6f2ee]/75">{p.line}</span></div>
+                  <div key={p.name} className="rounded-lg bg-surface p-4 text-sm leading-snug"><b className="font-semibold">{p.name}</b><br /><span className="text-ink-muted">{p.line}</span></div>
                 ))}
-                {people && people.length === 0 && <p className="px-1 py-2 text-[12.5px] text-[#f6f2ee]/60">Nobody else has said much yet.</p>}
-                <p className="px-1 text-[11.5px] text-[#f6f2ee]/50">{speakers.map(([n, c]) => `${n} ${c}`).join(" · ") || "No one has spoken yet."}</p>
-                <button onClick={loadPeople} className="self-start rounded-full border border-[#f6f2ee]/25 px-3 py-1 text-[12px] font-bold">Refresh</button>
+                {people && people.length === 0 && <p className="rounded-lg bg-surface p-4 text-sm text-ink-muted">Nobody else has said much yet.</p>}
+                <p className="px-1 text-[13px] text-ink-muted">{speakers.map(([n, c]) => `${n} ${c}`).join(" · ") || "No one has spoken yet."}</p>
+                <button onClick={loadPeople} className="self-start rounded-full border border-line-strong px-4 py-2 text-sm">Refresh</button>
               </>
             )}
 
-            {tab === "notes" && (
-              <>
-                <div className="flex flex-wrap gap-1.5">
-                  <button onClick={() => run("summary")} className="rounded-full border border-[#f6f2ee]/25 px-3 py-1.5 text-[12px] font-bold">Summarise so far</button>
-                  <button onClick={() => run("catchup", undefined)} className="rounded-full border border-[#f6f2ee]/25 px-3 py-1.5 text-[12px] font-bold">What did I miss?</button>
-                  <button onClick={() => run("ask", mode === "interview" ? "What should I still ask before the interview ends?" : "What are the next steps?")} className="rounded-full border border-[#f6f2ee]/25 px-3 py-1.5 text-[12px] font-bold">{mode === "interview" ? "What’s not covered?" : "Next steps"}</button>
-                </div>
-                {notes ? (
-                  <div className="rounded-2xl bg-[#f6f2ee] p-3 text-[12.5px] leading-relaxed whitespace-pre-wrap text-[#1f1d2b]">
-                    {notes.q && <p className="mb-1 font-bold">{notes.q}</p>}
-                    {notes.text}
-                    <button
-                      onClick={() => navigator.clipboard.writeText(notes.text).then(() => toast.success("Copied"))}
-                      className="mt-2 flex items-center gap-1 text-[12px] font-bold underline-offset-2 hover:underline"
-                    >
-                      <Copy className="size-3.5" /> Copy
-                    </button>
+            {tab === "notes" &&
+              (notes ? (
+                <motion.div key={notes.text} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-lg bg-surface p-4">
+                  <div className="flex gap-3">
+                    <Spark />
+                    <div className="min-w-0 flex-1 text-[15px] leading-snug whitespace-pre-wrap">
+                      {notes.q && !notes.q.startsWith("What should I") && <p className="mb-1 font-semibold">{notes.q}</p>}
+                      {notes.text}
+                    </div>
                   </div>
-                ) : (
-                  <p className="px-1 text-[12.5px] text-[#f6f2ee]/60">Tap a button for a summary, a catch-up or next steps. Notes stay on this device.</p>
-                )}
-              </>
+                  <button onClick={() => navigator.clipboard.writeText(notes.text).then(() => toast.success("Copied"))} className="mt-3 ml-8 flex items-center gap-1.5 text-[13px] font-semibold text-accent-text">
+                    <Copy className="size-3.5" /> Copy
+                  </button>
+                </motion.div>
+              ) : (
+                <p className="rounded-lg bg-surface p-4 text-sm text-ink-muted">Tap a chip above, or ask anything about this call. Notes stay on this device.</p>
+              ))}
+            {thinking && (
+              <p className="flex items-center gap-2 px-1 text-[13px] text-ink-muted">
+                <span className="flex gap-1">{[0, 1, 2].map((i) => <motion.span key={i} className="size-1.5 rounded-full bg-brand" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ repeat: Infinity, duration: 1, delay: i * 0.18 }} />)}</span>
+                Thinking…
+              </p>
             )}
-            {thinking && <p className="px-1 text-[12px] text-[#f6f2ee]/55">Thinking…</p>}
           </div>
 
           <form
@@ -429,10 +445,14 @@ export function Copilot({ open, onClose, roomName, sharing }: { open: boolean; o
               run("ask", ask.trim());
               setAsk("");
             }}
-            className="flex items-center gap-1.5"
+            className="flex h-14 items-center gap-2 rounded-full bg-surface pr-2 pl-5"
           >
-            <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Ask quietly: “what did Tunde say about…”" className="h-10 min-w-0 flex-1 rounded-full bg-white/[0.08] px-3.5 text-[12.5px] outline-none placeholder:text-[#f6f2ee]/40" />
-            <button type="submit" aria-label="Ask" className="grid size-10 shrink-0 place-items-center rounded-full bg-[#f2c9b6] text-[#1f1d2b]"><Send className="size-4" /></button>
+            <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={dictating ? "Listening…" : "Ask about this call"} aria-label="Ask about this call" className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-muted" />
+            {ask.trim() ? (
+              <button type="submit" aria-label="Ask" className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-background"><Send className="size-4" /></button>
+            ) : (
+              <button type="button" onClick={dictate} aria-label="Speak your question" aria-pressed={dictating} className={cn("grid size-10 shrink-0 place-items-center rounded-full bg-ink text-background", dictating && "animate-pulse bg-brand")}><Mic className="size-4" /></button>
+            )}
           </form>
         </motion.aside>
       )}

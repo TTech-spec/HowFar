@@ -2,6 +2,8 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
+import { motion } from "framer-motion";
+import { useCelebrate } from "@/components/app/fx";
 import { cn } from "@/lib/utils";
 import { PersonAvatar, SectionLabel, ZIcon } from "@/components/app/zora";
 import { Button } from "@/components/ui/button";
@@ -22,11 +24,15 @@ export function FlowScreen({ onBack, close, step, steps, right, footer, children
       {steps ? (
         <div className="mt-1 flex gap-1.5" aria-label={`Step ${step} of ${steps}`}>
           {Array.from({ length: steps }, (_, i) => (
-            <span key={i} className={cn("h-[3px] flex-1 rounded-full", i < (step ?? 0) ? "bg-ink" : "bg-line")} />
+            <span key={i} className="relative h-[3px] flex-1 overflow-hidden rounded-full bg-line">
+              <motion.span className="absolute inset-0 origin-left rounded-full bg-ink" initial={false} animate={{ scaleX: i < (step ?? 0) ? 1 : 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} />
+            </span>
           ))}
         </div>
       ) : null}
-      <div className="flex-1 pt-6">{children}</div>
+      <motion.div key={step ?? "x"} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} className="flex-1 pt-6">
+        {children}
+      </motion.div>
       {footer && <div className="sticky bottom-0 -mx-1 flex flex-col gap-2 bg-background px-1 pt-3 pb-2">{footer}</div>}
     </div>
   );
@@ -43,20 +49,21 @@ export const FlowTitle = ({ children, sub }: { children: React.ReactNode; sub?: 
 export function Rings({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={cn("relative mx-auto grid size-[190px] place-items-center", className)}>
-      <span className="absolute inset-0 rounded-full border border-brand/15" />
-      <span className="absolute inset-[26px] rounded-full border border-brand/30" />
-      <span className="relative grid size-[92px] place-items-center rounded-full bg-brand text-white">{children}</span>
+      <span data-fx="ring" className="absolute inset-0 rounded-full border border-brand/15" />
+      <span data-fx="ring" className="absolute inset-[26px] rounded-full border border-brand/30" />
+      <span data-fx="pop" className="relative grid size-[92px] place-items-center rounded-full bg-brand text-white">{children}</span>
     </div>
   );
 }
 
 export function Done({ mark, title, accent, sub, children }: { mark: React.ReactNode; title: string; accent?: string; sub?: React.ReactNode; children?: React.ReactNode }) {
+  const ref = useCelebrate<HTMLDivElement>([title]);
   return (
-    <div className="flex flex-col items-center pt-[14vh] text-center">
+    <div ref={ref} className="flex flex-col items-center pt-[14vh] text-center">
       {mark}
-      <h1 className="mt-6 text-[26px] font-bold tracking-[-0.6px]">{title}</h1>
-      {accent && <p className="mt-1 font-display text-lg font-bold text-accent-text">{accent}</p>}
-      {sub && <p className="mt-2 max-w-[260px] text-[15px] leading-snug text-ink-muted">{sub}</p>}
+      <h1 data-fx="rise" className="mt-6 text-[26px] font-bold tracking-[-0.6px]">{title}</h1>
+      {accent && <p data-fx="rise" className="mt-1 font-display text-lg font-bold text-accent-text">{accent}</p>}
+      {sub && <p data-fx="rise" className="mt-2 max-w-[260px] text-[15px] leading-snug text-ink-muted">{sub}</p>}
       {children}
     </div>
   );
@@ -65,7 +72,7 @@ export function Done({ mark, title, accent, sub, children }: { mark: React.React
 /** Figma "Chip": choice pills. Selected = ink. */
 export function Chip({ selected, children, className, ...props }: React.ComponentProps<"button"> & { selected?: boolean }) {
   return (
-    <button {...props} className={cn("h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors", selected ? "bg-ink text-background" : "bg-surface text-ink", className)}>
+    <button {...props} className={cn("h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition-[background-color,color,transform] active:scale-95", selected ? "bg-ink text-background" : "bg-surface text-ink", className)}>
       {children}
     </button>
   );
@@ -131,7 +138,7 @@ export function TimeGrid({ day, selected, onPick, busy }: { day: Date; selected:
         const off = d.getTime() < Date.now() || !!busy?.(d);
         const on = selected(d);
         return (
-          <button key={s} disabled={off} onClick={() => onPick(d)} className={cn("h-[46px] rounded-sm border text-[15px] font-medium tabular-nums transition-colors", on ? "border-brand bg-brand text-white" : off ? "border-line bg-surface-sunk/50 text-ink-faint line-through" : "border-line bg-surface text-ink")}>
+          <button key={s} disabled={off} onClick={() => onPick(d)} className={cn("h-[46px] rounded-sm border text-[15px] font-medium tabular-nums transition-[background-color,color,border-color,transform] active:scale-95", on ? "border-brand bg-brand text-white" : off ? "border-line bg-surface-sunk/50 text-ink-faint line-through" : "border-line bg-surface text-ink")}>
             {s}
           </button>
         );

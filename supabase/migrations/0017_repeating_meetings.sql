@@ -9,3 +9,6 @@ alter table public.meetings add column if not exists overrides jsonb not null de
 
 -- "Just this week": the invite counts for this one date only.
 alter table public.meeting_invites add column if not exists only_for timestamptz;
+
+-- A short note from an invitee to the host, e.g. "Running 5–10 min late".
+alter table public.meeting_invites add column if not exists note text;

@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { motion } from "framer-motion";
 import { cn, initials } from "@/lib/utils";
 
 /** A Figma icon from public/zora, painted in the current text colour. */
@@ -45,17 +46,13 @@ export function SectionLabel({ children, className }: { children: React.ReactNod
 
 /** Figma "Segmented control": switch between two views of one list. */
 export function Segmented<T extends string>({ value, onChange, options, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; className?: string }) {
+  const id = React.useId();
   return (
     <div role="tablist" className={cn("flex rounded-full bg-surface-sunk p-1", className)}>
       {options.map((o) => (
-        <button
-          key={o.value}
-          role="tab"
-          aria-selected={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={cn("h-10 flex-1 rounded-full text-sm transition-colors", value === o.value ? "bg-surface font-semibold text-ink" : "text-ink-muted")}
-        >
-          {o.label}
+        <button key={o.value} role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)} className={cn("relative h-10 flex-1 rounded-full text-sm transition-colors", value === o.value ? "font-semibold text-ink" : "text-ink-muted")}>
+          {value === o.value && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-surface" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+          <span className="relative">{o.label}</span>
         </button>
       ))}
     </div>

@@ -8,11 +8,13 @@ import { cn } from "@/lib/utils";
 import { AvatarStack, PersonAvatar, SectionLabel, ZIcon, useIsDesktop } from "@/components/app/zora";
 import { Chip, DayStrip, Done, FlowScreen, FlowTitle, Primary, Rings, Secondary, TimeGrid } from "@/components/app/flow";
 import { ItemRow } from "@/components/app/item-row";
+import { type RingMode, useRingMode } from "@/components/app/ring";
+import { CountUp, useCelebrate, useStagger } from "@/components/app/fx";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { type AttendanceRow, loadAttendance, meetingUrl } from "@/lib/meetings";
-import { type Meeting, type Repeats, addItem, answerInvite, createMeeting, cancelMeeting, dismissSuggestion, first, fmtDate, fmtDay, fmtDayTime, fmtTime, isIn, isPast, moveMeeting, moveOneDate, nextOccurrence, nextStart, repeatLabel, suggestTime, updateMeeting, useZora } from "@/lib/zora";
+import { type Meeting, type Repeats, addItem, answerInvite, createMeeting, cancelMeeting, dismissSuggestion, first, fmtDate, fmtDay, fmtDayTime, fmtTime, isIn, isPast, moveMeeting, moveOneDate, nextOccurrence, nextStart, repeatLabel, sendNote, skipDate, suggestTime, updateMeeting, useZora } from "@/lib/zora";
 
 const REPEATS: Repeats[] = ["never", "weekly", "biweekly", "monthly"];
 const REPEAT_LABEL: Record<Repeats, string> = { never: "Never", daily: "Every day", weekly: "Every week", biweekly: "Every 2 weeks", monthly: "Every month" };
@@ -42,6 +44,10 @@ function MeetingPageInner() {
   const [newItem, setNewItem] = React.useState("");
   const [decision, setDecision] = React.useState("");
   const [scope, setScope] = React.useState<"one" | "all" | null>(null);
+  const [cant, setCant] = React.useState(false);
+  const wrapRef = useCelebrate<HTMLDivElement>([mode]);
+  const listRef = useStagger<HTMLDivElement>([mode]);
+  const [ring, setRing] = useRingMode();
 
   if (z.loading) return <div className="min-h-[60vh]" aria-busy />;
   if (!m)
@@ -87,8 +93,17 @@ function MeetingPageInner() {
   /* ----- Flow 3.2: accepted ----- */
   if (mode === "in")
     return (
-      <FlowScreen close onBack={() => setMode("page")} footer={<Primary variant="dark" onClick={() => setMode("page")}>Done</Primary>}>
-        <Done mark={<Rings><ZIcon name="check" className="size-10" /></Rings>} title="You’re in" sub={start ? `It starts ${new Date(start).toLocaleDateString(undefined, { weekday: "long" })} at ${fmtTime(start)}. It’s on your Meetings screen.` : "It’s on your Meetings screen."} />
+      <FlowScreen close onBack={() => setMode("page")} footer={
+        <>
+          <div role="radiogroup" aria-label="When it starts" className="flex rounded-full bg-surface-sunk p-1">
+            {(["ring", "vibrate", "notify"] as RingMode[]).map((r) => (
+              <button key={r} role="radio" aria-checked={ring === r} onClick={() => setRing(r)} className={cn("h-10 flex-1 rounded-full text-sm", ring === r ? "bg-surface font-semibold text-ink" : "text-ink-muted")}>{r === "ring" ? "Ring" : r === "vibrate" ? "Vibrate" : "Just notify"}</button>
+            ))}
+          </div>
+          <Primary variant="dark" onClick={() => setMode("page")}>Done</Primary>
+        </>
+      }>
+        <Done mark={<Rings><ZIcon name="check" className="size-10" /></Rings>} title="You’re in" sub={start ? `We’ll ring you ${new Date(start).toLocaleDateString(undefined, { weekday: "long" })} at ${fmtTime(start)} if HowFar is open.` : "It’s on your Meetings screen."} />
       </FlowScreen>
     );
 
@@ -156,7 +171,7 @@ function MeetingPageInner() {
             <PersonAvatar name={i.name} size={36} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] font-medium">{i.name}</p>
-              <p className="text-[13px] text-ink-muted">{i.status === "accepted" ? `Accepted ${i.responded_at ? fmtDay(i.responded_at) : ""}` : i.status === "declined" ? "Can’t make it" : "No reply yet"}</p>
+              <p className={cn("text-[13px]", i.note ? "text-accent-text" : "text-ink-muted")}>{i.note ?? (i.status === "accepted" ? `Accepted ${i.responded_at ? fmtDay(i.responded_at) : ""}` : i.status === "declined" ? (i.only_for ? "Skipping one date" : "Can’t make it") : "No reply yet")}</p>
             </div>
             <Badge variant={i.status === "accepted" ? "success" : i.status === "declined" ? "secondary" : "accent"}>{i.status === "accepted" ? "Coming" : i.status === "declined" ? "Declined" : "Waiting"}</Badge>
           </div>
@@ -240,22 +255,22 @@ function MeetingPageInner() {
   if (mode === "wrap")
     return (
       <FlowScreen close onBack={() => setMode("page")} footer={<Primary onClick={() => setMode("yours")}>See what’s yours</Primary>}>
-        <div className="flex flex-col items-center text-center">
+        <div ref={wrapRef} className="flex flex-col items-center text-center">
           <div className="relative grid size-[296px] place-items-center">
-            <span className="absolute inset-0 rounded-full border border-brand/15" />
-            <span className="absolute inset-[30px] rounded-full border border-brand/25" />
-            <span className="absolute inset-[60px] rounded-full border-[1.5px] border-brand/40" />
+            <span data-fx="ring" className="absolute inset-0 rounded-full border border-brand/15" />
+            <span data-fx="ring" className="absolute inset-[30px] rounded-full border border-brand/25" />
+            <span data-fx="ring" className="absolute inset-[60px] rounded-full border-[1.5px] border-brand/40" />
             <span className="relative">
-              <span className="block font-display text-[56px] leading-none font-bold tracking-[-2px] tabular-nums">{minutes}</span>
+              <CountUp value={minutes} className="block font-display text-[56px] leading-none font-bold tracking-[-2px] tabular-nums" />
               <span className="mt-2 block text-sm text-ink-muted">minutes · {Math.max(attendance.length, coming.length + 1)} people</span>
             </span>
           </div>
-          <h1 className="mt-4 text-[28px] font-bold tracking-[-0.6px]">That’s a wrap.</h1>
+          <h1 data-fx="rise" className="mt-4 text-[28px] font-bold tracking-[-0.6px]">That’s a wrap.</h1>
         </div>
         <div className="mt-5 grid grid-cols-3 gap-2">
           {[[m.decisions.length, "decisions", false], [mine.filter((i) => !i.done_at).length, "yours", true], [notCovered.length, "for next", false]].map(([n, label, accent]) => (
             <div key={label as string} className="rounded-lg bg-surface py-4 text-center">
-              <p className={cn("font-display text-[22px] font-bold tabular-nums", accent && "text-accent-text")}>{n as number}</p>
+              <p className={cn("font-display text-[22px] font-bold tabular-nums", accent && "text-accent-text")}><CountUp value={n as number} duration={0.8} /></p>
               <p className="text-[13px] text-ink-muted">{label as string}</p>
             </div>
           ))}
@@ -371,7 +386,7 @@ function MeetingPageInner() {
         <div className="mt-3 flex gap-1.5">
           {rows.filter((r) => r.tag !== "Guest").map((r) => <span key={r.key} className={cn("h-1.5 flex-1 rounded-full", r.tag === "Missed" ? "bg-line" : r.tag === "Late" ? "bg-accent-tint" : "bg-brand")} />)}
         </div>
-        <div className="mt-3">
+        <div ref={listRef} className="mt-3">
           {rows.length === 0 && <p className="py-4 text-sm text-ink-muted">No one was invited and no one joined.</p>}
           {rows.map((r) => (
             <div key={r.key} className="flex items-center gap-3 border-b border-line py-3">
@@ -399,7 +414,7 @@ function MeetingPageInner() {
               <span className="absolute inset-[28px] rounded-full border border-brand/25" />
               <span className="absolute inset-[56px] rounded-full border-[1.5px] border-brand/40" />
               <span className="relative">
-                <span className="block font-display text-[56px] leading-none font-bold tracking-[-2px] tabular-nums">{minutes}</span>
+                <CountUp value={minutes} className="block font-display text-[56px] leading-none font-bold tracking-[-2px] tabular-nums" />
                 <span className="mt-2 block text-sm text-ink-muted">minutes · {Math.max(attendance.length, coming.length + 1)} people</span>
               </span>
             </div>
@@ -408,7 +423,7 @@ function MeetingPageInner() {
           <div className="mt-5 grid grid-cols-3 gap-2">
             {[[m.decisions.length, "decisions", false], [mine.filter((i) => !i.done_at).length, "yours", true], [notCovered.length, "for next", false]].map(([n, label, accent]) => (
               <div key={label as string} className="rounded-lg bg-surface py-4 text-center">
-                <p className={cn("font-display text-[22px] font-bold tabular-nums", accent && "text-accent-text")}>{n as number}</p>
+                <p className={cn("font-display text-[22px] font-bold tabular-nums", accent && "text-accent-text")}><CountUp value={n as number} duration={0.8} /></p>
                 <p className="text-[13px] text-ink-muted">{label as string}</p>
               </div>
             ))}
@@ -567,7 +582,7 @@ function MeetingPageInner() {
         <div className="mt-4 flex h-14 items-center gap-3 rounded-lg bg-surface px-4">
           <ZIcon name="bell" className="size-5 text-brand" />
           <span className="flex-1 text-[15px]">Starts at {fmtTime(start)}{m.repeats !== "never" ? ` · ${REPEAT_LABEL[m.repeats].toLowerCase()}` : ""}</span>
-          {myInvite && <button className="text-sm text-ink-muted" onClick={() => run(() => answerInvite(myInvite.id, "declined"), () => { toast("You’re out of this one"); router.push("/dashboard"); })}>Can’t make it</button>}
+          {myInvite && <button className="text-sm text-ink-muted" onClick={() => setCant(true)}>Can’t make it</button>}
         </div>
       )}
 
@@ -595,6 +610,24 @@ function MeetingPageInner() {
           </form>
         ) : m.agenda.length === 0 ? <p className="py-4 text-sm text-ink-muted">No agenda yet.</p> : null}
       </div>
+      {/* Figma 3.6: can't make it? */}
+      <Dialog open={cant} onOpenChange={setCant}>
+        <DialogContent showClose={false} className="mx-2 mb-2 w-auto gap-2 rounded-[34px] bg-background sm:mx-0 sm:mb-0 sm:w-full">
+          <DialogTitle>Can’t make it?</DialogTitle>
+          <DialogDescription className="sr-only">Tell the host what’s happening.</DialogDescription>
+          {myInvite && [
+            { icon: <ZIcon name="clock" className="size-5" />, label: "Running late", sub: "Tell them you’ll be 5 or 10 min", on: () => run(() => sendNote(myInvite.id, "Running 5–10 min late"), () => toast.success("The host can see you’re running late")) },
+            { icon: <ZIcon name="calendar-sm" className="size-5" />, label: "Suggest another time", sub: "The host decides", on: () => setMode("suggest") },
+            ...(series && start ? [{ icon: <Ban className="size-5 rotate-45" strokeWidth={1.6} />, label: "Skip this one", sub: `You stay in the ${m.repeats === "monthly" ? "monthly" : "weekly"} series`, on: () => run(() => skipDate(myInvite.id, new Date(start)), () => { toast("You’re out of this one"); router.push("/dashboard"); }) }] : []),
+            { icon: <Ban className="size-5" strokeWidth={1.6} />, label: "Decline", sub: "Let the host know", on: () => run(() => answerInvite(myInvite.id, "declined"), () => { toast("Declined"); router.push("/dashboard"); }) },
+          ].map((o) => (
+            <button key={o.label} onClick={() => (setCant(false), o.on())} className="flex min-h-[64px] items-center gap-3.5 rounded-lg bg-surface px-4 py-3 text-left">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-sunk">{o.icon}</span>
+              <span><span className="block text-base font-semibold">{o.label}</span><span className="block text-[13px] text-ink-muted">{o.sub}</span></span>
+            </button>
+          ))}
+        </DialogContent>
+      </Dialog>
     </FlowScreen>
   );
 }

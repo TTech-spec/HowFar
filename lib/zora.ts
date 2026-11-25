@@ -33,7 +33,7 @@ export type Meeting = {
   ended_at: string | null;
   created_at: string;
 };
-export type Invite = { id: string; owner_id: string; room: string; contact_id: string | null; name: string; email: string | null; status: "pending" | "accepted" | "declined"; suggested_for: string | null; responded_at: string | null; created_at: string; only_for?: string | null };
+export type Invite = { id: string; owner_id: string; room: string; contact_id: string | null; name: string; email: string | null; status: "pending" | "accepted" | "declined"; suggested_for: string | null; responded_at: string | null; created_at: string; only_for?: string | null; note?: string | null };
 export type MeetRequest = { id: string; from_id: string; from_name: string; to_contact_id: string | null; to_name: string; to_email: string | null; about: string | null; duration_min: number; options: string[]; status: "pending" | "accepted" | "declined"; picked_for: string | null; room: string | null; created_at: string };
 export type Item = { id: string; owner_id: string; room: string | null; meeting_title: string | null; title: string; assignee_name: string | null; due_on: string | null; done_at: string | null; created_at: string };
 export type Contact = { id: string; owner_id: string; name: string; email: string | null; phone: string | null; created_at: string };
@@ -50,7 +50,9 @@ const empty: Tables = { meetings: [], meeting_invites: [], meet_requests: [], it
 const KEY = (t: TableName) => (t === "meetings" ? "room" : "id");
 const DEMO_KEY = "hf-demo-db-v1";
 
-let state: State = { ...empty, me: null, loading: true, demo: !isSupabaseConfigured };
+// What the server renders, and what the browser must start from so the two match.
+const INITIAL: State = { ...empty, me: null, loading: true, demo: !isSupabaseConfigured };
+let state: State = INITIAL;
 let started = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -181,7 +183,7 @@ export function useZora() {
       return () => listeners.delete(l);
     },
     () => state,
-    () => state
+    () => INITIAL
   );
   React.useEffect(() => {
     if (!started) {
@@ -275,6 +277,9 @@ export const answerInvite = (id: string, status: "accepted" | "declined", onlyFo
 export async function moveOneDate(m: Meeting, occurrence: number, when: Date) {
   await update("meetings", m.room, { overrides: { ...m.overrides, [dateKey(occurrence)]: when.toISOString() } });
 }
+/** Skip one date of a series but stay in it. */
+export const skipDate = (id: string, date: Date) => update("meeting_invites", id, { status: "declined", only_for: date.toISOString(), responded_at: now() });
+export const sendNote = (id: string, note: string | null) => update("meeting_invites", id, { note });
 export const suggestTime = (id: string, when: Date) => update("meeting_invites", id, { suggested_for: when.toISOString(), responded_at: now() });
 export const dismissSuggestion = (id: string) => update("meeting_invites", id, { suggested_for: null });
 export async function addInvitees(room: string, people: Invitee[]) {
@@ -359,8 +364,16 @@ export const repeatLabel = (m: Meeting) => {
   const day = new Date(m.scheduled_for).toLocaleDateString(undefined, { weekday: "long" });
   return m.repeats === "biweekly" ? `every other ${day}` : `every ${day}`;
 };
-/** Is this person in for the date that's next? "Just this week" accepts only count for their date. */
-export const isIn = (i: Invite, start: number | null) => i.status === "accepted" && (!i.only_for || (start !== null && Math.abs(Date.parse(i.only_for) - start) < 12 * 3600000));
+/**
+ * Is this person in for the date that's next?
+ * "Just this week" accepts only count for their date; "Skip this one" only takes them out of that date.
+ */
+export const isIn = (i: Invite, start: number | null) => {
+  const sameDate = !!i.only_for && start !== null && Math.abs(Date.parse(i.only_for) - start) < 12 * 3600000;
+  if (i.status === "accepted") return !i.only_for || sameDate;
+  if (i.status === "declined") return !!i.only_for && !sameDate; // skipped another date, still in the series
+  return false;
+};
 const part = (t: number | string | Date, o: Intl.DateTimeFormatOptions) => new Date(t).toLocaleDateString(undefined, o);
 /** "Tue 25" */
 export const fmtDay = (t: number | string | Date) => `${part(t, { weekday: "short" })} ${new Date(t).getDate()}`;

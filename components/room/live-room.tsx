@@ -218,6 +218,8 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
     { onlySubscribed: false }
   );
   const { chatMessages, send: sendChat } = useChat();
+  // Question catcher (Figma 4.4): a chat message that asks something is pulled into Questions for everyone.
+  const caught = React.useRef(new Set<string>());
   const [panel, setPanel] = React.useState<"chat" | "people" | "qa" | "poll" | "music" | null>(null);
   const [copilot, setCopilot] = React.useState(false);
   const music = useRoomMusic();
@@ -262,7 +264,18 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
   const broadcastQa = (m: Parameters<typeof applyQa>[0]) => {
     applyQa(m);
     sendQa(encoder.encode(JSON.stringify(m)), { reliable: true });
-  };
+  };  React.useEffect(() => {
+    for (const m of chatMessages) {
+      const id = `chat-${m.id ?? m.timestamp}`;
+      if (caught.current.has(id)) continue;
+      caught.current.add(id);
+      const text = (m.message ?? "").trim();
+      if (!/\?\s*$/.test(text) || text.length < 6) continue;
+      applyQa({ kind: "ask", id, text: text.slice(0, 300), by: m.from?.isLocal ? localParticipant.name || "You" : m.from?.name || "Guest" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chatMessages]);
+
 
   const { send: sendHand } = useDataChannel("hand", (msg) => {
     const { up } = JSON.parse(decoder.decode(msg.payload)) as { up: boolean };
@@ -325,7 +338,19 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
   const zora = useZora();
   const meeting = zora.meetings.find((m) => m.room === roomName);
   const agenda = meeting?.agenda ?? [];
-  const [topic, setTopic] = React.useState(0);
+  const [topic, setTopicLocal] = React.useState(0);
+  // The agenda position is shared: when the host moves on, everyone's bar moves.
+  const { send: sendTopic } = useDataChannel("agenda", (msg) => {
+    try {
+      setTopicLocal(Number(JSON.parse(decoder.decode(msg.payload)).topic) || 0);
+    } catch {}
+  });
+  const setTopic = (fn: (t: number) => number) =>
+    setTopicLocal((t) => {
+      const n = fn(t);
+      sendTopic(encoder.encode(JSON.stringify({ topic: n })), { reliable: true }).catch(() => {});
+      return n;
+    });
   const [clock, setClock] = React.useState("");
   React.useEffect(() => {
     const tick = () => setClock(new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false }));
@@ -398,9 +423,9 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
       {/* Figma: the bar at the top shows where the agenda is, and the time. Hosts tap it to move to the next topic. */}
       <header className="px-4 pt-3 pb-2 sm:px-5">
         <button
-          onClick={() => agenda.length > 1 && setTopic((t) => (t + 1) % agenda.length)}
+          onClick={() => amHost && agenda.length > 1 && setTopic((t) => (t + 1) % agenda.length)}
           className="mx-auto flex h-12 w-full items-center gap-3 rounded-full bg-stage-tile px-5 text-left lg:w-fit lg:min-w-[280px]"
-          aria-label={agenda.length > 1 ? "Next topic" : undefined}
+          aria-label={amHost && agenda.length > 1 ? "Next topic" : undefined}
         >
           {agenda.length > 0 && (
             <span className="flex gap-1" aria-hidden>
@@ -479,7 +504,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
               ) : panel === "qa" ? (
                 <>
                   <div className="flex-1 overflow-y-auto px-4">
-                    {questions.length === 0 && <p className="text-sm text-muted-foreground">No questions yet. Ask the first one.</p>}
+                    {questions.length === 0 ? <p className="py-2 text-sm text-ink-muted">No questions yet. Ask one here, or in the chat with a “?”.</p> : <p className="pt-1 pb-0.5 text-[13px] text-ink-muted">Questions from here and from the chat</p>}
                     {[...questions]
                       .sort((a, b) => b.voters.length - a.voters.length)
                       .map((q) => {

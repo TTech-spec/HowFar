@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { PersonAvatar, ZIcon } from "@/components/app/zora";
 import { type Item, first, toggleItem } from "@/lib/zora";
@@ -22,9 +23,13 @@ export function ItemRow({ item, compact }: { item: Item; compact?: boolean }) {
   return (
     <div className="flex items-center gap-3.5 border-b border-line py-3.5 last:border-b-0">
       {mine ? (
-        <button onClick={() => toggleItem(item)} aria-label={done ? "Mark not done" : "Mark done"} aria-pressed={done} className={cn("grid size-7 shrink-0 place-items-center rounded-full", done ? "bg-ink text-background" : "border-2 border-line-strong")}>
-          {done && <ZIcon name="check" className="size-3.5" />}
-        </button>
+        <motion.button whileTap={{ scale: 0.85 }} onClick={(e) => (e.stopPropagation(), toggleItem(item))} aria-label={done ? "Mark not done" : "Mark done"} aria-pressed={done} className={cn("grid size-7 shrink-0 place-items-center rounded-full transition-colors", done ? "bg-ink text-background" : "border-2 border-line-strong")}>
+          {done && (
+            <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 520, damping: 20 }} className="grid">
+              <ZIcon name="check" className="size-3.5" />
+            </motion.span>
+          )}
+        </motion.button>
       ) : (
         <button onClick={() => toggleItem(item)} aria-label="Mark done" className="relative shrink-0">
           <PersonAvatar name={item.assignee_name!} size={28} className={done ? "opacity-40" : undefined} />
