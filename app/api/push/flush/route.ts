@@ -7,9 +7,19 @@ import { clientIp, rateLimit } from "@/lib/server/security";
  * happens (an invite, a reply, a booking), so alerts arrive without a database webhook.
  * It returns nothing about the notifications themselves.
  */
+export const dynamic = "force-dynamic";
+
 export async function POST(request: Request) {
   const rl = rateLimit(`push-flush:${clientIp(request)}`, 40, 60_000);
   if (!rl.ok) return NextResponse.json({ ok: false }, { status: 429 });
   const out = await flushPushes();
   return NextResponse.json({ ok: !out.skipped });
+}
+
+/** Open in a browser to send waiting alerts now and see why not, if it can't. Shows counts only. */
+export async function GET(request: Request) {
+  const rl = rateLimit(`push-flush:${clientIp(request)}`, 40, 60_000);
+  if (!rl.ok) return NextResponse.json({ ok: false, reason: "Too many tries. Wait a minute." }, { status: 429 });
+  const out = await flushPushes();
+  return NextResponse.json({ ok: !out.skipped, waiting: out.waiting, sent: out.sent, reason: out.reason ?? null }, { headers: { "Cache-Control": "no-store" } });
 }

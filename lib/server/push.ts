@@ -78,9 +78,10 @@ export async function pushNotification(r: Row) {
 }
 
 /** Send every recent notification that hasn't reached a phone yet. Safe to call often. */
-export async function flushPushes() {
+export async function flushPushes(): Promise<{ sent: number; waiting: number; skipped: boolean; reason?: string }> {
   const admin = getAdmin();
-  if (!admin || !(await vapidKeys())) return { sent: 0, skipped: true };
+  if (!admin) return { sent: 0, waiting: 0, skipped: true, reason: "SUPABASE_SERVICE_ROLE_KEY is not set for this deployment" };
+  if (!(await vapidKeys())) return { sent: 0, waiting: 0, skipped: true, reason: "no alert keys (run migration 0021)" };
   const { data, error } = await admin
     .from("notifications")
     .select("id, user_id, title, body, href")
@@ -88,8 +89,8 @@ export async function flushPushes() {
     .gte("created_at", new Date(Date.now() - 15 * 60000).toISOString())
     .order("created_at")
     .limit(60);
-  if (error) return { sent: 0, skipped: true };
+  if (error) return { sent: 0, waiting: 0, skipped: true, reason: error.message };
   let sent = 0;
   for (const r of (data as Row[]) ?? []) sent += (await pushNotification(r)).sent;
-  return { sent, skipped: false };
+  return { sent, waiting: (data ?? []).length, skipped: false };
 }
