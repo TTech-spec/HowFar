@@ -240,7 +240,8 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
   }, []);
 
   const { send: sendReaction } = useDataChannel("reaction", (msg) => spawn(decoder.decode(msg.payload)));
-  const applyQa = React.useCallback((m: { kind: "ask"; id: string; text: string; by: string } | { kind: "vote"; id: string; voter: string }) => {
+  const applyQa = React.useCallback((m: { kind: "ask"; id: string; text: string; by: string } | { kind: "vote"; id: string; voter: string } | { kind: "close"; id: string }) => {
+    if (m.kind === "close") return setQuestions((qs) => qs.filter((q) => q.id !== m.id));
     if (m.kind === "ask") setQuestions((qs) => (qs.some((q) => q.id === m.id) ? qs : [...qs, { id: m.id, text: m.text, by: m.by, voters: [] }]));
     else setQuestions((qs) => qs.map((q) => (q.id === m.id ? { ...q, voters: q.voters.includes(m.voter) ? q.voters.filter((v) => v !== m.voter) : [...q.voters, m.voter] } : q)));
   }, []);
@@ -398,7 +399,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
       <header className="px-4 pt-3 pb-2 sm:px-5">
         <button
           onClick={() => agenda.length > 1 && setTopic((t) => (t + 1) % agenda.length)}
-          className="mx-auto flex h-12 w-full max-w-3xl items-center gap-3 rounded-full bg-stage-tile px-4 text-left"
+          className="mx-auto flex h-12 w-full items-center gap-3 rounded-full bg-stage-tile px-5 text-left lg:w-fit lg:min-w-[280px]"
           aria-label={agenda.length > 1 ? "Next topic" : undefined}
         >
           {agenda.length > 0 && (
@@ -453,7 +454,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 30 }}
               transition={{ type: "spring", stiffness: 380, damping: 34 }}
-              className="fixed inset-x-0 bottom-0 z-30 flex h-[72dvh] flex-col rounded-t-[34px] bg-background text-foreground lg:static lg:h-auto lg:w-[380px] lg:rounded-[28px]"
+              className="call-panel fixed inset-x-0 bottom-0 z-30 flex h-[72dvh] flex-col rounded-t-[34px] bg-background text-foreground lg:static lg:h-auto lg:w-[360px] lg:rounded-[28px]"
             >
               <span className="mx-auto mt-3 block h-[5px] w-10 shrink-0 rounded-full bg-line-strong lg:hidden" />
               <div className="flex items-center gap-2 px-4 pt-3 pb-2">
@@ -494,9 +495,17 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                               <ArrowBigUp className="size-4" />
                               {q.voters.length}
                             </button>
-                            <div className="min-w-0">
-                              <p className="text-sm break-words">{q.text}</p>
-                              <p className="mt-1 text-xs text-muted-foreground">{q.by}</p>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[15px] leading-snug break-words">{q.text}</p>
+                              <div className="mt-2 flex items-center gap-2">
+                                <span className="flex-1 truncate text-[13px] text-ink-muted">{q.by}</span>
+                                {amHost && (
+                                  <>
+                                    <button onClick={() => broadcastQa({ kind: "close", id: q.id })} className="h-9 px-2 text-[13px] text-ink-muted">Dismiss</button>
+                                    <button onClick={() => broadcastQa({ kind: "close", id: q.id })} className="h-9 rounded-full bg-ink px-3.5 text-[13px] font-semibold text-background">Answered</button>
+                                  </>
+                                )}
+                              </div>
                             </div>
                           </motion.div>
                         );
@@ -638,7 +647,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
 
       <footer className="px-4 pt-2 pb-[max(env(safe-area-inset-bottom),16px)] sm:px-5">
         <NowPlayingBar music={music} onOpen={() => setPanel("music")} />
-        <div className="mx-auto flex max-w-md items-center justify-between gap-2">
+        <div className="mx-auto flex max-w-md items-center justify-between gap-2 lg:w-fit lg:max-w-none lg:justify-center lg:gap-3">
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => toggle("mic")} aria-label={isMicrophoneEnabled ? "Mute" : "Unmute"} className={btn(false, !isMicrophoneEnabled)}>
             {isMicrophoneEnabled ? <Mic /> : <MicOff />}
           </motion.button>
@@ -669,11 +678,28 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
               ))}
             </PopoverContent>
           </Popover>
+          {canShare && (
+            <motion.button whileTap={{ scale: 0.9 }} onClick={() => toggle("screen")} aria-label="Share screen" aria-pressed={isScreenShareEnabled} className={cn(btn(isScreenShareEnabled), "max-lg:hidden")}>
+              <MonitorUp />
+            </motion.button>
+          )}
+          <motion.button
+            whileTap={{ scale: 0.9 }}
+            aria-label={myHand ? "Lower hand" : "Raise hand"}
+            aria-pressed={myHand}
+            onClick={() => {
+              setHands((h) => ({ ...h, [me]: !myHand }));
+              sendHand(encoder.encode(JSON.stringify({ up: !myHand })), { reliable: true });
+            }}
+            className={cn(btn(myHand), "max-lg:hidden")}
+          >
+            <Hand />
+          </motion.button>
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => setMoreOpen(true)} aria-label="More" className={btn(false)}>
             <MoreHorizontal />
             {(unread > 0 || (poll && !poll.closed)) && <span className="absolute top-0 right-0 size-3.5 rounded-full bg-brand ring-2 ring-stage" />}
           </motion.button>
-          <button onClick={() => setWrap(true)} className="h-14 rounded-full bg-destructive px-6 text-[15px] font-semibold text-white hover:bg-destructive/90">
+          <button onClick={() => setWrap(true)} className="h-14 rounded-full bg-destructive px-6 lg:ml-3 text-[15px] font-semibold text-white hover:bg-destructive/90">
             Leave
           </button>
         </div>

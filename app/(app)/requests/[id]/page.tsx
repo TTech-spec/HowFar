@@ -55,30 +55,31 @@ export default function RequestPage() {
   return (
     <FlowScreen
       close
+      className="lg:max-w-[760px]"
       onBack={() => router.push("/dashboard")}
       footer={
         mine ? null : (
-          <div className="flex gap-2">
+          <div className="flex gap-2 lg:mx-auto lg:w-[420px]">
             <Button size="xl" variant="secondary" disabled={busy} onClick={() => answer(null)}>Decline</Button>
             <Button size="xl" className="flex-1" disabled={!pick || busy} onClick={() => answer(pick)}>{pick ? `Accept ${new Date(pick).toLocaleDateString(undefined, { weekday: "short" })} ${fmtTime(pick)}` : "Pick a time"}</Button>
           </div>
         )
       }
     >
-      <div className="flex flex-col items-center text-center">
+      <div className="flex flex-col items-center text-center lg:pt-10">
         <PersonAvatar name={mine ? r.to_name : r.from_name} size={72} />
         <h1 className="mt-4 text-[26px] font-bold tracking-[-0.6px]">{mine ? `You asked ${first(r.to_name)}` : `${first(r.from_name)} wants to meet`}</h1>
         {r.about && <p className="mt-1.5 text-[15px] text-ink-muted">“{r.about}”</p>}
       </div>
-      <SectionLabel className="mt-6">{mine ? `Waiting for ${first(r.to_name)} to pick` : "Pick a time"} · {r.duration_min} min</SectionLabel>
-      <div className="mt-2 flex flex-col gap-2">
+      <SectionLabel className="mt-6 lg:text-center">{mine ? `Waiting for ${first(r.to_name)} to pick` : "Pick a time"} · {r.duration_min} min</SectionLabel>
+      <div className="mt-2 flex flex-col gap-2 lg:mt-4 lg:flex-row lg:justify-center lg:gap-3">
         {r.options.map((o) => {
           const on = pick === o;
           return (
-            <button key={o} disabled={mine} onClick={() => setPick(o)} className={cn("flex h-[58px] items-center justify-between rounded-lg border-2 bg-surface px-4 text-left text-base font-medium", on ? "border-brand" : "border-transparent")}>
+            <button key={o} disabled={mine} onClick={() => setPick(o)} className={cn("flex h-[58px] items-center justify-between rounded-lg border-2 bg-surface px-4 text-left text-base font-medium lg:h-20 lg:w-[168px] lg:justify-center lg:text-center", on ? "border-brand lg:border-ink lg:bg-ink lg:text-background" : "border-transparent")}>
               {fmtDayTime(o)}
               {!mine && (
-                <span className={cn("grid size-6 place-items-center rounded-full", on ? "bg-brand text-white" : "border-2 border-line-strong")}>{on && <ZIcon name="check" className="size-3.5" />}</span>
+                <span className={cn("grid size-6 place-items-center rounded-full lg:hidden", on ? "bg-brand text-white" : "border-2 border-line-strong")}>{on && <ZIcon name="check" className="size-3.5" />}</span>
               )}
             </button>
           );

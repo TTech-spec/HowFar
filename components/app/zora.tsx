@@ -1,3 +1,4 @@
+"use client";
 import * as React from "react";
 import { cn, initials } from "@/lib/utils";
 
@@ -59,4 +60,17 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
       ))}
     </div>
   );
+}
+
+/** True on screens wide enough for the desktop layouts (same breakpoint as the sidebar). */
+export function useIsDesktop() {
+  const [desktop, setDesktop] = React.useState(false);
+  React.useEffect(() => {
+    const m = window.matchMedia("(min-width: 1024px)");
+    const on = () => setDesktop(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return desktop;
 }

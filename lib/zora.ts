@@ -11,7 +11,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
  */
 
 export type AgendaTopic = { title: string; mins: number; state?: "covered" | "moved" | null };
-export type Repeats = "never" | "daily" | "weekly" | "monthly";
+export type Repeats = "never" | "daily" | "weekly" | "biweekly" | "monthly";
 export type Meeting = {
   room: string;
   host_id: string | null;
@@ -22,6 +22,8 @@ export type Meeting = {
   agenda: AgendaTopic[];
   decisions: string[];
   repeats: Repeats;
+  /** One-off moves in a series, keyed by the original date (YYYY-MM-DD). */
+  overrides: Record<string, string>;
   share_by_link: boolean;
   group_id: string | null;
   cancelled_at: string | null;
@@ -31,7 +33,7 @@ export type Meeting = {
   ended_at: string | null;
   created_at: string;
 };
-export type Invite = { id: string; owner_id: string; room: string; contact_id: string | null; name: string; email: string | null; status: "pending" | "accepted" | "declined"; suggested_for: string | null; responded_at: string | null; created_at: string };
+export type Invite = { id: string; owner_id: string; room: string; contact_id: string | null; name: string; email: string | null; status: "pending" | "accepted" | "declined"; suggested_for: string | null; responded_at: string | null; created_at: string; only_for?: string | null };
 export type MeetRequest = { id: string; from_id: string; from_name: string; to_contact_id: string | null; to_name: string; to_email: string | null; about: string | null; duration_min: number; options: string[]; status: "pending" | "accepted" | "declined"; picked_for: string | null; room: string | null; created_at: string };
 export type Item = { id: string; owner_id: string; room: string | null; meeting_title: string | null; title: string; assignee_name: string | null; due_on: string | null; done_at: string | null; created_at: string };
 export type Contact = { id: string; owner_id: string; name: string; email: string | null; phone: string | null; created_at: string };
@@ -82,7 +84,7 @@ function seed(): Tables {
   const choir: Group = { id: uid(), owner_id: me, name: "Grace Chapel Choir", created_at: at(-40, 9) };
   const brand: Group = { id: uid(), owner_id: me, name: "Brand team", created_at: at(-20, 9) };
   const gm = (g: Group, x: Contact): GroupMember => ({ id: uid(), owner_id: me, group_id: g.id, contact_id: x.id });
-  const m = (title: string, when: string, extra: Partial<Meeting> = {}): Meeting => ({ room: newRoom(), host_id: me, title, scheduled_for: when, duration_min: 30, purpose: null, agenda: [], decisions: [], repeats: "never", share_by_link: true, group_id: null, cancelled_at: null, cancel_note: null, booking_id: null, started_at: null, ended_at: null, created_at: at(-7, 9), ...extra });
+  const m = (title: string, when: string, extra: Partial<Meeting> = {}): Meeting => ({ room: newRoom(), host_id: me, title, scheduled_for: when, duration_min: 30, purpose: null, agenda: [], decisions: [], repeats: "never", overrides: {}, share_by_link: true, group_id: null, cancelled_at: null, cancel_note: null, booking_id: null, started_at: null, ended_at: null, created_at: at(-7, 9), ...extra });
   const soon = new Date(Date.now() + 40 * 60000);
   soon.setSeconds(0, 0);
   const launch = m("Launch date", soon.toISOString(), { agenda: [{ title: "Launch date", mins: 30 }] });
@@ -131,7 +133,7 @@ const tablesOf = (s: State): Tables => Object.fromEntries(TABLES.map((t) => [t, 
 
 /* ---------- loading ---------- */
 
-const normMeeting = (m: Partial<Meeting>): Meeting => ({ room: "", host_id: null, title: "Meeting", scheduled_for: null, duration_min: 30, purpose: null, repeats: "never", share_by_link: true, group_id: null, cancelled_at: null, cancel_note: null, booking_id: null, started_at: null, ended_at: null, created_at: new Date().toISOString(), ...m, agenda: Array.isArray(m.agenda) ? m.agenda : [], decisions: Array.isArray(m.decisions) ? m.decisions : [] });
+const normMeeting = (m: Partial<Meeting>): Meeting => ({ room: "", host_id: null, title: "Meeting", scheduled_for: null, duration_min: 30, purpose: null, repeats: "never", share_by_link: true, group_id: null, cancelled_at: null, cancel_note: null, booking_id: null, started_at: null, ended_at: null, created_at: new Date().toISOString(), ...m, agenda: Array.isArray(m.agenda) ? m.agenda : [], decisions: Array.isArray(m.decisions) ? m.decisions : [], overrides: m.overrides && typeof m.overrides === "object" ? m.overrides : {} });
 
 let warned = false;
 function dbError(what: string, error: { message: string; code?: string }) {
@@ -268,7 +270,11 @@ export async function moveMeeting(room: string, when: Date) {
   await Promise.all(state.meeting_invites.filter((i) => i.room === room && i.suggested_for).map((i) => update("meeting_invites", i.id, { suggested_for: null })));
 }
 export const cancelMeeting = (room: string, note: string) => update("meetings", room, { cancelled_at: now(), cancel_note: note.trim() || null });
-export const answerInvite = (id: string, status: "accepted" | "declined") => update("meeting_invites", id, { status, suggested_for: null, responded_at: now() });
+export const answerInvite = (id: string, status: "accepted" | "declined", onlyFor?: Date | null) => update("meeting_invites", id, { status, suggested_for: null, responded_at: now(), only_for: onlyFor ? onlyFor.toISOString() : null });
+/** Move just one date of a series; every other date stays where it was. */
+export async function moveOneDate(m: Meeting, occurrence: number, when: Date) {
+  await update("meetings", m.room, { overrides: { ...m.overrides, [dateKey(occurrence)]: when.toISOString() } });
+}
 export const suggestTime = (id: string, when: Date) => update("meeting_invites", id, { suggested_for: when.toISOString(), responded_at: now() });
 export const dismissSuggestion = (id: string) => update("meeting_invites", id, { suggested_for: null });
 export async function addInvitees(room: string, people: Invitee[]) {
@@ -306,6 +312,7 @@ export async function addItem(input: { title: string; room?: string | null; meet
 }
 export const toggleItem = (item: Item) => update("items", item.id, { done_at: item.done_at ? null : now() });
 export const deleteItem = (id: string) => remove("items", id);
+export const updateItem = (id: string, patch: Partial<Item>) => update("items", id, patch);
 
 export async function createGroup(name: string, contactIds: string[]) {
   const owner = meId();
@@ -319,28 +326,41 @@ export const deleteGroup = (id: string) => remove("groups", id);
 
 /* ---------- helpers shared by the screens ---------- */
 
-const STEP: Record<Repeats, number> = { never: 0, daily: 1, weekly: 7, monthly: 30 };
-/** When a meeting next happens: repeating meetings roll forward to their next date. */
-export function nextStart(m: Meeting, from = Date.now()): number | null {
-  if (!m.scheduled_for) return null;
-  let t = Date.parse(m.scheduled_for);
-  const end = () => t + m.duration_min * 60000;
-  if (m.repeats === "never" || end() > from) return t;
+const STEP: Record<Repeats, number> = { never: 0, daily: 1, weekly: 7, biweekly: 14, monthly: 30 };
+export const dateKey = (t: number | Date) => {
   const d = new Date(t);
-  while (end() <= from) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+/** The series date (before any one-off move) that is next up. */
+export function nextOccurrence(m: Meeting, from = Date.now()): number | null {
+  if (!m.scheduled_for) return null;
+  const len = m.duration_min * 60000;
+  const d = new Date(m.scheduled_for);
+  const actual = () => Date.parse(m.overrides?.[dateKey(d)] ?? d.toISOString());
+  if (m.repeats === "never") return d.getTime();
+  for (let i = 0; i < 400 && actual() + len <= from; i++) {
     if (m.repeats === "monthly") d.setMonth(d.getMonth() + 1);
     else d.setDate(d.getDate() + STEP[m.repeats]);
-    t = d.getTime();
   }
-  return t;
+  return d.getTime();
+}
+/** When a meeting next happens: repeating meetings roll forward, and a one-off move wins for its date. */
+export function nextStart(m: Meeting, from = Date.now()): number | null {
+  const occ = nextOccurrence(m, from);
+  if (occ === null) return null;
+  const moved = m.overrides?.[dateKey(occ)];
+  return moved ? Date.parse(moved) : occ;
 }
 export const isPast = (m: Meeting, from = Date.now()) => !!m.ended_at || (m.repeats === "never" && !!m.scheduled_for && Date.parse(m.scheduled_for) + m.duration_min * 60000 < from);
 export const repeatLabel = (m: Meeting) => {
   if (m.repeats === "never" || !m.scheduled_for) return "";
   if (m.repeats === "daily") return "every day";
-  if (m.repeats === "monthly") return "monthly";
-  return `every ${new Date(m.scheduled_for).toLocaleDateString(undefined, { weekday: "long" })}`;
+  if (m.repeats === "monthly") return "every month";
+  const day = new Date(m.scheduled_for).toLocaleDateString(undefined, { weekday: "long" });
+  return m.repeats === "biweekly" ? `every other ${day}` : `every ${day}`;
 };
+/** Is this person in for the date that's next? "Just this week" accepts only count for their date. */
+export const isIn = (i: Invite, start: number | null) => i.status === "accepted" && (!i.only_for || (start !== null && Math.abs(Date.parse(i.only_for) - start) < 12 * 3600000));
 const part = (t: number | string | Date, o: Intl.DateTimeFormatOptions) => new Date(t).toLocaleDateString(undefined, o);
 /** "Tue 25" */
 export const fmtDay = (t: number | string | Date) => `${part(t, { weekday: "short" })} ${new Date(t).getDate()}`;

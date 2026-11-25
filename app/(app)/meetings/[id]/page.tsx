@@ -5,23 +5,24 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Ban, Pencil, RefreshCw, Share } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { AvatarStack, PersonAvatar, SectionLabel, ZIcon } from "@/components/app/zora";
+import { AvatarStack, PersonAvatar, SectionLabel, ZIcon, useIsDesktop } from "@/components/app/zora";
 import { Chip, DayStrip, Done, FlowScreen, FlowTitle, Primary, Rings, Secondary, TimeGrid } from "@/components/app/flow";
 import { ItemRow } from "@/components/app/item-row";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { type AttendanceRow, loadAttendance, meetingUrl } from "@/lib/meetings";
-import { type Meeting, type Repeats, addItem, answerInvite, createMeeting, cancelMeeting, dismissSuggestion, first, fmtDate, fmtDay, fmtDayTime, fmtTime, isPast, moveMeeting, nextStart, suggestTime, updateMeeting, useZora } from "@/lib/zora";
+import { type Meeting, type Repeats, addItem, answerInvite, createMeeting, cancelMeeting, dismissSuggestion, first, fmtDate, fmtDay, fmtDayTime, fmtTime, isIn, isPast, moveMeeting, moveOneDate, nextOccurrence, nextStart, repeatLabel, suggestTime, updateMeeting, useZora } from "@/lib/zora";
 
-const REPEATS: Repeats[] = ["never", "daily", "weekly", "monthly"];
-const REPEAT_LABEL: Record<Repeats, string> = { never: "Never", daily: "Every day", weekly: "Every week", monthly: "Every month" };
+const REPEATS: Repeats[] = ["never", "weekly", "biweekly", "monthly"];
+const REPEAT_LABEL: Record<Repeats, string> = { never: "Never", daily: "Every day", weekly: "Every week", biweekly: "Every 2 weeks", monthly: "Every month" };
 type Mode = "page" | "who" | "move" | "moved" | "edit" | "suggest" | "in" | "wrap" | "yours" | "recap" | "next" | "came";
 
 function MeetingPageInner() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const z = useZora();
+  const desktop = useIsDesktop();
   const m = z.meetings.find((x) => x.room === id);
   const search = useSearchParams();
   // Arriving straight from the call: start on "That's a wrap".
@@ -40,6 +41,7 @@ function MeetingPageInner() {
   const [topic, setTopic] = React.useState("");
   const [newItem, setNewItem] = React.useState("");
   const [decision, setDecision] = React.useState("");
+  const [scope, setScope] = React.useState<"one" | "all" | null>(null);
 
   if (z.loading) return <div className="min-h-[60vh]" aria-busy />;
   if (!m)
@@ -52,9 +54,10 @@ function MeetingPageInner() {
   const host = m.host_id === z.me?.id;
   const invites = z.meeting_invites.filter((i) => i.room === m.room);
   const myInvite = invites.find((i) => i.owner_id !== z.me?.id && i.email && i.email === z.me?.email);
-  const coming = invites.filter((i) => i.status === "accepted");
-  const suggestion = invites.find((i) => i.suggested_for);
   const start = nextStart(m);
+  const coming = invites.filter((i) => isIn(i, start));
+  const suggestion = invites.find((i) => i.suggested_for);
+  const series = m.repeats !== "never";
   const past = isPast(m);
   const items = z.items.filter((i) => i.room === m.room);
   const whenLine = start ? `${fmtDate(start)} · ${fmtTime(start)} · ${m.duration_min} min` : "Open link · anytime";
@@ -92,12 +95,26 @@ function MeetingPageInner() {
   /* ----- Flow 7.3–7.4: the host moves it ----- */
   if (mode === "move")
     return (
-      <FlowScreen onBack={() => setMode("page")} footer={<Primary disabled={!slot} onClick={() => run(() => moveMeeting(m.room, slot!), () => setMode("moved"))}>{slot ? `Move to ${fmtDay(slot)}, ${fmtTime(slot)}` : "Pick a time"}</Primary>}>
+      <FlowScreen onBack={() => setMode("page")} footer={<Primary disabled={!slot} onClick={() => (series ? setScope("one") : run(() => moveMeeting(m.room, slot!), () => setMode("moved")))}>{slot ? `Move to ${fmtDay(slot)}, ${fmtTime(slot)}` : "Pick a time"}</Primary>}>
         <p className="text-sm text-ink-muted">{m.title}</p>
         <FlowTitle>Move it to…</FlowTitle>
         <div className="mt-5"><DayStrip value={day} onChange={setDay} marked={(d) => !!slot && slot.toDateString() === d.toDateString()} /></div>
         <div className="mt-3"><TimeGrid day={day} selected={(d) => slot?.getTime() === d.getTime()} onPick={setSlot} busy={busy} /></div>
         <p className="mt-4 text-[13px] leading-snug text-ink-muted">Everyone’s accept carries over. Anyone who can’t make the new time can say so.</p>
+        {/* Flow 9.4: change one week or all */}
+        <Dialog open={!!scope} onOpenChange={(o) => !o && setScope(null)}>
+          <DialogContent showClose={false} className="mx-2 mb-2 w-auto gap-2 rounded-[34px] bg-background sm:mx-0 sm:mb-0 sm:w-full">
+            <DialogTitle>Move to {slot ? fmtTime(slot) : ""} for…</DialogTitle>
+            <DialogDescription className="sr-only">Choose whether to move one date or the whole series.</DialogDescription>
+            {slot && ([["one", `Just ${fmtDate(slot)}`, `Every other date stays at ${start ? fmtTime(start) : "its time"}`], ["all", `${REPEAT_LABEL[m.repeats]} from ${fmtDate(slot)}`, ""]] as const).map(([v, label, sub]) => (
+              <button key={v} role="radio" aria-checked={scope === v} onClick={() => setScope(v)} className="flex min-h-[60px] items-center gap-3 rounded-lg bg-surface px-4 py-3 text-left">
+                <span className="flex-1"><span className="block text-base font-semibold">{label}</span>{sub && <span className="block text-[13px] text-ink-muted">{sub}</span>}</span>
+                <span className={cn("grid size-[26px] place-items-center rounded-full border-2", scope === v ? "border-brand" : "border-line-strong")}>{scope === v && <span className="size-3 rounded-full bg-brand" />}</span>
+              </button>
+            ))}
+            <Primary className="mt-2" onClick={() => run(() => (scope === "one" ? moveOneDate(m, nextOccurrence(m)!, slot!) : moveMeeting(m.room, slot!)), () => { setScope(null); setMode("moved"); })}>Save and tell everyone</Primary>
+          </DialogContent>
+        </Dialog>
       </FlowScreen>
     );
   if (mode === "moved")
@@ -184,16 +201,23 @@ function MeetingPageInner() {
     return (
       <FlowScreen close onBack={() => router.push("/dashboard")} footer={
         <>
-          <Primary onClick={() => run(() => answerInvite(myInvite.id, "accepted"), () => setMode("in"))}>Accept</Primary>
+          <Primary onClick={() => run(() => answerInvite(myInvite.id, "accepted"), () => setMode("in"))}>{series ? `Accept ${REPEAT_LABEL[m.repeats].toLowerCase()}` : "Accept"}</Primary>
           <div className="flex gap-2">
-            <Secondary onClick={() => setMode("suggest")}>Suggest a time</Secondary>
+            {series ? <Secondary onClick={() => run(() => answerInvite(myInvite.id, "accepted", start ? new Date(start) : null), () => setMode("in"))}>Just this {m.repeats === "monthly" ? "month" : "week"}</Secondary> : <Secondary onClick={() => setMode("suggest")}>Suggest a time</Secondary>}
             <Secondary onClick={() => run(() => answerInvite(myInvite.id, "declined"), () => { toast("Declined"); router.push("/dashboard"); })}>Decline</Secondary>
           </div>
         </>
       }>
         <p className="text-sm text-ink-muted">You’re invited</p>
         <h1 className="mt-3 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{m.title}</h1>
-        {start && <p className="mt-1.5 font-display text-xl font-bold text-accent-text">{fmtDayTime(start)}</p>}
+        {start && <p className="mt-1.5 font-display text-xl font-bold text-accent-text">{series ? `${repeatLabel(m).replace(/^e/, "E")} · ${fmtTime(start)}` : fmtDayTime(start)}</p>}
+        {invites.length > 1 && <div className="mt-3 flex items-center gap-2.5"><AvatarStack names={invites.map((i) => i.name)} size={30} max={3} /><span className="text-sm text-ink-muted">{invites.length - 1} others</span></div>}
+        {series && (
+          <div className="mt-4 flex gap-3 rounded-lg bg-surface p-4 text-[15px] leading-snug">
+            <RefreshCw className="mt-0.5 size-5 shrink-0 text-brand" strokeWidth={1.75} />
+            Accept once for every {m.repeats === "monthly" ? "month" : "week"}. Skip any one you can’t make.
+          </div>
+        )}
         {myInvite.suggested_for && <p className="mt-2 text-sm text-ink-muted">You suggested {fmtDayTime(myInvite.suggested_for)}.</p>}
         {m.agenda.length > 0 && (
           <>
@@ -358,6 +382,101 @@ function MeetingPageInner() {
           ))}
         </div>
       </FlowScreen>
+    );
+  }
+
+  /* ----- Desktop, after the meeting: wrap, recap and the next one side by side ----- */
+  if (past && desktop && ["page", "wrap", "yours", "recap", "next"].includes(mode)) {
+    const base = new Date(Date.parse(m.scheduled_for ?? m.created_at) + 7 * 86400000);
+    const when = nextDraft ?? (base.getTime() > Date.now() ? base : new Date(Date.now() + 7 * 86400000));
+    const nextTitle = notCovered[0]?.title ?? m.title;
+    return (
+      <div className="flex min-h-[calc(100dvh-4.5rem)] items-stretch gap-8">
+        <section className="flex w-[340px] shrink-0 flex-col">
+          <div className="flex flex-col items-center text-center">
+            <div className="relative grid size-[276px] place-items-center">
+              <span className="absolute inset-0 rounded-full border border-brand/15" />
+              <span className="absolute inset-[28px] rounded-full border border-brand/25" />
+              <span className="absolute inset-[56px] rounded-full border-[1.5px] border-brand/40" />
+              <span className="relative">
+                <span className="block font-display text-[56px] leading-none font-bold tracking-[-2px] tabular-nums">{minutes}</span>
+                <span className="mt-2 block text-sm text-ink-muted">minutes · {Math.max(attendance.length, coming.length + 1)} people</span>
+              </span>
+            </div>
+            <h1 className="mt-5 text-[28px] font-bold tracking-[-0.6px]">That’s a wrap.</h1>
+          </div>
+          <div className="mt-5 grid grid-cols-3 gap-2">
+            {[[m.decisions.length, "decisions", false], [mine.filter((i) => !i.done_at).length, "yours", true], [notCovered.length, "for next", false]].map(([n, label, accent]) => (
+              <div key={label as string} className="rounded-lg bg-surface py-4 text-center">
+                <p className={cn("font-display text-[22px] font-bold tabular-nums", accent && "text-accent-text")}>{n as number}</p>
+                <p className="text-[13px] text-ink-muted">{label as string}</p>
+              </div>
+            ))}
+          </div>
+          <button onClick={() => setMode("came")} className="mt-auto flex h-[72px] items-center gap-3.5 rounded-lg bg-surface px-3.5 text-left">
+            <span className="grid size-11 place-items-center rounded-sm bg-ink text-background"><ZIcon name="tab-groups" className="size-5" /></span>
+            <span className="flex-1"><span className="block text-[15px] font-semibold">Who came</span><span className="block text-[13px] text-ink-muted">{invites.length ? `${cameCount} of ${invites.length} invited` : "Open the register"}</span></span>
+            <span className="text-sm font-semibold text-accent-text">See</span>
+          </button>
+        </section>
+
+        <section className="flex min-w-0 flex-1 flex-col">
+          <p className="text-sm text-ink-muted">{m.title} · {new Date(m.scheduled_for ?? m.created_at).toLocaleDateString(undefined, { weekday: "long" })}</p>
+          <h2 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">Recap</h2>
+          <SectionLabel className="mt-5">Decided</SectionLabel>
+          <div className="mt-2 rounded-lg bg-surface px-[18px]">
+            {m.decisions.map((dx, i) => (
+              <div key={i} className="flex items-center gap-3 border-b border-line py-3.5">
+                <span className="flex-1 text-base">{dx}</span>
+                <button className="text-[13px] text-ink-muted" onClick={() => run(() => updateMeeting(m.room, { decisions: m.decisions.filter((_, k) => k !== i) }))}>Remove</button>
+              </div>
+            ))}
+            <form className="flex h-[52px] items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (decision.trim()) run(() => updateMeeting(m.room, { decisions: [...m.decisions, decision.trim()] }), () => setDecision("")); }}>
+              <ZIcon name="plus-sm" className="size-[18px] text-ink-muted" />
+              <input value={decision} onChange={(e) => setDecision(e.target.value)} placeholder="Add what was decided" className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-muted" />
+            </form>
+          </div>
+          <SectionLabel className="mt-6">Items</SectionLabel>
+          <div className="mt-2 rounded-lg bg-surface px-5">
+            {items.map((i) => <ItemRow key={i.id} item={i} compact />)}
+            <form className="flex h-[52px] items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (newItem.trim()) run(() => addItem({ title: newItem, room: m.room, meetingTitle: m.title }), () => setNewItem("")); }}>
+              <ZIcon name="plus-sm" className="size-[18px] text-ink-muted" />
+              <input value={newItem} onChange={(e) => setNewItem(e.target.value)} placeholder="Add something you owe" className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-muted" />
+            </form>
+          </div>
+          <div className="mt-auto flex items-center gap-3 rounded-lg bg-surface-sunk px-4 py-3">
+            <span className="flex-1 text-sm leading-snug text-ink-muted">Anyone who was there can fix this recap.</span>
+            <button onClick={() => navigator.clipboard.writeText([`${m.title} recap`, ...m.decisions.map((d) => `• ${d}`)].join("\n")).then(() => toast.success("Recap copied"))} className="flex h-10 items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-sm font-semibold"><Share className="size-4" strokeWidth={1.75} /> Copy recap</button>
+          </div>
+        </section>
+
+        <section className="w-[340px] shrink-0">
+          <SectionLabel>{host && invites.length ? "Your next one is ready" : "Next"}</SectionLabel>
+          {host ? (
+            <div className="mt-3 rounded-xl bg-surface p-5">
+              <p className="font-display text-[22px] font-bold tracking-[-0.4px]">{nextTitle}</p>
+              {invites.length > 0 && <div className="mt-3"><AvatarStack names={invites.map((i) => i.name)} size={32} ring max={6} /></div>}
+              <label className="mt-4 flex h-12 items-center gap-3 rounded-md bg-background px-3.5">
+                <ZIcon name="calendar-sm" className="size-5 text-brand" />
+                <span className="flex-1 text-[15px] font-semibold">{fmtDay(when)} · {fmtTime(when)}</span>
+                <span className="relative text-sm text-ink-muted">Change<input type="datetime-local" aria-label="Change the time" className="absolute inset-0 cursor-pointer opacity-0" onChange={(e) => e.target.value && setNextDraft(new Date(e.target.value))} /></span>
+              </label>
+              {notCovered.length > 0 && (
+                <div className="mt-2 flex min-h-12 items-center gap-3 rounded-md bg-background px-3.5 py-2.5">
+                  <RefreshCw className="size-5 shrink-0 text-brand" strokeWidth={1.75} />
+                  <span className="text-[15px]">Carried over: {notCovered.map((a) => a.title).join(", ")}</span>
+                </div>
+              )}
+              <Primary size="lg" className="mt-4 font-semibold" disabled={sending} onClick={async () => { setSending(true); await run(async () => { const made = await createMeeting({ title: nextTitle, when, duration: m.duration_min, agenda: notCovered.map((a) => ({ title: a.title, mins: a.mins })), groupId: m.group_id, invitees: invites.map((i) => ({ contact_id: i.contact_id, name: i.name, email: i.email })) }); toast.success("Next one sent"); router.push(`/meetings/${made.room}`); }); setSending(false); }}>
+                {sending ? "Sending…" : invites.length ? `Send to ${invites.length} ${invites.length === 1 ? "person" : "people"}` : "Create it"}
+              </Primary>
+              <button onClick={() => router.push("/dashboard")} className="mt-1 h-11 px-4 text-sm text-ink-muted">Not now</button>
+            </div>
+          ) : (
+            <p className="mt-3 rounded-lg bg-surface p-5 text-sm text-ink-muted">The host sets up the next one.</p>
+          )}
+        </section>
+      </div>
     );
   }
 

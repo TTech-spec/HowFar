@@ -131,14 +131,14 @@ function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (o
   // Figma 3.4: join from a link. Light screen: your camera, whose meeting it is, your name, Join.
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col px-6 pt-4 pb-6 lg:max-w-4xl lg:flex-row lg:items-center lg:gap-10">
-        <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="relative aspect-[342/300] w-full overflow-hidden rounded-[34px] lg:aspect-[4/3] lg:flex-1" style={{ backgroundImage: "linear-gradient(170deg, #cdb5a5 0%, #8d7178 100%)" }}>
+      <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col px-6 pt-4 pb-6 lg:max-w-[1216px] lg:flex-row lg:items-center lg:gap-14">
+        <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="lobby-preview relative aspect-[342/300] w-full overflow-hidden rounded-[34px] lg:aspect-[760/520] lg:flex-[1.9]">
           <AnimatePresence mode="wait">
             {cam ? (
               <motion.video key="cam" ref={videoRef} autoPlay playsInline muted initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 size-full -scale-x-100 object-cover" />
             ) : (
               <motion.div key="nocam" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 grid place-items-center">
-                <div className="grid size-24 place-items-center rounded-full bg-white/25 text-3xl font-semibold text-white">{initials(name || "?")}</div>
+                <div className="grid size-24 place-items-center rounded-full bg-[#5e8a7a] text-3xl font-semibold text-white lg:size-[140px] lg:text-[44px]">{initials(name || "?")}</div>
               </motion.div>
             )}
           </AnimatePresence>
@@ -153,27 +153,28 @@ function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (o
           </div>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="flex flex-1 flex-col pt-6 lg:max-w-[360px] lg:pt-0">
-          <p className="text-sm text-ink-muted">{first ? `${first}’s meeting` : "HowFar meeting"}</p>
-          <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{info?.title ?? "Join the call"}</h1>
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="flex flex-1 flex-col pt-6 lg:max-w-[400px] lg:pt-0">
+          <p className="text-sm text-ink-muted">{first ? <><span className="lg:hidden">{first}’s meeting</span><span className="hidden lg:inline">{first} invited you</span></> : "HowFar meeting"}</p>
+          <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px] lg:text-[40px] lg:tracking-[-1.2px]">{info?.title ?? "Join the call"}</h1>
           {info?.starts_at && <p className="mt-1 text-sm text-ink-muted">{new Date(info.starts_at).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}</p>}
-          <input id="display-name" aria-label="Your name" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} className="mt-5 h-14 w-full rounded-lg bg-surface px-[18px] text-base outline-none placeholder:text-ink-muted" />
+          <label htmlFor="display-name" className="mt-8 hidden text-[13px] font-semibold text-ink-muted lg:block">Your name</label>
+          <input id="display-name" aria-label="Your name" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} className="mt-5 h-14 w-full rounded-lg bg-surface px-[18px] text-base outline-none placeholder:text-ink-muted lg:mt-2 lg:border lg:border-line-strong" />
           <label className="mt-2 flex h-14 items-center gap-3 rounded-lg bg-surface px-[18px] text-[15px]">
             <WifiLow className="size-5 text-ink-muted" />
             <span className="flex-1">Data saver</span>
             <Switch checked={saver} onCheckedChange={setSaver} />
           </label>
-          <div className="mt-auto flex flex-col gap-2 pt-8">
-            <Button size="xl" className="w-full" disabled={joining || !name.trim()} onClick={() => {
+          <div className="mt-auto flex flex-col gap-2 pt-8 lg:mt-0 lg:pt-4">
+            <Button size="xl" className="w-full lg:h-14 lg:w-fit lg:text-base lg:font-medium" disabled={joining || !name.trim()} onClick={() => {
                 stopPreview();
                 onJoin({ mic, cam, saver, name: name.trim() });
               }}>
-              {joining ? "Joining…" : "Join"}
+              {joining ? "Joining…" : <><span className="lg:hidden">Join</span><span className="hidden lg:inline">Ask to join</span></>}
             </Button>
-            <button onClick={() => shareLink()} className="flex h-11 w-full items-center justify-center gap-2 text-sm font-medium text-accent-text">
+            <button onClick={() => shareLink()} className="flex h-11 w-full items-center justify-center gap-2 text-sm font-medium text-accent-text lg:w-fit">
               <Share2 className="size-4" /> Share meeting link
             </button>
-            <p className="text-center text-xs text-ink-muted">
+            <p className="text-center text-xs text-ink-muted lg:text-left">
               No account or app needed. Calls may use private AI notes. By joining you agree to the room&apos;s{" "}
               <a href="/privacy" target="_blank" className="underline">privacy notice</a>.
             </p>

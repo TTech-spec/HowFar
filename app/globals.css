@@ -233,6 +233,32 @@
   -webkit-mask: var(--zicon) center / contain no-repeat;
 }
 
+/* Join screen camera area: warm and light on phones, dark like the call on desktop. */
+.lobby-preview { background-image: linear-gradient(170deg, #cdb5a5 0%, #8d7178 100%); }
+@media (min-width: 1024px) {
+  .lobby-preview { background: radial-gradient(90% 80% at 50% 45%, #5a4852 0%, #2b222a 75%); }
+}
+
+/* On desktop the in-call side panel is dark, like the call around it. */
+@media (min-width: 1024px) {
+  .call-panel {
+    --bg: #221f26;
+    --surface: #2f2b35;
+    --surface-sunk: #2f2b35;
+    --line: #ffffff1f;
+    --line-strong: #ffffff40;
+    --ink: #f4f0ea;
+    --ink-muted: #b9b2bc;
+    --background: var(--bg);
+    --foreground: var(--ink);
+    --card: var(--surface);
+    --muted: var(--surface);
+    --muted-foreground: var(--ink-muted);
+    --border: var(--line);
+  }
+  .call-panel [role="tab"][aria-selected="true"] { background: #ffffff1f; }
+}
+
 [data-call-theme="cream"] { color: #1c1b17; }
 [data-call-theme="cream"] .text-white { color: #1c1b17; }
 [data-call-theme="cream"] .text-white\/40,
