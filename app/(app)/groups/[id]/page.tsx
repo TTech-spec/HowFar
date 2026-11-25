@@ -7,9 +7,9 @@ import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { AvatarStack, PersonAvatar, SectionLabel } from "@/components/app/zora";
-import { FlowScreen, FlowTitle, Primary } from "@/components/app/flow";
+import { FlowScreen, FlowTitle, Primary, Secondary } from "@/components/app/flow";
 import { CountUp, useGrow } from "@/components/app/fx";
-import { deleteGroup, fmtDay, fmtTime, isPast, nextStart, repeatLabel, useZora } from "@/lib/zora";
+import { createMeeting, deleteGroup, fmtDay, fmtTime, isPast, nextStart, repeatLabel, useZora } from "@/lib/zora";
 
 /** A group: who's in it, how the last meetings went, what's next, and Meet with everyone. */
 export default function GroupPage() {
@@ -21,6 +21,7 @@ export default function GroupPage() {
   const growRef = useGrow<HTMLDivElement>([z.loading]);
   // Who really joined each past call (from the call's own attendance record).
   const [joined, setJoined] = React.useState<Record<string, string[]>>({});
+  const [calling, setCalling] = React.useState(false);
   const pastRooms = z.meetings.filter((m) => m.group_id === id && !m.cancelled_at && isPast(m)).map((m) => m.room).join(",");
   React.useEffect(() => {
     const supabase = getSupabase();
@@ -45,6 +46,19 @@ export default function GroupPage() {
   const upcoming = meetings.filter((m) => !isPast(m)).sort((a, b) => (nextStart(a) ?? 0) - (nextStart(b) ?? 0));
   const past = meetings.filter((m) => isPast(m)).sort((a, b) => Date.parse(a.scheduled_for ?? a.created_at) - Date.parse(b.scheduled_for ?? b.created_at)).slice(-4);
   const inv = (room: string) => z.meeting_invites.filter((i) => i.room === room);
+  /** Start a call with the whole group right now: everyone's phone rings as soon as you're in. */
+  async function callNow() {
+    setCalling(true);
+    try {
+      const m = await createMeeting({ title: `${g!.name} call`, when: new Date(), duration: 30, groupId: g!.id, invitees: members.map((c) => ({ contact_id: c!.id, name: c!.name, email: c!.email })) });
+      const noEmail = members.filter((c) => !c!.email).length;
+      if (noEmail > 0) toast(`${noEmail} ${noEmail === 1 ? "person has" : "people have"} no email`, { description: "They can’t be rung. Share the call link with them instead." });
+      router.push(`/room/${m.room}`);
+    } catch (e) {
+      toast.error("Couldn’t start the call", { description: (e as Error).message });
+      setCalling(false);
+    }
+  }
   const firstName = (n: string) => n.toLowerCase().split(" ")[0];
   /** Did this person come? The call record when there is one, otherwise their answer to the invite. */
   const came = (room: string, c: { id: string; name: string }) => (joined[room] ? joined[room].some((n) => n === c.name.toLowerCase() || firstName(n) === firstName(c.name)) : inv(room).some((i) => i.contact_id === c.id && i.status === "accepted"));
@@ -58,7 +72,12 @@ export default function GroupPage() {
   const quiet = members.filter((c) => recent.length > 0 && !recent.some((m) => came(m.room, c!)));
 
   return (
-    <FlowScreen backTo="/groups" right={<button aria-label="Delete group" onClick={() => confirm(`Delete ${g.name}? The people stay in People.`) && deleteGroup(g.id).then(() => finish("/groups")).catch((e) => toast.error((e as Error).message))}><Trash2 className="size-5 text-ink" strokeWidth={1.75} /></button>} footer={<Primary onClick={() => router.push(`/meet/new?group=${g.id}`)}>Meet with everyone</Primary>}>
+    <FlowScreen backTo="/groups" right={<button aria-label="Delete group" onClick={() => confirm(`Delete ${g.name}? The people stay in People.`) && deleteGroup(g.id).then(() => finish("/groups")).catch((e) => toast.error((e as Error).message))}><Trash2 className="size-5 text-ink" strokeWidth={1.75} /></button>} footer={
+      <div className="flex flex-col gap-2">
+        <Primary disabled={calling || members.length === 0} onClick={callNow}>{calling ? "Calling…" : "Call everyone now"}</Primary>
+        <Secondary onClick={() => router.push(`/meet/new?group=${g.id}`)}>Plan a meeting</Secondary>
+      </div>
+    }>
       <p className="text-sm text-ink-muted">{members.length} {members.length === 1 ? "person" : "people"}{series ? ` · ${repeatLabel(series)}, ${fmtTime(series.scheduled_for!)}` : ""}</p>
       <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{g.name}</h1>
 
