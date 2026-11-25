@@ -40,6 +40,7 @@ export function ItemRow({ item, compact }: { item: Item; compact?: boolean }) {
         {!compact && (
           <p className={cn("mt-0.5 truncate text-[13px]", isLate(item) ? "text-accent-text" : "text-ink-muted")}>
             {!mine && `${first(item.assignee_name!)} · `}
+            {item.given_by && "Given to you · "}
             {dueLabel(item)}
             {item.meeting_title && (
               <>

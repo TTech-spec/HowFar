@@ -1,6 +1,6 @@
-// HowFar service worker: makes the app installable and shows an offline page.
+// Zora service worker: makes the app installable and shows an offline page.
 // Data always comes live from the network; only static files are cached.
-const CACHE = "howfar-v2";
+const CACHE = "zora-v3";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (e) => {
@@ -32,10 +32,10 @@ self.addEventListener("push", (e) => {
   try {
     d = e.data ? e.data.json() : {};
   } catch {
-    d = { title: e.data ? e.data.text() : "HowFar" };
+    d = { title: e.data ? e.data.text() : "Zora" };
   }
   e.waitUntil(
-    self.registration.showNotification(d.title || "HowFar", {
+    self.registration.showNotification(d.title || "Zora", {
       body: d.body || "",
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",

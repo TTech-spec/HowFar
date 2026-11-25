@@ -1,29 +1,16 @@
 "use client";
 import * as React from "react";
 import { toast } from "sonner";
-import { Bell } from "lucide-react";
 import { getSupabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/data";
-import { cn } from "@/lib/utils";
+import { SectionLabel } from "@/components/app/zora";
+import { SwitchRow, localSetting } from "@/components/app/setting-row";
 
 type Prefs = { email: boolean; day: boolean; hour: boolean; ten: boolean };
 const DEFAULT: Prefs = { email: true, day: true, hour: true, ten: false };
+const [readLocal, writeLocal] = localSetting<Prefs>("hf-demo-reminders", DEFAULT);
 
-function Switch({ on, onChange, label, hint }: { on: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3 py-2 text-sm">
-      <span>
-        <span className="block font-semibold">{label}</span>
-        {hint && <span className="text-muted-foreground">{hint}</span>}
-      </span>
-      <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={cn("relative h-6 w-10 shrink-0 rounded-full transition-colors", on ? "bg-foreground" : "bg-border")}>
-        <span className={cn("absolute top-[3px] size-[18px] rounded-full transition-all", on ? "left-[19px] bg-accent" : "left-[3px] bg-white")} />
-      </button>
-    </div>
-  );
-}
-
-/** Settings → Reminders: free email/Telegram/WhatsApp reminders and when they go out. */
+/** You → Reminders: what goes out before a meeting, and when. */
 export function ReminderSettings() {
   const { user, profile } = useSession();
   const [prefs, setPrefs] = React.useState<Prefs>(DEFAULT);
@@ -31,49 +18,50 @@ export function ReminderSettings() {
   React.useEffect(() => {
     const p = profile as (typeof profile & { reminder_prefs?: Partial<Prefs>; telegram_chat_id?: number | null }) | null;
     if (p?.reminder_prefs) setPrefs({ ...DEFAULT, ...p.reminder_prefs });
+    else if (!user) setPrefs(readLocal());
     setTg((t) => ({ ...t, connected: !!p?.telegram_chat_id }));
-  }, [profile]);
+  }, [profile, user]);
   React.useEffect(() => {
     if (!user) return;
     fetch("/api/telegram/link?me=1").then((r) => r.json()).then((j) => setTg((t) => ({ ...t, url: j.url ?? null }))).catch(() => {});
   }, [user]);
-  if (!user) return null;
 
   async function save(next: Prefs) {
     setPrefs(next);
-    const { error } = (await getSupabase()?.from("profiles").update({ reminder_prefs: next }).eq("id", user!.id)) ?? {};
+    if (!user) return writeLocal(next);
+    const { error } = (await getSupabase()?.from("profiles").update({ reminder_prefs: next }).eq("id", user.id)) ?? {};
     if (error) toast.error("Couldn’t save reminders", { description: /reminder_prefs/.test(error.message) ? "Run migration 0013 in Supabase first." : error.message });
   }
 
   return (
-    <section className="">
-      <div className="flex items-center gap-3">
-        <span className="hidden"><Bell className="size-5" /></span>
-        <div>
-          <h2 className="sr-only">Reminders</h2>
-          <p className="text-[15px] leading-snug text-ink-muted">Free. Zora sends them for you, nothing to connect.</p>
-        </div>
+    <section>
+      <h2 className="sr-only">Reminders</h2>
+      <p className="text-[15px] leading-snug text-ink-muted">Zora reminds people for you, so nobody forgets.</p>
+
+      <SectionLabel className="mt-6">When</SectionLabel>
+      <SwitchRow label="1 day before" on={prefs.day} onChange={(v) => save({ ...prefs, day: v })} />
+      <SwitchRow label="1 hour before" on={prefs.hour} onChange={(v) => save({ ...prefs, hour: v })} />
+      <SwitchRow label="10 minutes before" hint="Also rings in the app when it’s time." on={prefs.ten} onChange={(v) => save({ ...prefs, ten: v })} />
+
+      <SectionLabel className="mt-6">How</SectionLabel>
+      <SwitchRow label="Email" hint="With a calendar invite, so their phone reminds them too." on={prefs.email} onChange={(v) => save({ ...prefs, email: v })} />
+      <div className="flex min-h-[60px] items-center gap-4 border-b border-line py-3">
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-medium">WhatsApp</span>
+          <span className="mt-0.5 block text-[13px] leading-snug text-ink-muted">When a reminder is due, tap “Send on WhatsApp” on the booking. The message is already written.</span>
+        </span>
       </div>
-      <div className="mt-3 divide-y">
-        <Switch label="Email reminders" hint="With a calendar invite, so their phone reminds them too." on={prefs.email} onChange={(v) => save({ ...prefs, email: v })} />
-        <Switch label="1 day before" on={prefs.day} onChange={(v) => save({ ...prefs, day: v })} />
-        <Switch label="1 hour before" on={prefs.hour} onChange={(v) => save({ ...prefs, hour: v })} />
-        <Switch label="10 minutes before" on={prefs.ten} onChange={(v) => save({ ...prefs, ten: v })} />
-      </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg bg-surface p-4 text-sm">
-          <b className="block">WhatsApp</b>
-          <span className="text-muted-foreground">When a reminder is due you’ll get an alert. Tap “Send on WhatsApp” on the booking; the message is already written.</span>
-        </div>
-        <div className="rounded-lg bg-surface p-4 text-sm">
-          <b className="block">Telegram {tg.connected && <span className="ml-1 rounded-full bg-success/15 px-2 py-0.5 text-xs text-success">Connected</span>}</b>
-          <span className="text-muted-foreground">{tg.connected ? "You get new bookings and reminders in Telegram." : "Get new bookings and reminders in Telegram, free."}</span>
-          {tg.url ? (
-            <a href={tg.url} target="_blank" rel="noreferrer" className="mt-2 inline-block rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-background">{tg.connected ? "Reconnect" : "Connect Telegram"}</a>
-          ) : (
-            <span className="mt-2 block text-xs text-muted-foreground">Not switched on for Zora yet.</span>
-          )}
-        </div>
+      <div className="flex min-h-[60px] items-center gap-4 py-3">
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-medium">Telegram</span>
+          <span className="mt-0.5 block text-[13px] leading-snug text-ink-muted">{tg.connected ? "You get new bookings and reminders in Telegram." : tg.url ? "Get new bookings and reminders in Telegram." : "Not switched on for this Zora yet."}</span>
+        </span>
+        {tg.connected && !tg.url && <span className="rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success">Connected</span>}
+        {tg.url && (
+          <a href={tg.url} target="_blank" rel="noreferrer" className="grid h-10 shrink-0 place-items-center rounded-full bg-accent-soft px-4 text-sm font-semibold text-accent-text">
+            {tg.connected ? "Reconnect" : "Connect"}
+          </a>
+        )}
       </div>
     </section>
   );

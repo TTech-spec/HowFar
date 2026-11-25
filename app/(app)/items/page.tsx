@@ -89,7 +89,7 @@ export default function ItemsPage() {
           </label>
           <div className="mt-auto flex gap-2 pt-6">
             <button onClick={() => toggleItem(sel)} className="h-14 rounded-full bg-ink px-5 text-base font-medium text-background">{sel.done_at ? "Mark not done" : "Mark done"}</button>
-            <button onClick={() => deleteItem(sel.id).then(() => setOpenId(null)).catch((err) => toast.error((err as Error).message))} className="h-14 rounded-full border border-line-strong px-5 text-[15px]">Remove</button>
+            {!sel.given_by && <button onClick={() => deleteItem(sel.id).then(() => setOpenId(null)).catch((err) => toast.error((err as Error).message))} className="h-14 rounded-full border border-line-strong px-5 text-[15px]">Remove</button>}
           </div>
         </aside>
       )}

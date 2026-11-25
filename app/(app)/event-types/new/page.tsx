@@ -85,8 +85,6 @@ const locations = [
 const kinds = [
   { v: "one-on-one", label: "One-on-one", icon: User, desc: "1 host, 1 invitee" },
   { v: "group", label: "Group", icon: UsersRound, desc: "Many invitees, set capacity" },
-  { v: "round-robin", label: "Round-robin", icon: Shuffle, desc: "Rotate across a team" },
-  { v: "collective", label: "Collective", icon: Users, desc: "Panel: all hosts must be free" },
 ] as const;
 
 function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {

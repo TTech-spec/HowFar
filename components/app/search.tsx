@@ -1,10 +1,10 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { CalendarCheck2, CornerDownLeft, FileText, Layers, Link2, Search, User, X } from "lucide-react";
+import { CalendarCheck2, CheckSquare, FileText, Layers, Link2, Search, User, Users, X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useBookings, useEventTypes } from "@/lib/data";
-import { useMeetings } from "@/lib/meetings";
+import { fmtDayTime, nextStart, useZora } from "@/lib/zora";
 import { cn } from "@/lib/utils";
 
 type Result = { id: string; group: string; title: string; sub?: string; href: string; icon: React.ComponentType<{ className?: string }> };
@@ -27,7 +27,7 @@ const pages: Result[] = [
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-/** Search people, bookings, meeting links, event types and pages. Opens with ⌘K / Ctrl+K. */
+/** Searches people, groups, meetings, items, bookings, booking links and pages. */
 /** Search has no button of its own now: it opens from You, or with Ctrl/⌘ K. */
 export function SearchHost() {
   const [open, setOpen] = React.useState(false);
@@ -81,25 +81,35 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const [active, setActive] = React.useState(0);
   const { rows: bookings } = useBookings();
   const { rows: events } = useEventTypes();
-  const { rows: meetings } = useMeetings();
+  const z = useZora();
   const fmt = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 
   const results = React.useMemo(() => {
     const t = norm(q.trim());
     const all: Result[] = [];
-    // People: one entry per person who booked, newest booking first.
+    // People you know first, then anyone who booked you and isn't in People yet.
     const seen = new Set<string>();
+    for (const c of z.contacts) {
+      if (c.email) seen.add(c.email.toLowerCase());
+      all.push({ id: `c-${c.id}`, group: "People", title: c.name, sub: c.email ?? c.phone ?? undefined, href: `/people/${c.id}`, icon: User });
+    }
     for (const b of [...bookings].sort((a, c) => Date.parse(c.start) - Date.parse(a.start))) {
       const key = b.email.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
       all.push({ id: `person-${key}`, group: "People", title: b.name, sub: b.email, href: `/bookings?q=${encodeURIComponent(b.email)}`, icon: User });
     }
-    for (const b of bookings) all.push({ id: `b-${b.id}`, group: "Bookings", title: `${b.event} · ${b.name}`, sub: `${fmt(b.start)}${b.status === "cancelled" ? " · cancelled" : ""}`, href: `/room/${b.id}`, icon: CalendarCheck2 });
-    for (const m of meetings.filter((x) => !x.booking_id)) all.push({ id: `m-${m.room}`, group: "Meetings", title: m.title, sub: m.scheduled_for ? fmt(m.scheduled_for) : "Meeting link", href: `/room/${m.room}`, icon: Link2 });
-    for (const e of events) all.push({ id: `e-${e.id}`, group: "Event types", title: e.title, sub: `${e.duration} min`, href: `/event-types`, icon: Layers });
+    for (const g of z.groups) all.push({ id: `g-${g.id}`, group: "Groups", title: g.name, sub: `${z.group_members.filter((m) => m.group_id === g.id).length} people`, href: `/groups/${g.id}`, icon: Users });
+    for (const m of z.meetings.filter((x) => !x.booking_id)) {
+      const start = nextStart(m);
+      const who = z.meeting_invites.filter((i) => i.room === m.room).map((i) => i.name).join(", ");
+      all.push({ id: `m-${m.room}`, group: "Meetings", title: m.title, sub: [m.cancelled_at ? "Cancelled" : start ? fmtDayTime(start) : m.scheduled_for ? fmtDayTime(m.scheduled_for) : "Open link", who].filter(Boolean).join(" · "), href: `/meetings/${m.room}`, icon: Link2 });
+    }
+    for (const it of z.items) all.push({ id: `i-${it.id}`, group: "Items", title: it.title, sub: [it.done_at ? "Done" : it.assignee_name ? `Waiting on ${it.assignee_name}` : "Yours", it.meeting_title].filter(Boolean).join(" · "), href: "/items", icon: CheckSquare });
+    for (const b of bookings) all.push({ id: `b-${b.id}`, group: "Bookings", title: `${b.event} · ${b.name}`, sub: `${fmt(b.start)}${b.status === "cancelled" ? " · cancelled" : ""}`, href: `/bookings/${b.id}`, icon: CalendarCheck2 });
+    for (const e of events) all.push({ id: `e-${e.id}`, group: "Booking links", title: e.title, sub: `${e.duration} min`, href: `/event-types`, icon: Layers });
     all.push(...pages);
-    if (!t) return [...pages.slice(0, 4), ...all.filter((r) => r.group === "Bookings").slice(0, 3)];
+    if (!t) return [...pages.slice(0, 4), ...all.filter((r) => r.group === "Meetings").slice(0, 3)];
     return all
       .map((r) => {
         const hay = norm(`${r.title} ${r.sub ?? ""}`);
@@ -110,7 +120,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
       .sort((a, b) => a.score - b.score)
       .slice(0, 30)
       .map((x) => x.r);
-  }, [q, bookings, meetings, events]);
+  }, [q, bookings, z, events]);
 
   React.useEffect(() => setActive(0), [q]);
   const go = (r: Result) => {
@@ -136,7 +146,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
               if (e.key === "ArrowUp") (e.preventDefault(), setActive((a) => Math.max(a - 1, 0)));
               if (e.key === "Enter" && ordered[active]) go(ordered[active]);
             }}
-            placeholder="Search people, bookings, meetings…"
+            placeholder="Search people, meetings, items…"
             aria-label="Search"
             className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-muted"
           />
@@ -148,7 +158,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
           {results.length === 0 && <p className="py-6 text-sm text-ink-muted">Nothing matches “{q}”.</p>}
           {groups.map((g) => (
             <div key={g} className="pb-1">
-              <p className="pt-2 pb-1 text-[13px] font-semibold text-ink-muted">{q ? g : g === "Pages" ? "Go to" : "Recent bookings"}</p>
+              <p className="pt-2 pb-1 text-[13px] font-semibold text-ink-muted">{q ? g : g === "Pages" ? "Go to" : "Meetings"}</p>
               {results
                 .filter((r) => r.group === g)
                 .map((r) => {

@@ -52,7 +52,7 @@
   <!-- chat bubble -->
   <g transform="translate(8 58)">
     <path d="M0 18C0 8 8 0 18 0h82c10 0 18 8 18 18v22c0 10-8 18-18 18H34l-16 14V58C8 56 0 50 0 40z" fill="#fff" stroke="#1c1b17" stroke-width="3"/>
-    <text x="59" y="36" text-anchor="middle" font-family="Bricolage Grotesque, system-ui, sans-serif" font-weight="800" font-size="18" fill="#1c1b17">how far?</text>
+    <text x="59" y="36" text-anchor="middle" font-family="Bricolage Grotesque, system-ui, sans-serif" font-weight="800" font-size="18" fill="#1c1b17">hello!</text>
   </g>
   <!-- booking card -->
   <g transform="translate(300 52)">

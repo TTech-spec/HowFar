@@ -1,16 +1,18 @@
 "use client";
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Copy, Loader2, Trash2, Users } from "lucide-react";
+import { Copy, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/data";
 import { loadTeams, switchWorkspace, useWorkspace } from "@/lib/team";
-import { cn } from "@/lib/utils";
+import { PersonAvatar, SectionLabel, Segmented } from "@/components/app/zora";
+import { localSetting } from "@/components/app/setting-row";
 
 type Member = { id: string; member_id: string | null; invite_name: string | null; invite_email: string | null; role: "host" | "helper"; status: "invited" | "active"; token: string; profiles?: { full_name: string | null; avatar_url: string | null } | null };
 
-const roleHint = { host: "Runs meetings, manages bookings, event types and availability", helper: "Co-host in your meetings; sees bookings and attendance" };
+const roleHint = { host: "Runs meetings, and manages people, bookings and availability", helper: "Co-hosts your meetings and can see what’s booked" };
+const [readDemo, writeDemo] = localSetting<{ rows: Member[] }>("hf-demo-team", { rows: [] });
 
 /** Settings → Team: invite staff to your workspace as Host or Helper; leave teams you're part of. */
 export function TeamSettings() {
@@ -23,7 +25,7 @@ export function TeamSettings() {
   const [missing, setMissing] = React.useState(false);
 
   const load = React.useCallback(async () => {
-    if (!user) return;
+    if (!user) return setMembers(readDemo().rows);
     const { data, error } = (await getSupabase()?.from("team_members").select("*, profiles!team_members_member_id_fkey(full_name, avatar_url)").eq("owner_id", user.id).order("created_at")) ?? { data: null, error: null };
     if (error) setMissing(/team_members/.test(error.message));
     setMembers((data as Member[]) ?? []);
@@ -31,10 +33,18 @@ export function TeamSettings() {
   React.useEffect(() => {
     load();
   }, [load]);
-  if (!user) return null;
+  const keep = (rows: Member[]) => (setMembers(rows), writeDemo({ rows }));
 
   async function invite(e: React.FormEvent) {
     e.preventDefault();
+    if (!form.name.trim() && !form.email.trim()) return void toast.error("Add their name or email");
+    if (!user) {
+      // Preview: kept in this browser so the screen can be tried.
+      const token = Math.random().toString(36).slice(2, 12);
+      keep([...members, { id: token, member_id: null, invite_name: form.name.trim() || null, invite_email: form.email.trim() || null, role: form.role, status: "invited", token }]);
+      setLast({ link: `${location.origin}/team/${token}`, emailed: false });
+      return setForm({ name: "", email: "", role: form.role });
+    }
     setBusy(true);
     try {
       const res = await fetch("/api/team/invite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
@@ -49,12 +59,14 @@ export function TeamSettings() {
     setBusy(false);
   }
   async function setRole(m: Member, role: "host" | "helper") {
+    if (!user) return keep(members.map((x) => (x.id === m.id ? { ...x, role } : x)));
     setMembers((l) => l.map((x) => (x.id === m.id ? { ...x, role } : x)));
     const { error } = (await getSupabase()?.from("team_members").update({ role }).eq("id", m.id)) ?? {};
     if (error) toast.error("Couldn’t change the role", { description: error.message });
   }
   async function remove(m: Member) {
     if (!confirm(`Remove ${m.profiles?.full_name || m.invite_name || "this person"} from your team?`)) return;
+    if (!user) return keep(members.filter((x) => x.id !== m.id));
     setMembers((l) => l.filter((x) => x.id !== m.id));
     const { error } = (await getSupabase()?.from("team_members").delete().eq("id", m.id)) ?? {};
     if (error) toast.error("Couldn’t remove them", { description: error.message });
@@ -71,77 +83,87 @@ export function TeamSettings() {
   const copy = (link: string) => navigator.clipboard.writeText(link).then(() => toast.success("Invite link copied"));
   const wa = (link: string) => `https://wa.me/?text=${encodeURIComponent(`Join my team on Zora: ${link}`)}`;
 
-  if (ws.team) return null; // managing the team happens in your own workspace
+  const name = (m: Member) => m.profiles?.full_name || m.invite_name || m.invite_email || "Invited person";
+  const roles = [{ value: "host" as const, label: "Host" }, { value: "helper" as const, label: "Helper" }];
+
+  // Inside someone else's workspace: say so, and offer the way back.
+  if (ws.team)
+    return (
+      <section>
+        <p className="text-[15px] leading-snug text-ink-muted">You’re working in {ws.team.owner_name ?? "a team"}’s workspace as {ws.team.role === "host" ? "a host" : "a helper"}. Only the owner can invite people.</p>
+        <button onClick={() => switchWorkspace(null)} className="mt-5 h-14 w-full rounded-full bg-brand text-base font-semibold text-white">Back to my own workspace</button>
+        <button onClick={() => leave(ws.team!.owner_id, ws.team!.owner_name)} className="mt-3 h-14 w-full rounded-full text-base font-semibold text-danger">Leave this team</button>
+      </section>
+    );
 
   return (
-    <section id="team" className="">
-      <div className="flex items-center gap-3">
-        <span className="hidden"><Users className="size-5" /></span>
-        <div>
-          <h2 className="sr-only">Team</h2>
-          <p className="text-[15px] leading-snug text-ink-muted">Let staff run meetings and look after bookings in your workspace. They keep their own accounts.</p>
-        </div>
-      </div>
-      {missing && <p className="mt-3 rounded-xl bg-destructive/10 p-3 text-sm">Run migration 0015 in Supabase to switch on teams.</p>}
+    <section id="team">
+      <h2 className="sr-only">Team</h2>
+      <p className="text-[15px] leading-snug text-ink-muted">Let people run meetings and look after bookings with you. They keep their own accounts.</p>
+      {missing && <p className="mt-4 rounded-lg bg-accent-soft p-4 text-sm text-accent-text">Run migration 0015 in Supabase to switch on teams.</p>}
 
-      <div className="mt-4 space-y-2">
-        <AnimatePresence initial={false}>
-          {members.map((m) => (
-            <motion.div key={m.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: -10 }} className="flex flex-wrap items-center gap-3 rounded-2xl bg-muted/50 p-3">
-              {m.profiles?.avatar_url ? <img src={m.profiles.avatar_url} alt="" className="size-9 rounded-full object-cover" /> : <span className="grid size-9 place-items-center rounded-full bg-accent text-sm font-bold text-[#1f1d2b]">{(m.profiles?.full_name || m.invite_name || m.invite_email || "?").slice(0, 1).toUpperCase()}</span>}
-              <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-0">
-                <p className="truncate font-semibold">{m.profiles?.full_name || m.invite_name || m.invite_email || "Invited person"}</p>
-                <p className="text-xs text-muted-foreground">{m.status === "active" ? roleHint[m.role] : "Invite not accepted yet"}</p>
+      <SectionLabel className="mt-6">{members.length ? `On your team · ${members.length}` : "On your team"}</SectionLabel>
+      <AnimatePresence initial={false}>
+        {members.map((m) => (
+          <motion.div key={m.id} layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -12 }} className="border-b border-line py-3.5 last:border-b-0">
+            <div className="flex items-center gap-3">
+              {m.profiles?.avatar_url ? <img src={m.profiles.avatar_url} alt="" className="size-10 rounded-full object-cover" /> : <PersonAvatar name={name(m)} size={40} />}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-base font-medium">{name(m)}</p>
+                <p className="truncate text-[13px] text-ink-muted">{m.status === "active" ? roleHint[m.role] : "Hasn’t accepted yet"}</p>
               </div>
-              <div className="ml-12 flex rounded-full bg-background p-0.5 text-xs font-bold sm:ml-0">
-                {(["host", "helper"] as const).map((r) => (
-                  <button key={r} onClick={() => setRole(m, r)} className={cn("rounded-full px-2.5 py-1 capitalize", m.role === r && "bg-foreground text-background")}>{r}</button>
-                ))}
-              </div>
-              {m.status === "invited" && <button onClick={() => copy(`${location.origin}/team/${m.token}`)} aria-label="Copy invite link" className="ml-auto grid size-8 sm:ml-0 place-items-center rounded-full hover:bg-background"><Copy className="size-4" /></button>}
-              <button onClick={() => remove(m)} aria-label="Remove" className="grid size-8 place-items-center rounded-full text-destructive hover:bg-background"><Trash2 className="size-4" /></button>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-        {members.length === 0 && !missing && <p className="text-[15px] leading-snug text-ink-muted">No one yet. Invite your first team member below.</p>}
-      </div>
+              {m.status === "invited" && (
+                <button onClick={() => copy(`${location.origin}/team/${m.token}`)} aria-label={`Copy invite link for ${name(m)}`} className="grid size-10 place-items-center rounded-full text-ink-muted hover:bg-surface">
+                  <Copy className="size-[18px]" strokeWidth={1.75} />
+                </button>
+              )}
+              <button onClick={() => remove(m)} aria-label={`Remove ${name(m)}`} className="grid size-10 place-items-center rounded-full text-danger hover:bg-surface">
+                <Trash2 className="size-[18px]" strokeWidth={1.75} />
+              </button>
+            </div>
+            <Segmented value={m.role} onChange={(r) => setRole(m, r)} options={roles} className="mt-3 ml-[52px]" />
+          </motion.div>
+        ))}
+      </AnimatePresence>
+      {members.length === 0 && !missing && <p className="py-3 text-[15px] text-ink-muted">No one yet. Invite the first person below.</p>}
 
-      <form onSubmit={invite} className="mt-4 grid gap-2 rounded-2xl border p-3 sm:grid-cols-[1fr_1.3fr_auto_auto]">
-        <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={80} placeholder="Name" aria-label="Their name" className="h-10 rounded-xl border bg-background px-3 text-sm outline-none focus:border-foreground" />
-        <input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} type="email" maxLength={200} placeholder="Email (optional)" aria-label="Their email (optional)" className="h-10 rounded-xl border bg-background px-3 text-sm outline-none focus:border-foreground" />
-        <div className="flex h-10 rounded-full bg-muted p-1 text-xs font-bold">
-          {(["host", "helper"] as const).map((r) => (
-            <button type="button" key={r} onClick={() => setForm({ ...form, role: r })} title={roleHint[r]} className={cn("rounded-full px-3 capitalize", form.role === r && "bg-foreground text-background")}>{r}</button>
-          ))}
-        </div>
-        <button type="submit" disabled={busy || missing} className="flex h-10 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-bold text-background disabled:opacity-40">
-          {busy && <Loader2 className="size-4 animate-spin" />} Invite
+      <SectionLabel className="mt-6">Invite someone</SectionLabel>
+      <form onSubmit={invite} className="mt-1 space-y-3">
+        <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={80} placeholder="Their name" aria-label="Their name" className="h-14 w-full rounded-lg bg-surface px-[18px] text-base outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-brand/40" />
+        <input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} type="email" maxLength={200} placeholder="Email (optional)" aria-label="Their email (optional)" className="h-14 w-full rounded-lg bg-surface px-[18px] text-base outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-brand/40" />
+        <Segmented value={form.role} onChange={(r) => setForm({ ...form, role: r })} options={roles} />
+        <p className="text-[13px] leading-snug text-ink-muted">{roleHint[form.role]}. Only you can invite people and delete the workspace.</p>
+        <button type="submit" disabled={busy || missing} className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand text-base font-semibold text-white disabled:opacity-40">
+          {busy && <Loader2 className="size-4 animate-spin" />} Create invite
         </button>
       </form>
-      <p className="mt-1.5 px-1 text-xs text-muted-foreground"><b>Host:</b> {roleHint.host.toLowerCase()}. <b>Helper:</b> {roleHint.helper.toLowerCase()}. Only you can invite people, see money and delete the workspace.</p>
 
       {last && (
-        <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mt-3 rounded-2xl bg-accent/40 p-3 text-sm">
-          <p className="font-bold">{last.emailed ? "Invite emailed. You can also share the link:" : "Share this invite link:"}</p>
-          <p className="mt-1 truncate font-mono text-xs">{last.link}</p>
-          <div className="mt-2 flex gap-2">
-            <button onClick={() => copy(last.link)} className="rounded-full bg-foreground px-3 py-1.5 text-xs font-bold text-background">Copy link</button>
-            <a href={wa(last.link)} target="_blank" rel="noreferrer" className="rounded-full bg-[#a8b89a] px-3 py-1.5 text-xs font-bold text-[#1f1d2b]">Send on WhatsApp</a>
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4 rounded-lg bg-accent-soft p-[18px]">
+          <p className="text-[15px] font-semibold text-accent-text">{last.emailed ? "Invite sent. You can also share the link." : "Share this invite link"}</p>
+          <p className="mt-1 truncate text-[13px] text-ink-muted">{last.link}</p>
+          <div className="mt-3 flex gap-2">
+            <button onClick={() => copy(last.link)} className="h-10 rounded-full bg-brand px-4 text-sm font-semibold text-white">Copy link</button>
+            <a href={wa(last.link)} target="_blank" rel="noreferrer" className="grid h-10 place-items-center rounded-full bg-surface px-4 text-sm font-semibold">Send on WhatsApp</a>
           </div>
         </motion.div>
       )}
 
       {ws.teams.length > 0 && (
-        <div className="mt-5 border-t pt-4">
-          <p className="text-xs font-bold tracking-[0.12em] text-muted-foreground uppercase">Teams you’re in</p>
+        <>
+          <SectionLabel className="mt-6">Teams you’re in</SectionLabel>
           {ws.teams.map((t) => (
-            <div key={t.owner_id} className="mt-2 flex items-center gap-3 text-sm">
-              <span className="flex-1"><b>{t.owner_name}</b> · <span className="capitalize">{t.role}</span></span>
-              <button onClick={() => switchWorkspace(t.owner_id)} className="rounded-full border px-3 py-1 text-xs font-bold">Open</button>
-              <button onClick={() => leave(t.owner_id, t.owner_name)} className="rounded-full px-2 py-1 text-xs font-bold text-destructive">Leave</button>
+            <div key={t.owner_id} className="flex items-center gap-3 border-b border-line py-3.5 last:border-b-0">
+              <PersonAvatar name={t.owner_name ?? "Team"} size={40} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-base font-medium">{t.owner_name}</span>
+                <span className="block text-[13px] text-ink-muted capitalize">{t.role}</span>
+              </span>
+              <button onClick={() => switchWorkspace(t.owner_id)} className="h-10 rounded-full bg-accent-soft px-4 text-sm font-semibold text-accent-text">Open</button>
+              <button onClick={() => leave(t.owner_id, t.owner_name)} className="h-10 px-2 text-sm font-semibold text-danger">Leave</button>
             </div>
           ))}
-        </div>
+        </>
       )}
     </section>
   );

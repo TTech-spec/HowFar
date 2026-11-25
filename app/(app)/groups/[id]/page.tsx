@@ -1,5 +1,7 @@
 "use client";
-import { useBack, useFinish } from "@/lib/nav";
+import * as React from "react";
+import { useFinish } from "@/lib/nav";
+import { getSupabase } from "@/lib/supabase/client";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -17,6 +19,23 @@ export default function GroupPage() {
   const z = useZora();
   const g = z.groups.find((x) => x.id === id);
   const growRef = useGrow<HTMLDivElement>([z.loading]);
+  // Who really joined each past call (from the call's own attendance record).
+  const [joined, setJoined] = React.useState<Record<string, string[]>>({});
+  const pastRooms = z.meetings.filter((m) => m.group_id === id && !m.cancelled_at && isPast(m)).map((m) => m.room).join(",");
+  React.useEffect(() => {
+    const supabase = getSupabase();
+    if (!supabase || z.demo || !pastRooms) return;
+    let alive = true;
+    supabase.from("attendance").select("room, display_name, status").in("room", pastRooms.split(",")).then(({ data }) => {
+      if (!alive || !data) return;
+      const by: Record<string, string[]> = {};
+      for (const r of data as { room: string; display_name: string; status: string }[]) if (r.status !== "absent") (by[r.room] ??= []).push(r.display_name.toLowerCase());
+      setJoined(by);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [pastRooms, z.demo]);
   if (z.loading) return <div className="min-h-[60vh]" aria-busy />;
   if (!g) return <FlowScreen backTo="/groups"><FlowTitle>Group not found</FlowTitle></FlowScreen>;
 
@@ -26,12 +45,17 @@ export default function GroupPage() {
   const upcoming = meetings.filter((m) => !isPast(m)).sort((a, b) => (nextStart(a) ?? 0) - (nextStart(b) ?? 0));
   const past = meetings.filter((m) => isPast(m)).sort((a, b) => Date.parse(a.scheduled_for ?? a.created_at) - Date.parse(b.scheduled_for ?? b.created_at)).slice(-4);
   const inv = (room: string) => z.meeting_invites.filter((i) => i.room === room);
+  const firstName = (n: string) => n.toLowerCase().split(" ")[0];
+  /** Did this person come? The call record when there is one, otherwise their answer to the invite. */
+  const came = (room: string, c: { id: string; name: string }) => (joined[room] ? joined[room].some((n) => n === c.name.toLowerCase() || firstName(n) === firstName(c.name)) : inv(room).some((i) => i.contact_id === c.id && i.status === "accepted"));
+  const count = (room: string) => (joined[room] ? Math.min(members.length, Math.max(members.filter((c) => came(room, c!)).length, joined[room].length - 1)) : inv(room).filter((i) => i.status === "accepted").length);
   const last = upcoming[0] ?? past[past.length - 1];
-  const lastIn = last ? inv(last.room).filter((i) => i.status === "accepted").length : 0;
-  const bars = (past.length ? past : upcoming.slice(0, 1)).map((m) => ({ label: new Date(m.scheduled_for ?? m.created_at).getDate(), n: inv(m.room).filter((i) => i.status === "accepted").length }));
+  const lastIn = last ? count(last.room) : 0;
+  const bars = (past.length ? past : upcoming.slice(0, 1)).map((m) => ({ label: new Date(m.scheduled_for ?? m.created_at).getDate(), n: count(m.room) }));
   const max = Math.max(1, ...bars.map((b) => b.n));
-  // People who haven't accepted the group's recent meetings.
-  const quiet = members.filter((c) => meetings.length > 0 && !meetings.some((m) => inv(m.room).some((i) => i.contact_id === c!.id && i.status === "accepted")));
+  // People who came to none of the recent meetings (or, before the first one, haven't accepted).
+  const recent = past.length ? past : meetings;
+  const quiet = members.filter((c) => recent.length > 0 && !recent.some((m) => came(m.room, c!)));
 
   return (
     <FlowScreen backTo="/groups" right={<button aria-label="Delete group" onClick={() => confirm(`Delete ${g.name}? The people stay in People.`) && deleteGroup(g.id).then(() => finish("/groups")).catch((e) => toast.error((e as Error).message))}><Trash2 className="size-5 text-ink" strokeWidth={1.75} /></button>} footer={<Primary onClick={() => router.push(`/meet/new?group=${g.id}`)}>Meet with everyone</Primary>}>
@@ -40,7 +64,7 @@ export default function GroupPage() {
 
       <div ref={growRef} className="mt-4 grid grid-cols-2 gap-2">
         <div className="rounded-lg bg-surface p-4">
-          <p className="text-[13px] text-ink-muted">{upcoming[0] ? "Coming next time" : "Attendance"}</p>
+          <p className="text-[13px] text-ink-muted">{upcoming[0] ? "Coming next time" : "Came last time"}</p>
           <p className="mt-2 font-display text-[22px] font-bold tracking-[-0.4px]"><CountUp value={lastIn} duration={0.8} /> of {members.length}</p>
           <div className="mt-3 flex h-12 items-end gap-1.5">
             {bars.map((b, i) => (
@@ -64,7 +88,7 @@ export default function GroupPage() {
           {quiet.slice(0, 3).map((c) => (
             <Link key={c!.id} href={`/people/${c!.id}`} className="flex items-center gap-3 border-b border-line py-3 last:border-b-0">
               <PersonAvatar name={c!.name} size={40} />
-              <span className="min-w-0 flex-1"><span className="block truncate text-base font-medium">{c!.name}</span><span className="block text-[13px] text-ink-muted">Hasn’t accepted yet</span></span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-base font-medium">{c!.name}</span><span className="block text-[13px] text-ink-muted">{past.length ? `Missed the last ${past.length === 1 ? "meeting" : past.length}` : "Hasn’t accepted yet"}</span></span>
               <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-text">Check in</span>
             </Link>
           ))}

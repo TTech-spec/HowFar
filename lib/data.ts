@@ -24,7 +24,14 @@ export type EventTypeRow = {
   active: boolean;
   bookings?: number;
   color?: string;
+  /** Minutes kept free around each booking, and how many hours ahead someone must book. */
+  bufferBefore?: number;
+  bufferAfter?: number;
+  minNoticeHours?: number;
+  questions?: EventQuestion[];
+  settings?: Record<string, unknown>;
 };
+export type EventQuestion = { label: string; type: "text" | "dropdown" | "checkbox" | "file"; required: boolean };
 
 export type BookingRow = {
   id: string;
@@ -38,6 +45,8 @@ export type BookingRow = {
   noShowRisk?: "low" | "medium" | "high";
   phone?: string | null;
   whatsappSentAt?: string | null;
+  /** What they wrote on the booking form. */
+  answers?: Record<string, string | boolean> | null;
 };
 
 export type Profile = { id: string; full_name: string | null; username: string | null; timezone: string | null; industry?: string | null; avatar_url?: string | null; headline?: string | null; bio?: string | null; languages?: string | null; website?: string | null; calendar_ics_url?: string | null };
@@ -57,6 +66,11 @@ type DbEventType = {
   price_minor: number;
   currency: string;
   is_active: boolean;
+  buffer_before?: number | null;
+  buffer_after?: number | null;
+  min_notice_hours?: number | null;
+  questions?: EventQuestion[] | null;
+  settings?: Record<string, unknown> | null;
 };
 const fromDbEvent = (e: DbEventType, i: number): EventTypeRow => ({
   id: e.id,
@@ -71,6 +85,11 @@ const fromDbEvent = (e: DbEventType, i: number): EventTypeRow => ({
   currency: e.currency,
   active: e.is_active,
   color: colors[i % colors.length],
+  bufferBefore: e.buffer_before ?? 0,
+  bufferAfter: e.buffer_after ?? 0,
+  minNoticeHours: e.min_notice_hours ?? 0,
+  questions: Array.isArray(e.questions) ? e.questions : [],
+  settings: e.settings ?? {},
 });
 
 /** Current user + profile. `live` is true when real data is in use. */
@@ -229,7 +248,7 @@ export function useBookings() {
       .order("start_at")
       .then(({ data, error }) => {
         if (error) reportDbError("bookings", error);
-        type Row = { id: string; invitee_name: string; invitee_email: string; start_at: string; status: BookingStatus; amount_minor: number; payment_method: string | null; invitee_phone?: string | null; whatsapp_sent_at?: string | null; event_types: { title: string } | { title: string }[] | null };
+        type Row = { id: string; invitee_name: string; invitee_email: string; start_at: string; status: BookingStatus; amount_minor: number; payment_method: string | null; invitee_phone?: string | null; whatsapp_sent_at?: string | null; answers?: Record<string, string | boolean> | null; event_types: { title: string } | { title: string }[] | null };
         setRows(
           ((data as Row[]) ?? []).map((b) => ({
             id: b.id,
@@ -242,6 +261,7 @@ export function useBookings() {
             method: b.payment_method ?? undefined,
             phone: b.invitee_phone ?? null,
             whatsappSentAt: b.whatsapp_sent_at ?? null,
+            answers: b.answers ?? null,
           }))
         );
         setLoading(false);
@@ -363,7 +383,10 @@ const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
  * Open slots for one calendar day. Times are interpreted in the host's timezone
  * (the app uses Africa/Lagos, UTC+1, by default; other offsets come from Intl).
  */
-export function slotsForDay(date: Date, weekly: WeeklyHours, duration: number, busy: { start: number; end: number }[], hostTz: string, daysOff: string[] = []): Date[] {
+export function slotsForDay(date: Date, weekly: WeeklyHours, duration: number, busy: { start: number; end: number }[], hostTz: string, daysOff: string[] = [], rules: { bufferBefore?: number; bufferAfter?: number; minNoticeHours?: number } = {}): Date[] {
+  const before = (rules.bufferBefore ?? 0) * 60000;
+  const after = (rules.bufferAfter ?? 0) * 60000;
+  const lead = Math.max(60, (rules.minNoticeHours ?? 0) * 60) * 60000;
   const ymd = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   if (daysOff.includes(ymd)) return [];
   const ranges = weekly[dayNames[date.getDay()]] ?? [];
@@ -376,8 +399,9 @@ export function slotsForDay(date: Date, weekly: WeeklyHours, duration: number, b
     for (let m = fh * 60 + fm; m + duration <= th * 60 + tm; m += 30) {
       const utc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 0, m) - offsetMin * 60000;
       const end = utc + duration * 60000;
-      if (utc < now + 60 * 60000) continue;
-      if (busy.some((b) => utc < b.end && end > b.start)) continue;
+      if (utc < now + lead) continue;
+      // Leave the breathing room the host asked for around what's already booked.
+      if (busy.some((b) => utc - before < b.end && end + after > b.start)) continue;
       out.push(new Date(utc));
     }
   }

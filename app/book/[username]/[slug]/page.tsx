@@ -89,6 +89,9 @@ export default function BookingFlowPage() {
   });
   viewerTz = tz;
   const [saving, setSaving] = React.useState(false);
+  // The host's own questions for this booking link.
+  const [extra, setExtra] = React.useState<Record<string, string | boolean>>({});
+  const [missing, setMissing] = React.useState<string | null>(null);
   const [bookingId, setBookingId] = React.useState<string | null>(null);
 
   const form = useForm<Details>({
@@ -103,7 +106,7 @@ export default function BookingFlowPage() {
     const v = form.getValues();
     setSaving(true);
     try {
-      const res = await createBooking({ eventTypeId: event.id, start: new Date(time), name: v.name, email: v.email, phone: v.phone || undefined, answers: { whatsapp: v.whatsapp, ...(v.focus ? { note: v.focus } : {}) }, method: paymentMethod, live: host.live });
+      const res = await createBooking({ eventTypeId: event.id, start: new Date(time), name: v.name, email: v.email, phone: v.phone || undefined, answers: { whatsapp: v.whatsapp, ...(v.focus ? { note: v.focus } : {}), ...extra }, method: paymentMethod, live: host.live });
       setBookingId(res.id);
       if (res.live) fetch(`/api/bookings/${res.id}/notify`, { method: "POST" }).catch(() => {});
       return true;
@@ -156,10 +159,12 @@ export default function BookingFlowPage() {
     }
   }
   const submitDetails = form.handleSubmit(async () => {
+    const unanswered = (event?.questions ?? []).find((q) => q.required && q.type !== "file" && (q.type === "checkbox" ? extra[q.label] !== true : !String(extra[q.label] ?? "").trim()));
+    if (unanswered) return setMissing(unanswered.label);
     if (await book()) setStep("done");
   });
 
-  const slotsFor = (d: Date) => (host && event ? slotsForDay(d, host.weekly, event.duration, busy, host.timezone, host.daysOff) : []);
+  const slotsFor = (d: Date) => (host && event ? slotsForDay(d, host.weekly, event.duration, busy, host.timezone, host.daysOff, event) : []);
   const today = React.useMemo(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
@@ -305,6 +310,22 @@ export default function BookingFlowPage() {
                       <FormMessage />
                     </FormItem>
                   )} />
+                  {(event.questions ?? []).filter((q) => q.type !== "file").map((q) => (
+                    <div key={q.label} className="space-y-2">
+                      {q.type === "checkbox" ? (
+                        <label className="flex min-h-14 items-center gap-3 rounded-lg bg-surface px-[18px] py-3">
+                          <Checkbox checked={extra[q.label] === true} onCheckedChange={(c) => (setExtra((x) => ({ ...x, [q.label]: c === true })), setMissing(null))} />
+                          <span className="flex-1 text-[15px]">{q.label}</span>
+                        </label>
+                      ) : (
+                        <>
+                          <label htmlFor={`q-${q.label}`} className="block text-[13px] font-semibold text-ink-muted">{q.label}{q.required ? "" : " (optional)"}</label>
+                          <Input id={`q-${q.label}`} className={field} value={typeof extra[q.label] === "string" ? (extra[q.label] as string) : ""} onChange={(e) => (setExtra((x) => ({ ...x, [q.label]: e.target.value })), setMissing(null))} aria-invalid={missing === q.label} />
+                        </>
+                      )}
+                      {missing === q.label && <p className="text-[13px] font-medium text-danger">Please answer this one.</p>}
+                    </div>
+                  ))}
                   <FormField control={form.control} name="focus" render={({ field: f }) => (
                     <FormItem>
                       <FormLabel className="text-[13px] font-semibold text-ink-muted">Anything {hostFirst} should know?</FormLabel>

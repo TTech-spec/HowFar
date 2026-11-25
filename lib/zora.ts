@@ -3,6 +3,7 @@ import * as React from "react";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { loadTeams } from "@/lib/team";
 
 /**
  * Data for the redesigned app: meetings, invites, "ask to meet" requests, items, people and groups.
@@ -38,11 +39,12 @@ export type Meeting = {
 };
 export type Invite = { id: string; owner_id: string; room: string; contact_id: string | null; name: string; email: string | null; status: "pending" | "accepted" | "declined"; suggested_for: string | null; responded_at: string | null; created_at: string; only_for?: string | null; note?: string | null };
 export type MeetRequest = { id: string; from_id: string; from_name: string; to_contact_id: string | null; to_name: string; to_email: string | null; about: string | null; duration_min: number; options: string[]; status: "pending" | "accepted" | "declined"; picked_for: string | null; room: string | null; created_at: string };
-export type Item = { id: string; owner_id: string; room: string | null; meeting_title: string | null; title: string; assignee_name: string | null; due_on: string | null; done_at: string | null; created_at: string };
+export type Item = { id: string; owner_id: string; room: string | null; meeting_title: string | null; title: string; assignee_name: string | null; assignee_email?: string | null; /** Someone else gave me this (shown on my side). */ given_by?: string | null; due_on: string | null; done_at: string | null; created_at: string };
 export type Contact = { id: string; owner_id: string; name: string; email: string | null; phone: string | null; created_at: string };
 export type Group = { id: string; owner_id: string; name: string; created_at: string };
 export type GroupMember = { id: string; owner_id: string; group_id: string; contact_id: string };
-export type Me = { id: string; name: string; email: string | null; username: string | null; avatar: string | null };
+/** `id` is the workspace I am working in (mine, or a team's); `self` is always my own account. */
+export type Me = { id: string; self: string; role: "owner" | "host" | "helper"; name: string; email: string | null; username: string | null; avatar: string | null };
 
 type Tables = { meetings: Meeting[]; meeting_invites: Invite[]; meet_requests: MeetRequest[]; items: Item[]; contacts: Contact[]; groups: Group[]; group_members: GroupMember[] };
 type TableName = keyof Tables;
@@ -146,12 +148,12 @@ function dbError(what: string, error: { message: string; code?: string }) {
   const missing = error.code === "42P01" || error.code === "42703" || error.code === "PGRST204" || error.code === "PGRST205" || /does not exist|schema cache/i.test(error.message);
   if (missing && warned) return;
   if (missing) warned = true;
-  toast.error(`Couldn’t ${what}`, { description: missing ? "Run supabase/migrations/0016_people_groups_items.sql in the Supabase SQL Editor, then reload." : error.message, duration: 12000 });
+  toast.error(`Couldn’t ${what}`, { description: missing ? "Run the newest files in supabase/migrations (0016 to 0020) in the Supabase SQL Editor, then reload." : error.message, duration: 12000 });
 }
 
 export async function reload() {
   if (!isSupabaseConfigured) {
-    set({ ...demoLoad(), me: { id: "demo", name: "Joshua Olalekan", email: null, username: "joshua", avatar: null }, loading: false, demo: true });
+    set({ ...demoLoad(), me: { id: "demo", self: "demo", role: "owner", name: "Joshua Olalekan", email: null, username: "joshua", avatar: null }, loading: false, demo: true });
     return;
   }
   const supabase = getSupabase()!;
@@ -159,7 +161,17 @@ export async function reload() {
   const user = data.user;
   if (!user) return set({ ...empty, me: null, loading: false, demo: false });
   const profile = (await supabase.from("profiles").select("full_name, username, avatar_url").eq("id", user.id).maybeSingle()).data as { full_name: string | null; username: string | null; avatar_url: string | null } | null;
-  const me: Me = { id: user.id, name: profile?.full_name || user.email?.split("@")[0] || "You", email: user.email ?? null, username: profile?.username ?? null, avatar: profile?.avatar_url ?? null };
+  // Working in a team's workspace? Then everything is read from and saved to that owner.
+  let acting: string | null = null;
+  try {
+    acting = localStorage.getItem("hf-acting");
+  } catch {}
+  const teams = await loadTeams();
+  const team = acting ? teams.find((t) => t.owner_id === acting) ?? null : null;
+  const owner = team?.owner_id ?? user.id;
+  const others = new Set([user.id, ...teams.map((t) => t.owner_id)].filter((id) => id !== owner));
+  const email = user.email?.toLowerCase() ?? null;
+  const me: Me = { id: owner, self: user.id, role: team?.role ?? "owner", name: profile?.full_name || user.email?.split("@")[0] || "You", email: user.email ?? null, username: profile?.username ?? null, avatar: profile?.avatar_url ?? null };
   const results = await Promise.all(TABLES.map((t) => supabase.from(t).select("*").order("created_at", { ascending: false }).limit(500)));
   const next: Tables = { ...empty };
   results.forEach((r, i) => {
@@ -176,6 +188,20 @@ export async function reload() {
     if (gm.error) dbError("load group members", gm.error);
     else next.group_members = gm.data as GroupMember[];
   }
+  // Keep one workspace on screen at a time: hide what belongs to my other workspaces,
+  // except meetings, invites and items that are addressed to me personally.
+  const toMe = (e: string | null | undefined) => !!email && e?.toLowerCase() === email;
+  const myRooms = new Set(next.meeting_invites.filter((i) => toMe(i.email)).map((i) => i.room));
+  next.meetings = next.meetings.filter((m) => !m.host_id || !others.has(m.host_id) || myRooms.has(m.room));
+  next.meeting_invites = next.meeting_invites.filter((i) => !others.has(i.owner_id) || myRooms.has(i.room));
+  next.meet_requests = next.meet_requests.filter((r) => !others.has(r.from_id) || toMe(r.to_email));
+  next.contacts = next.contacts.filter((c) => !others.has(c.owner_id));
+  next.groups = next.groups.filter((g) => !others.has(g.owner_id));
+  next.group_members = next.group_members.filter((g) => !others.has(g.owner_id));
+  // Items someone else gave me read as mine: no assignee on my side, and a note of who asked.
+  next.items = next.items
+    .filter((i) => i.owner_id === owner || toMe(i.assignee_email))
+    .map((i) => (i.owner_id !== owner ? { ...i, assignee_name: null, given_by: i.meeting_title || "someone" } : i));
   set({ ...next, me, loading: false, demo: false });
 }
 
@@ -192,6 +218,8 @@ export function useZora() {
     if (!started) {
       started = true;
       void reload();
+      // Switching workspace (You → Team) swaps everything on screen.
+      window.addEventListener("hf-workspace", () => void reload());
     }
   }, []);
   return snap;
@@ -268,7 +296,21 @@ export async function createMeeting(input: { title: string; when: Date | null; d
   await insert("meeting_invites", input.invitees.map((p) => ({ id: uid(), owner_id: owner, room: m.room, contact_id: p.contact_id, name: p.name, email: p.email, status: "pending" as const, suggested_for: null, responded_at: null, created_at: now() })));
   return m;
 }
-export const updateMeeting = (room: string, patch: Partial<Meeting>) => update("meetings", room, patch);
+export async function updateMeeting(room: string, patch: Partial<Meeting>) {
+  const m = state.meetings.find((x) => x.room === room);
+  const keys = Object.keys(patch);
+  // Invited people can fix the recap (decisions and which topics were covered) but nothing else.
+  if (!state.demo && m && m.host_id !== state.me?.id && keys.length > 0 && keys.every((k) => k === "decisions" || k === "agenda")) {
+    const { error } = await getSupabase()!.rpc("save_recap", { p_room: room, p_decisions: patch.decisions ?? null, p_agenda: patch.agenda ?? null });
+    if (error) {
+      dbError("save the recap", error);
+      throw new Error(error.message);
+    }
+    set({ meetings: state.meetings.map((x) => (x.room === room ? { ...x, ...patch } : x)) });
+    return;
+  }
+  return update("meetings", room, patch);
+}
 /** Moving a meeting keeps everyone's answer and clears any "how about…" suggestions. */
 export async function moveMeeting(room: string, when: Date) {
   await update("meetings", room, { scheduled_for: when.toISOString() });
@@ -314,13 +356,20 @@ export async function settleRequests() {
 }
 
 export async function addItem(input: { title: string; room?: string | null; meetingTitle?: string | null; assignee?: string | null; due?: string | null }) {
-  const row: Item = { id: uid(), owner_id: meId(), room: input.room ?? null, meeting_title: input.meetingTitle ?? null, title: input.title.trim(), assignee_name: input.assignee ?? null, due_on: input.due ?? null, done_at: null, created_at: now() };
+  const person = input.assignee ? state.contacts.find((c) => c.name.toLowerCase() === input.assignee!.toLowerCase()) ?? state.meeting_invites.find((i) => i.name.toLowerCase() === input.assignee!.toLowerCase()) : null;
+  const row: Item = { id: uid(), owner_id: meId(), room: input.room ?? null, meeting_title: input.meetingTitle ?? null, title: input.title.trim(), assignee_name: input.assignee ?? null, assignee_email: person?.email?.toLowerCase() ?? null, due_on: input.due ?? null, done_at: null, created_at: now() };
   await insert("items", [row]);
   return row;
 }
 export const toggleItem = (item: Item) => update("items", item.id, { done_at: item.done_at ? null : now() });
 export const deleteItem = (id: string) => remove("items", id);
-export const updateItem = (id: string, patch: Partial<Item>) => update("items", id, patch);
+export const updateItem = (id: string, patch: Partial<Item>) => {
+  if ("assignee_name" in patch) {
+    const n = patch.assignee_name?.toLowerCase();
+    patch = { ...patch, assignee_email: (n && state.contacts.find((c) => c.name.toLowerCase() === n)?.email?.toLowerCase()) || null };
+  }
+  return update("items", id, patch);
+};
 
 export async function createGroup(name: string, contactIds: string[]) {
   const owner = meId();

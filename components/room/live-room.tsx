@@ -363,6 +363,18 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
   }, []);
   const [wrap, setWrap] = React.useState(false);
   const [ending, setEnding] = React.useState(false);
+  // What the booking link allows in this call (chat, reactions, questions, polls, music, record by default).
+  const [rules, setRules] = React.useState<Record<string, unknown>>({});
+  React.useEffect(() => {
+    let alive = true;
+    getSupabase()?.rpc("room_settings", { p_room: roomName }).then(({ data }) => {
+      if (alive && data && typeof data === "object") setRules(data as Record<string, unknown>);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [roomName]);
+  const allow = (k: string) => rules[k] !== false;
   const amHost = roleOf(localParticipant) === "host";
   // Recording (host or co-host): made in this browser, saved when it stops. Everyone is told while it runs.
   const recorder = useCallRecorder(room, title);
@@ -392,6 +404,15 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
       toast.error("Couldn’t start recording", { description: (e as Error).message });
     }
   }
+  // "Record by default" on the booking link: the host's browser starts recording as soon as they're in.
+  const autoRec = React.useRef(false);
+  React.useEffect(() => {
+    if (rules.recording !== true || !amHost || autoRec.current || state !== ConnectionState.Connected || recorder.on || !canRecord()) return;
+    autoRec.current = true;
+    const t = setTimeout(() => void startRecording(), 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rules.recording, amHost, state]);
   /** Stop and keep the file: saved to your Zora account when possible, otherwise downloaded to this device. */
   async function stopRecording() {
     const rec = await recorder.stop();
@@ -742,7 +763,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => toggle("cam")} aria-label={isCameraEnabled ? "Turn camera off" : "Turn camera on"} className={btn(false, !isCameraEnabled)}>
             {isCameraEnabled ? <Video /> : <VideoOff />}
           </motion.button>
-          <Popover>
+          {allow("reactions") && <Popover>
             <PopoverTrigger asChild>
               <motion.button whileTap={{ scale: 0.9 }} aria-label="Reactions" className={btn(false)}>
                 <SmilePlus />
@@ -765,7 +786,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                 </motion.button>
               ))}
             </PopoverContent>
-          </Popover>
+          </Popover>}
           {canShare && (
             <motion.button whileTap={{ scale: 0.9 }} onClick={() => toggle("screen")} aria-label="Share screen" aria-pressed={isScreenShareEnabled} className={cn(btn(isScreenShareEnabled), "max-lg:hidden")}>
               <MonitorUp />
@@ -797,7 +818,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
       <CallSheet open={moreOpen} onClose={() => setMoreOpen(false)} label="Everything else">
         <div className="grid grid-cols-3 gap-2">
           {canShare && <MoreTile icon={<MonitorUp />} label={isScreenShareEnabled ? "Stop sharing" : "Share screen"} onClick={() => more(() => toggle("screen"))} />}
-          <MoreTile icon={<MessageSquare />} label="Chat" badge={unread > 0 ? String(unread) : undefined} onClick={() => more(() => setPanel("chat"))} />
+          {allow("chat") && <MoreTile icon={<MessageSquare />} label="Chat" badge={unread > 0 ? String(unread) : undefined} onClick={() => more(() => setPanel("chat"))} />}
           <MoreTile
             icon={<Hand />}
             label={myHand ? "Lower hand" : "Raise hand"}
@@ -809,13 +830,13 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
               })
             }
           />
-          <MoreTile icon={<MessageCircleQuestion />} label="Questions" badge={questions.length ? String(questions.length) : undefined} onClick={() => more(() => setPanel("qa"))} />
+          {allow("qa") && <MoreTile icon={<MessageCircleQuestion />} label="Questions" badge={questions.length ? String(questions.length) : undefined} onClick={() => more(() => setPanel("qa"))} />}
           <MoreTile icon={<Users />} label="People" onClick={() => more(() => setPanel("people"))} />
-          <MoreTile icon={<Music2 />} label="Music" badge={music.nowPlaying?.playing ? "On" : undefined} onClick={() => more(() => setPanel("music"))} />
+          {allow("music") && <MoreTile icon={<Music2 />} label="Music" badge={music.nowPlaying?.playing ? "On" : undefined} onClick={() => more(() => setPanel("music"))} />}
           {(amHost || roleOf(localParticipant) === "cohost") && (
             <MoreTile icon={<Circle className={recorder.on ? "fill-destructive text-destructive" : undefined} />} label={saving ? "Saving…" : recorder.on ? "Stop recording" : "Record"} badge={recorder.on ? recClock(recorder.secs) : undefined} onClick={() => more(() => (recorder.on ? stopRecording() : startRecording()))} />
           )}
-          <MoreTile icon={<ChartColumn />} label="Polls" badge={poll && !poll.closed ? "Live" : undefined} onClick={() => more(() => setPanel("poll"))} />
+          {allow("polls") && <MoreTile icon={<ChartColumn />} label="Polls" badge={poll && !poll.closed ? "Live" : undefined} onClick={() => more(() => setPanel("poll"))} />}
           <MoreTile icon={<Sparkles />} label="Ask Zora" onClick={() => more(() => setCopilot(true))} />
           <MoreTile icon={<WifiLow />} label="Data saver" badge={saver ? "On" : undefined} onClick={() => setSaver((v) => !v)} />
           {noiseFilterSupported() && <MoreTile icon={<AudioLines />} label="Noise filter" badge={callPrefs.prefs.noise ? "On" : undefined} onClick={() => callPrefs.set({ noise: !callPrefs.prefs.noise })} />}
@@ -977,7 +998,8 @@ export function CallLayout({ tracks, hands, saver, onShowPeople, prefs = DEFAULT
   }
 
   /* ----- desktop ----- */
-  const effective = prefs.layout === "auto" ? (screen || cams.length > prefs.tiles ? "speaker" : "gallery") : prefs.layout;
+  // Figma desktop call: one large speaker, the others as small tiles on the right, you floating bottom-right.
+  const effective = prefs.layout === "auto" ? "speaker" : prefs.layout;
   if (effective === "gallery") {
     const all = [...(screen ? [screen] : []), ...others, ...(me ? [me] : [])];
     const n = all.length;
@@ -1016,30 +1038,53 @@ export function CallLayout({ tracks, hands, saver, onShowPeople, prefs = DEFAULT
         </motion.div>
       </AnimatePresence>
     );
-  const rest = cams.filter((t) => t !== main);
+  const rest = others.filter((t) => t !== main);
   const raised = rest.filter((t) => hands[t.participant.identity]).sort((a, b) => (handOrder(a.participant.identity) ?? 99) - (handOrder(b.participant.identity) ?? 99));
-  const side = Array.from(new Set([...raised, ...byRecent.filter((t) => t !== main), ...(me && me !== main ? [me] : [])])).slice(0, 4);
-  const hidden = cams.length - side.length - (main && main.source === Track.Source.Camera ? 1 : 0);
+  const side = Array.from(new Set([...raised, ...byRecent.filter((t) => t !== main)])).slice(0, 5);
+  const hidden = rest.length - side.length;
+  const self = me && me !== main ? me : undefined;
+  return <SpeakerStage main={main} side={side} self={self} hidden={hidden} tile={tile} keyOf={key} onShowPeople={onShowPeople} />;
+}
+
+function SpeakerStage({ main, side, self, hidden, tile, keyOf, onShowPeople }: { main?: TrackReferenceOrPlaceholder; side: TrackReferenceOrPlaceholder[]; self?: TrackReferenceOrPlaceholder; hidden: number; tile: (t: TrackReferenceOrPlaceholder, extra?: { className?: string; compact?: boolean }) => React.ReactNode; keyOf: (t: TrackReferenceOrPlaceholder) => string; onShowPeople: () => void }) {
+  const box = React.useRef<HTMLDivElement>(null);
   return (
-    <div className="relative grid h-full grid-cols-[minmax(0,1fr)_200px] gap-3 lg:grid-cols-[minmax(0,1fr)_240px]">
+    <div ref={box} className="relative h-full">
       <AnimatePresence mode="popLayout">
-        <motion.div key={main ? key(main) : "none"} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-0">
+        <motion.div key={main ? keyOf(main) : "none"} initial={{ opacity: 0, scale: 0.985 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} className="h-full">
           {main && tile(main)}
         </motion.div>
       </AnimatePresence>
-      <div className="grid min-h-0 gap-2" style={{ gridTemplateRows: `repeat(${side.length + (hidden > 0 ? 1 : 0)}, minmax(0, 1fr))` }}>
-        {side.map((t) => (
-          <motion.div key={key(t)} layout className="min-h-0">
-            {tile(t, { compact: true })}
-          </motion.div>
-        ))}
-        {hidden > 0 && (
-          <button onClick={onShowPeople} className="grid min-h-0 place-items-center rounded-2xl bg-white/5 text-sm font-bold hover:bg-white/10">
-            +{hidden} more
-            <span className="block text-xs font-normal text-white/50">See everyone</span>
-          </button>
-        )}
-      </div>
+      {(side.length > 0 || hidden > 0) && (
+        <div className="absolute top-[18px] right-[18px] z-10 flex w-[120px] flex-col gap-2.5">
+          <AnimatePresence initial={false}>
+            {side.map((t) => (
+              <motion.div key={keyOf(t)} layout initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 16 }} transition={{ type: "spring", stiffness: 320, damping: 30 }} className="h-20 overflow-hidden rounded-[14px] shadow-lg">
+                {tile(t, { compact: true })}
+              </motion.div>
+            ))}
+          </AnimatePresence>
+          {hidden > 0 && (
+            <button onClick={onShowPeople} className="grid h-10 place-items-center rounded-[14px] bg-stage-tile text-[13px] font-semibold text-call-ink hover:bg-white/15">
+              +{hidden} more
+            </button>
+          )}
+        </div>
+      )}
+      {self && (
+        <motion.div
+          drag
+          dragConstraints={box}
+          dragMomentum={false}
+          initial={{ opacity: 0, scale: 0.85 }}
+          animate={{ opacity: 1, scale: 1 }}
+          whileDrag={{ scale: 1.04 }}
+          className="absolute right-[18px] bottom-[18px] z-10 h-[130px] w-[200px] cursor-grab touch-none overflow-hidden rounded-[18px] shadow-xl ring-2 ring-white/30 active:cursor-grabbing"
+          aria-label="You (drag to move)"
+        >
+          {tile(self, { compact: true })}
+        </motion.div>
+      )}
     </div>
   );
 }

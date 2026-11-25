@@ -76,5 +76,7 @@ export async function GET(request: Request) {
     // The bell notification also goes to their phone through the push webhook.
     await admin.from("notifications").insert({ user_id: hostId, kind: "starting", title, body: "Tap to send them from your WhatsApp.", href: "/bookings?whatsapp=1" });
   }
-  return NextResponse.json({ sent, whatsappReady: Object.fromEntries(waReady) });
+  // Meetings (not only bookings): "starts in 10 minutes" for the host and everyone invited.
+  const alerts = await admin.rpc("hf_meeting_alerts");
+  return NextResponse.json({ sent, meetingAlerts: alerts.error ? 0 : alerts.data, whatsappReady: Object.fromEntries(waReady) });
 }
