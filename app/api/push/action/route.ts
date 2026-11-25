@@ -1,0 +1,49 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { currentUser } from "@/lib/server/auth";
+import { clientIp, rateLimit } from "@/lib/server/security";
+import { flushPushes } from "@/lib/server/push";
+
+const body = z.object({
+  kind: z.string().max(20),
+  action: z.enum(["accept", "decline", "done", "tomorrow"]),
+  href: z.string().max(300),
+});
+
+/**
+ * A button pressed on a phone alert (Accept, Mark done, Tomorrow…), without opening the app.
+ * Runs as the signed-in person, so they can only do what they could do inside Zora.
+ */
+export async function POST(request: Request) {
+  if (!rateLimit(`push-action:${clientIp(request)}`, 30, 60_000).ok) return NextResponse.json({ ok: false }, { status: 429 });
+  const { supabase, user } = await currentUser();
+  if (!supabase || !user) return NextResponse.json({ ok: false, reason: "signed_out" }, { status: 401 });
+  const parsed = body.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ ok: false }, { status: 400 });
+  const { kind, action, href } = parsed.data;
+  const url = new URL(href, "https://zora.local");
+  let error: { message: string } | null = null;
+
+  if (kind === "request" && url.searchParams.get("request") && (action === "accept" || action === "decline")) {
+    ({ error } = await supabase.rpc("answer_contact", { p_id: url.searchParams.get("request"), p_accept: action === "accept" }));
+  } else if (kind === "invite" && url.pathname.startsWith("/meetings/") && (action === "accept" || action === "decline")) {
+    const room = url.pathname.split("/")[2];
+    // Only the invite addressed to me matches (row-level security does the checking).
+    const mine = await supabase.from("meeting_invites").select("id").eq("room", room).neq("owner_id", user.id);
+    const ids = (mine.data ?? []).map((r) => r.id as string);
+    if (!ids.length) error = { message: "Invite not found" };
+    else ({ error } = await supabase.from("meeting_invites").update({ status: action === "accept" ? "accepted" : "declined", suggested_for: null, responded_at: new Date().toISOString() }).in("id", ids));
+  } else if (kind === "item" && url.searchParams.get("item") && (action === "done" || action === "tomorrow")) {
+    const id = url.searchParams.get("item")!;
+    if (action === "done") ({ error } = await supabase.from("items").update({ done_at: new Date().toISOString() }).eq("id", id));
+    else {
+      // "Tomorrow": push the date a day and allow one more nudge.
+      const d = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+      ({ error } = await supabase.from("items").update({ due_on: d, nudged_on: null }).eq("id", id));
+    }
+  } else return NextResponse.json({ ok: false, reason: "unknown" }, { status: 400 });
+
+  if (error) return NextResponse.json({ ok: false, reason: error.message }, { status: 400 });
+  await flushPushes().catch(() => {}); // the other person hears about it straight away
+  return NextResponse.json({ ok: true });
+}

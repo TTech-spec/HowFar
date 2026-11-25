@@ -5,7 +5,7 @@ import { useSession } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { first, fmtDay, fmtTime, nextStart, reload as reloadZora, useZora } from "@/lib/zora";
 
-export type Notif = { id: string; kind: "booked" | "cancelled" | "joined" | "message" | "starting" | "request" | "invite" | "reply" | "moved" | "calling"; title: string; body: string | null; href: string | null; read_at: string | null; created_at: string; live?: boolean };
+export type Notif = { id: string; kind: "booked" | "cancelled" | "joined" | "message" | "starting" | "request" | "invite" | "reply" | "moved" | "calling" | "item"; title: string; body: string | null; href: string | null; read_at: string | null; created_at: string; live?: boolean };
 export type NotifPrefs = { bookings: boolean; meetings: boolean; starting: boolean; joins: boolean };
 const DEFAULT_PREFS: NotifPrefs = { bookings: true, meetings: true, starting: true, joins: false };
 
