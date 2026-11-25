@@ -10,14 +10,14 @@ import { cn } from "@/lib/utils";
 const points = [
   { icon: MessageCircle, title: "Built for how we meet", body: "Audio-first rooms that keep going on 3G. Guests join from the browser, with no app and no account.", tone: "bg-accent" },
   { icon: Banknote, title: "Money in naira, not dollars", body: "Bookings, packages and event tickets settle straight to your own account. We never hold your money.", tone: "bg-accent" },
-  { icon: Users, title: "For everybody", body: "Coaches, tutors, companies, HR teams, musicians, churches, clinics and friends. If you meet people, HowFar works for you.", tone: "bg-accent" },
+  { icon: Users, title: "For everybody", body: "Coaches, tutors, companies, HR teams, musicians, churches, clinics and friends. If you meet people, Zora works for you.", tone: "bg-accent" },
   { icon: ShieldCheck, title: "Private by default", body: "Sensitive meetings are never recorded unless you choose. AI drafts, and you decide what gets sent.", tone: "bg-accent" },
 ];
 
 const faqs = [
-  { q: "What is HowFar?", a: "A place to book, meet and get paid. People book you from your link, pay in naira, then join the meeting from their phone." },
+  { q: "What is Zora?", a: "A place to book, meet and get paid. People book you from your link, pay in naira, then join the meeting from their phone." },
   { q: "Do my guests need an account?", a: "No. Guests book, pay and join with just a name and email." },
-  { q: "How do I get paid?", a: "Payments settle directly to your bank account through Paystack or Flutterwave. HowFar takes a small fee per payment." },
+  { q: "How do I get paid?", a: "Payments settle directly to your bank account through Paystack or Flutterwave. Zora takes a small fee per payment." },
   { q: "Is it free?", a: "You can start free. Paid plans add more WhatsApp and SMS reminders, recording storage and AI summaries. [PRICING TO CONFIRM]" },
 ];
 
@@ -70,14 +70,14 @@ export default function AboutPage() {
       <section className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 pt-16 pb-16 sm:px-8 sm:pt-24 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
         <div>
           <Reveal>
-            <p className="text-sm font-bold tracking-[0.14em] text-muted-foreground uppercase">About HowFar</p>
+            <p className="text-sm font-bold tracking-[0.14em] text-muted-foreground uppercase">About Zora</p>
             <h1 className="mt-4 text-[clamp(44px,6vw,76px)] leading-[0.96] font-bold tracking-[-0.04em] text-balance">
               Voice chats, calls and bookings that end with <span className="rounded-2xl bg-accent px-3 box-decoration-clone">“see you next time.”</span>
             </h1>
           </Reveal>
           <Reveal delay={0.1} className="mt-8 space-y-5 text-lg leading-relaxed text-muted-foreground">
             <p>
-              HowFar started with a simple frustration. People we knew were running their week on four apps: a link for booking appointments, a video tool for conference calls, a bank app
+              Zora started with a simple frustration. People we knew were running their week on four apps: a link for booking appointments, a video tool for conference calls, a bank app
               for transfers and a WhatsApp group for reminders. Nothing talked to anything else.
             </p>
             <p>So we built one place to voice chat, host conference calls and take bookings. It works on a phone with low data, takes money in naira, and reminds everyone on WhatsApp.</p>
@@ -160,7 +160,7 @@ export default function AboutPage() {
         <Faq />
         <Reveal className="mt-14 text-center">
           <Link href="/signup" className="pressable inline-block rounded-full bg-foreground px-8 py-4 text-lg font-bold text-background">
-            Get HowFar free
+            Get Zora free
           </Link>
         </Reveal>
       </section>

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/server/admin";
 import { calendarBusy } from "@/lib/server/calendar";
 
-/** Busy times for a host's booking page: HowFar bookings + their own calendar. Times only, never details. */
+/** Busy times for a host's booking page: Zora bookings + their own calendar. Times only, never details. */
 export async function GET(request: Request) {
   const q = new URL(request.url).searchParams;
   const host = q.get("host") ?? "";
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
       busy.push(...(await calendarBusy(url, from, to)));
       calendar = "ok";
     } catch {
-      calendar = "error"; // calendar unreachable: still show HowFar bookings rather than failing the page
+      calendar = "error"; // calendar unreachable: still show Zora bookings rather than failing the page
     }
   }
   return NextResponse.json({ busy, calendar }, { headers: { "Cache-Control": "no-store" } });

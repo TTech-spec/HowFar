@@ -2,7 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 
 /**
- * AI for "Write with AI" and "Ask HowFar".
+ * AI for "Write with AI" and "Ask Zora".
  * Uses Claude when ANTHROPIC_API_KEY is set, otherwise OpenRouter (any env var whose
  * name contains "openrouter", e.g. OPENROUTER_API_KEY or "openrouter").
  */
@@ -61,8 +61,8 @@ async function callModel(model: string, system: string, user: string, maxTokens:
     headers: {
       Authorization: `Bearer ${openRouterKey()}`,
       "Content-Type": "application/json",
-      "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "https://howfar.app",
-      "X-Title": "HowFar",
+      "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "https://zora.app",
+      "X-Title": "Zora",
     },
     body: JSON.stringify({
       model,

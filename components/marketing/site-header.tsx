@@ -44,7 +44,7 @@ export function SiteHeader({ overHero = false }: { overHero?: boolean }) {
             </motion.span>
           </AnimatePresence>
         </button>
-        <Link href="/" className="max-md:order-first" aria-label="HowFar home">
+        <Link href="/" className="max-md:order-first" aria-label="Zora home">
           <Logo />
         </Link>
 
@@ -65,7 +65,7 @@ export function SiteHeader({ overHero = false }: { overHero?: boolean }) {
             Log in
           </Link>
           <Link href="/signup" className="rounded-full border border-current px-4 py-2 text-[15px] font-bold transition-opacity hover:opacity-80 md:px-5 md:py-2.5">
-            get howfar
+            get zora
           </Link>
         </div>
       </div>
@@ -98,7 +98,7 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-border">
       <div className="mx-auto flex max-w-7xl flex-col-reverse items-center gap-3 px-4 py-8 text-[13px] sm:flex-row sm:justify-between sm:px-8">
-        <p className="opacity-70">© {new Date().getFullYear()} HowFar</p>
+        <p className="opacity-70">© {new Date().getFullYear()} Zora</p>
         <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-6 gap-y-1 font-bold">
           {[...marketingLinks, { href: "/about#faq", label: "FAQs" }, { href: "/privacy", label: "Privacy" }, { href: "/terms", label: "Terms" }].map((l) => (
             <Link key={l.label} href={l.href} className="hover:underline">

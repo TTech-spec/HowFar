@@ -103,7 +103,7 @@ export const poll = {
 
 export const playlist = [
   { id: "m1", title: "Way Maker (instrumental)", artist: "Org library", duration: "4:12" },
-  { id: "m2", title: "Still Waters", artist: "HowFar royalty-free", duration: "3:40" },
-  { id: "m3", title: "Morning Light", artist: "HowFar royalty-free", duration: "5:05" },
-  { id: "m4", title: "Lobby Calm", artist: "HowFar royalty-free", duration: "2:58" },
+  { id: "m2", title: "Still Waters", artist: "Zora royalty-free", duration: "3:40" },
+  { id: "m3", title: "Morning Light", artist: "Zora royalty-free", duration: "5:05" },
+  { id: "m4", title: "Lobby Calm", artist: "Zora royalty-free", duration: "2:58" },
 ];

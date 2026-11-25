@@ -10,6 +10,7 @@ import { Chip, DayStrip, Done, FlowScreen, FlowTitle, Primary, Rings, Secondary,
 import { ItemRow } from "@/components/app/item-row";
 import { type RingMode, useRingMode } from "@/components/app/ring";
 import { useFinish } from "@/lib/nav";
+import { getSupabase } from "@/lib/supabase/client";
 import { CountUp, useCelebrate, useGrow, useStagger } from "@/components/app/fx";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,23 @@ function MeetingPageInner() {
   const [notes, setNotes] = React.useState("");
   const [writing, setWriting] = React.useState(false);
   const [paste, setPaste] = React.useState("");
+  const [watch, setWatch] = React.useState<string | null>(null);
+  async function openRecording(path: string) {
+    const r = await getSupabase()?.storage.from("recordings").createSignedUrl(path, 3600);
+    if (!r || r.error || !r.data?.signedUrl) return void toast.error("Couldn’t open the recording", { description: r?.error?.message ?? "Only the host can watch it." });
+    setWatch(r.data.signedUrl);
+  }
+  const recLen = (secs?: number | null) => (secs ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : "");
+  const player = (
+    <Dialog open={!!watch} onOpenChange={(o) => !o && setWatch(null)}>
+      <DialogContent className="mx-2 mb-2 w-auto gap-3 rounded-[34px] bg-background sm:mx-0 sm:mb-0 sm:w-full sm:max-w-3xl">
+        <DialogTitle>Recording</DialogTitle>
+        <DialogDescription className="sr-only">The recording of this call.</DialogDescription>
+        {watch && <video src={watch} controls autoPlay playsInline className="w-full rounded-lg bg-[#17151a]" />}
+        {watch && <a href={watch} download className="h-11 text-center text-sm font-semibold text-accent-text">Download</a>}
+      </DialogContent>
+    </Dialog>
+  );
   React.useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(`hf-copilot-${id}`) || "null") as { lines?: { who: string; me?: boolean; text: string }[] } | null;
@@ -116,7 +134,7 @@ function MeetingPageInner() {
           <Primary variant="dark" onClick={() => setMode("page")}>Done</Primary>
         </>
       }>
-        <Done mark={<Rings><ZIcon name="check" className="size-10" /></Rings>} title="You’re in" sub={start ? `We’ll ring you ${new Date(start).toLocaleDateString(undefined, { weekday: "long" })} at ${fmtTime(start)} if HowFar is open.` : "It’s on your Meetings screen."} />
+        <Done mark={<Rings><ZIcon name="check" className="size-10" /></Rings>} title="You’re in" sub={start ? `We’ll ring you ${new Date(start).toLocaleDateString(undefined, { weekday: "long" })} at ${fmtTime(start)} if Zora is open.` : "It’s on your Meetings screen."} />
       </FlowScreen>
     );
 
@@ -472,7 +490,15 @@ function MeetingPageInner() {
               </div>
             ))}
           </div>
-          <button onClick={() => setMode("came")} className="mt-auto flex h-[72px] items-center gap-3.5 rounded-lg bg-surface px-3.5 text-left">
+          {player}
+          {m.recording_path && (
+            <button onClick={() => openRecording(m.recording_path!)} className="mt-auto flex h-[72px] items-center gap-3.5 rounded-lg bg-surface px-3.5 text-left">
+              <span className="grid size-11 place-items-center rounded-sm bg-ink text-background"><ZIcon name="video" className="size-5" /></span>
+              <span className="flex-1"><span className="block text-[15px] font-semibold">Recording</span><span className="block text-[13px] text-ink-muted">{recLen(m.recording_secs) ? `${recLen(m.recording_secs)} long` : "Saved"}</span></span>
+              <span className="text-sm font-semibold text-accent-text">Watch</span>
+            </button>
+          )}
+          <button onClick={() => setMode("came")} className={cn("flex h-[72px] items-center gap-3.5 rounded-lg bg-surface px-3.5 text-left", m.recording_path ? "mt-2" : "mt-auto")}>
             <span className="grid size-11 place-items-center rounded-sm bg-ink text-background"><ZIcon name="tab-groups" className="size-5" /></span>
             <span className="flex-1"><span className="block text-[15px] font-semibold">Who came</span><span className="block text-[13px] text-ink-muted">{invites.length ? `${cameCount} of ${invites.length} invited` : "Open the register"}</span></span>
             <span className="text-sm font-semibold text-accent-text">See</span>
@@ -557,7 +583,8 @@ function MeetingPageInner() {
           <Stat icon={<ZIcon name="tab-groups" className="size-5 text-brand" />} value={invites.length ? `${coming.length} of ${invites.length}` : "–"} label="Who came" onClick={() => setMode("came")} />
           <Stat icon={<ZIcon name="check" className="size-5 text-brand" />} value={String(m.decisions.length)} label="Decisions · recap" onClick={() => setMode("recap")} />
           <Stat icon={<ZIcon name="tab-items" className="size-5 text-brand" />} value={String(items.length)} label={`Items · ${items.filter((i) => !i.assignee_name).length} yours`} onClick={() => setMode("yours")} />
-          <Stat icon={<ZIcon name="video" className="size-5 text-brand" />} value={`${minutes} min`} label="Length" onClick={() => setMode("wrap")} />
+          {m.recording_path ? <Stat icon={<ZIcon name="video" className="size-5 text-brand" />} value={recLen(m.recording_secs) || "Watch"} label="Recording" onClick={() => openRecording(m.recording_path!)} /> : <Stat icon={<ZIcon name="video" className="size-5 text-brand" />} value={`${minutes} min`} label="Length · not recorded" onClick={() => setMode("wrap")} />}
+          {player}
         </div>
 
         {m.agenda.length > 0 && (

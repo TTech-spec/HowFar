@@ -173,7 +173,7 @@ export function PushCard({ userId }: { userId: string | null }) {
         </span>
         <p className="font-display text-lg font-bold">Get alerts on your phone</p>
       </div>
-      <p className="text-sm text-call-ink-muted">{state === "blocked" ? "Alerts are blocked for HowFar. Allow notifications in your browser settings, then come back." : "Know the moment someone books you or a call is about to start, even when HowFar is closed."}</p>
+      <p className="text-sm text-call-ink-muted">{state === "blocked" ? "Alerts are blocked for Zora. Allow notifications in your browser settings, then come back." : "Know the moment someone books you or a call is about to start, even when Zora is closed."}</p>
       {state !== "blocked" && (
         <div className="flex gap-2">
           <button
@@ -243,7 +243,7 @@ export function NotificationSettings({ n }: { n: Hook }) {
           Turn off phone alerts on this device
         </button>
       )}
-      {!pushSupported() && <p className="mt-3 text-[13px] text-ink-muted">Phone alerts aren’t available in this browser. On iPhone, install HowFar to your home screen first.</p>}
+      {!pushSupported() && <p className="mt-3 text-[13px] text-ink-muted">Phone alerts aren’t available in this browser. On iPhone, install Zora to your home screen first.</p>}
     </div>
   );
 }

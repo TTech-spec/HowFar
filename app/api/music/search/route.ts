@@ -47,7 +47,7 @@ export async function GET(req: Request) {
   if (audius.status === "rejected" && jamendo.status === "rejected") {
     return NextResponse.json({ error: { message: (audius.reason as Error).message } }, { status: 502 });
   }
-  for (const r of [audius, jamendo]) if (r.status === "rejected") console.warn("[HowFar] music source failed:", (r.reason as Error).message);
+  for (const r of [audius, jamendo]) if (r.status === "rejected") console.warn("[Zora] music source failed:", (r.reason as Error).message);
   const tracks = interleave(audius.status === "fulfilled" ? audius.value : [], jamendo.status === "fulfilled" ? jamendo.value : []);
   return NextResponse.json({ tracks });
 }

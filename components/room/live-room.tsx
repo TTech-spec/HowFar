@@ -40,6 +40,9 @@ import { MusicPanel, NowPlayingBar, useRoomMusic } from "@/components/room/music
 import { cn, initials } from "@/lib/utils";
 import { personColour, ZIcon } from "@/components/app/zora";
 import { updateMeeting, useZora } from "@/lib/zora";
+import { canRecord, clock as recClock, download, useCallRecorder } from "@/components/room/recorder";
+import { getSupabase } from "@/lib/supabase/client";
+import { Circle } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -301,7 +304,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
   React.useEffect(() => {
     if (!micTrack) return;
     const has = micTrack.getProcessor()?.name === "howfar-rnnoise";
-    if (wantNoise && !has) micTrack.setProcessor(new NoiseFilter()).catch((e: Error) => console.warn("[HowFar] noise filter off:", e.message));
+    if (wantNoise && !has) micTrack.setProcessor(new NoiseFilter()).catch((e: Error) => console.warn("[Zora] noise filter off:", e.message));
     if (!wantNoise && has) micTrack.stopProcessor().catch(() => {});
   }, [micTrack, wantNoise]);
 
@@ -361,9 +364,64 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
   const [wrap, setWrap] = React.useState(false);
   const [ending, setEnding] = React.useState(false);
   const amHost = roleOf(localParticipant) === "host";
+  // Recording (host or co-host): made in this browser, saved when it stops. Everyone is told while it runs.
+  const recorder = useCallRecorder(room, title);
+  const [recBy, setRecBy] = React.useState<string | null>(null);
+  const [saving, setSaving] = React.useState(false);
+  const { send: sendRec } = useDataChannel("rec", (msg) => {
+    try {
+      const j = JSON.parse(decoder.decode(msg.payload)) as { on: boolean; by: string };
+      setRecBy(j.on ? j.by : null);
+      if (j.on) toast("This call is being recorded", { description: `${j.by} started recording.`, id: "rec-on" });
+    } catch {}
+  });
+  const tellRec = React.useCallback((on: boolean) => sendRec(encoder.encode(JSON.stringify({ on, by: localParticipant.name || "The host" })), { reliable: true }).catch(() => {}), [sendRec, localParticipant.name]);
+  // People who join later still need to know.
+  React.useEffect(() => {
+    if (!recorder.on) return;
+    const id = setInterval(() => tellRec(true), 8000);
+    return () => clearInterval(id);
+  }, [recorder.on, tellRec]);
+  async function startRecording() {
+    if (!canRecord()) return void toast.error("This browser can’t record", { description: "Use Chrome, Edge or Firefox on a computer." });
+    try {
+      await recorder.start();
+      tellRec(true);
+      toast.success("Recording", { description: "Everyone on the call can see it’s being recorded." });
+    } catch (e) {
+      toast.error("Couldn’t start recording", { description: (e as Error).message });
+    }
+  }
+  /** Stop and keep the file: saved to your Zora account when possible, otherwise downloaded to this device. */
+  async function stopRecording() {
+    const rec = await recorder.stop();
+    tellRec(false);
+    if (!rec) return;
+    setSaving(true);
+    const name = `${title} ${new Date().toISOString().slice(0, 10)}`;
+    const supabase = getSupabase();
+    const owner = zora.me?.id;
+    let saved = false;
+    if (supabase && owner && meeting && meeting.host_id === owner) {
+      const path = `${owner}/${roomName}-${Date.now()}.${rec.ext}`;
+      const up = await supabase.storage.from("recordings").upload(path, rec.blob, { contentType: rec.blob.type, upsert: false });
+      if (!up.error) {
+        await updateMeeting(roomName, { recording_path: path, recording_secs: rec.secs }).catch(() => {});
+        saved = true;
+        toast.success("Recording saved", { description: "Watch it from the meeting’s page." });
+      }
+    }
+    if (!saved) {
+      download(rec, name);
+      toast.success("Recording downloaded", { description: "It’s in this device’s downloads." });
+    }
+    setSaving(false);
+  }
+
   async function endForEveryone() {
     setEnding(true);
     try {
+      if (recorder.on) await stopRecording();
       if (meeting && meeting.host_id === zora.me?.id)
         await updateMeeting(roomName, { ended_at: new Date().toISOString(), started_at: meeting.started_at ?? new Date().toISOString(), agenda: agenda.map((a, i) => ({ ...a, state: i <= topic ? "covered" : "moved" })) }).catch(() => {});
       await Promise.all(remotes.map((p) => manage(roomName, "remove", p.identity).catch(() => {})));
@@ -436,13 +494,18 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
           )}
           <span className="min-w-0 flex-1 truncate text-sm font-medium text-call-ink">{agenda[topic]?.title ?? title}</span>
           <span className="flex items-center gap-1.5 text-[13px] text-call-ink-muted tabular-nums">
+            {(recorder.on || recBy) && (
+              <span className="flex items-center gap-1.5 rounded-full bg-destructive px-2 py-1 text-xs font-semibold text-white">
+                <span className="size-1.5 animate-pulse rounded-full bg-white" /> {recorder.on ? recClock(recorder.secs) : "REC"}
+              </span>
+            )}
             {state === ConnectionState.Reconnecting ? "Reconnecting…" : clock}
           </span>
         </button>
       </header>
 
       <div className="flex min-h-0 flex-1 gap-3 px-3 pb-3 sm:px-5">
-        <div className="relative min-w-0 flex-1">
+        <div data-call-stage className="relative min-w-0 flex-1">
           <CallLayout tracks={tracks} hands={hands} saver={saver} onShowPeople={() => setPanel("people")} prefs={callPrefs.prefs} />
           <NotesRelay />
           <Copilot open={copilot} onClose={() => setCopilot(false)} roomName={roomName} sharing={isScreenShareEnabled} />
@@ -749,8 +812,11 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
           <MoreTile icon={<MessageCircleQuestion />} label="Questions" badge={questions.length ? String(questions.length) : undefined} onClick={() => more(() => setPanel("qa"))} />
           <MoreTile icon={<Users />} label="People" onClick={() => more(() => setPanel("people"))} />
           <MoreTile icon={<Music2 />} label="Music" badge={music.nowPlaying?.playing ? "On" : undefined} onClick={() => more(() => setPanel("music"))} />
+          {(amHost || roleOf(localParticipant) === "cohost") && (
+            <MoreTile icon={<Circle className={recorder.on ? "fill-destructive text-destructive" : undefined} />} label={saving ? "Saving…" : recorder.on ? "Stop recording" : "Record"} badge={recorder.on ? recClock(recorder.secs) : undefined} onClick={() => more(() => (recorder.on ? stopRecording() : startRecording()))} />
+          )}
           <MoreTile icon={<ChartColumn />} label="Polls" badge={poll && !poll.closed ? "Live" : undefined} onClick={() => more(() => setPanel("poll"))} />
-          <MoreTile icon={<Sparkles />} label="Ask HowFar" onClick={() => more(() => setCopilot(true))} />
+          <MoreTile icon={<Sparkles />} label="Ask Zora" onClick={() => more(() => setCopilot(true))} />
           <MoreTile icon={<WifiLow />} label="Data saver" badge={saver ? "On" : undefined} onClick={() => setSaver((v) => !v)} />
           {noiseFilterSupported() && <MoreTile icon={<AudioLines />} label="Noise filter" badge={callPrefs.prefs.noise ? "On" : undefined} onClick={() => callPrefs.set({ noise: !callPrefs.prefs.noise })} />}
           <MoreTile icon={<LayoutGrid />} label="Layout" onClick={() => more(() => setLayoutSheet(true))} />
@@ -782,7 +848,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
               {ending ? "Ending…" : "End for everyone"}
             </button>
           )}
-          <button onClick={() => room.disconnect()} className={cn("h-14 rounded-full text-[15px]", amHost ? "border border-line-strong" : "bg-destructive font-semibold text-white")}>
+          <button onClick={async () => { if (recorder.on) await stopRecording(); room.disconnect(); }} className={cn("h-14 rounded-full text-[15px]", amHost ? "border border-line-strong" : "bg-destructive font-semibold text-white")}>
             {amHost ? "Just leave" : "Leave"}
           </button>
           {!amHost && (

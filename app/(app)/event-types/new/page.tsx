@@ -76,7 +76,7 @@ const schema = z
 type Values = z.input<typeof schema>;
 
 const locations = [
-  { v: "video", label: "HowFar video", icon: Video, desc: "Audio-first, works on low data" },
+  { v: "video", label: "Zora video", icon: Video, desc: "Audio-first, works on low data" },
   { v: "phone", label: "Phone call", icon: Phone, desc: "You call them, or they call you" },
   { v: "in-person", label: "In person", icon: MapPin, desc: "Add an address" },
   { v: "link", label: "External link", icon: Link2, desc: "Zoom, Meet, Teams…" },
@@ -202,7 +202,7 @@ export default function NewEventTypePage() {
                   <FormItem>
                     <FormLabel>Link</FormLabel>
                     <div className="flex items-center overflow-hidden rounded-lg border border-input bg-card shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
-                      <span className="border-r bg-muted px-3 py-2 text-sm text-muted-foreground">howfar.app/{handle}/</span>
+                      <span className="border-r bg-muted px-3 py-2 text-sm text-muted-foreground">zora.app/{handle}/</span>
                       <FormControl>
                         <input {...field} className="h-10 min-w-0 flex-1 bg-transparent px-3 text-base outline-none md:text-sm" />
                       </FormControl>

@@ -1,6 +1,6 @@
 import { jamendoAudio } from "@/lib/server/jamendo";
 
-/** Backup: streams a Jamendo song through HowFar for browsers that won't mix a song from another site into the call. */
+/** Backup: streams a Jamendo song through Zora for browsers that won't mix a song from another site into the call. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^\d{1,12}$/.test(id)) return new Response("Bad id", { status: 400 });

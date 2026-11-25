@@ -86,7 +86,7 @@ export default function YouPage() {
         <Row icon={<ZIcon name="tab-items" className="size-5" />} label="Bookings" href="/bookings" />
         <Row icon={<ZIcon name="clock" className="size-5" />} label="Availability" value={hours} href="/availability" />
         <Row icon={<ZIcon name="tab-people" className="size-5" />} label="Attendance" href="/attendance" />
-        <Row icon={<ZIcon name="bell" className="size-5" />} label="When HowFar rings you" value={RING[ring]} onClick={() => setRing(ORDER[(ORDER.indexOf(ring) + 1) % 3])} />
+        <Row icon={<ZIcon name="bell" className="size-5" />} label="When Zora rings you" value={RING[ring]} onClick={() => setRing(ORDER[(ORDER.indexOf(ring) + 1) % 3])} />
         <Row icon={<ZIcon name="clock" className="size-5" />} label="Reminders" href="/settings/reminders" />
       </Group>
 
@@ -99,7 +99,7 @@ export default function YouPage() {
       <Group>
         <Row icon={<ZIcon name="bell" className="size-5" />} label="Notifications" value={notif.unread ? `${notif.unread} new` : undefined} href="/notifications" />
         <Row icon={<Search className="size-5" strokeWidth={1.6} />} label="Search" onClick={() => window.dispatchEvent(new Event("howfar:search"))} />
-        <Row icon={<Sparkles className="size-5" strokeWidth={1.6} />} label="Ask HowFar" onClick={() => window.dispatchEvent(new Event("howfar:ask"))} />
+        <Row icon={<Sparkles className="size-5" strokeWidth={1.6} />} label="Ask Zora" onClick={() => window.dispatchEvent(new Event("howfar:ask"))} />
         <Row icon={<Megaphone className="size-5" strokeWidth={1.6} />} label="Messages" href="/messages" />
         <Row icon={<ZIcon name="leaf" className="size-5" />} label="Data saver" value={dataSaver ? "On" : "Off"} onClick={() => setDataSaver(!dataSaver)} />
         <Row icon={<ZIcon name="globe" className="size-5" />} label="Calendar" href="/settings/calendar" />

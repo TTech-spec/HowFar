@@ -16,7 +16,7 @@ const SECTIONS: Record<string, { title: string; sub: string; body: React.ReactNo
   team: { title: "Team", sub: "People who help run your meetings", body: <TeamSettings /> },
   reminders: { title: "Reminders", sub: "What goes out before a meeting", body: <ReminderSettings /> },
   calls: { title: "Calls", sub: "How your calls look and start", body: <><CallSettings /><div className="mt-5"><VoiceOfferSwitch /></div></> },
-  account: { title: "Account", sub: "Leaving HowFar", body: <DeleteAccount /> },
+  account: { title: "Account", sub: "Leaving Zora", body: <DeleteAccount /> },
 };
 
 /** One settings screen, opened from a row on You: back arrow, big title, then the controls. */

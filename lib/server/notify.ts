@@ -6,12 +6,12 @@ export type SendResult = { channel: "email" | "sms" | "whatsapp" | "telegram"; o
 export type EmailExtra = { replyTo?: string | null; ics?: string; button?: { text: string; url: string } };
 
 /**
- * Free email, sent by HowFar itself (hosts connect nothing):
- *  - SMTP: a HowFar Gmail (smtp.gmail.com + app password, ~500/day) or Brevo (smtp-relay.brevo.com, 300/day)
+ * Free email, sent by Zora itself (hosts connect nothing):
+ *  - SMTP: a Zora Gmail (smtp.gmail.com + app password, ~500/day) or Brevo (smtp-relay.brevo.com, 300/day)
  *  - or Resend if RESEND_API_KEY is set.
  */
 const smtpReady = () => !!(process.env.SMTP_USER?.trim() && process.env.SMTP_PASS?.trim());
-const from = () => process.env.EMAIL_FROM?.trim() || (smtpReady() ? `HowFar <${process.env.SMTP_USER!.trim()}>` : "HowFar <onboarding@resend.dev>");
+const from = () => process.env.EMAIL_FROM?.trim() || (smtpReady() ? `Zora <${process.env.SMTP_USER!.trim()}>` : "Zora <onboarding@resend.dev>");
 
 export function emailConfigured() {
   return smtpReady() || !!process.env.RESEND_API_KEY;
@@ -21,7 +21,7 @@ function html(text: string, button?: EmailExtra["button"]) {
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const body = esc(text).replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" style="color:#1c1b17">$1</a>').replace(/\n/g, "<br>");
   const btn = button ? `<p style="margin:24px 0"><a href="${button.url}" style="background:#1c1b17;color:#fdf6e7;padding:13px 22px;border-radius:999px;text-decoration:none;font-weight:800;display:inline-block">${esc(button.text)}</a></p>` : "";
-  return `<div style="background:#fdf6e7;padding:28px 16px;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1b17"><div style="max-width:520px;margin:0 auto;background:#fff;border-radius:22px;padding:26px;border:1.5px solid #ece2c8"><p style="margin:0 0 14px;font-weight:800;font-size:18px"><span style="background:#f7d21e;border-radius:999px;padding:2px 10px">HowFar</span></p><div style="font-size:15px;line-height:1.55">${body}</div>${btn}</div><p style="text-align:center;font-size:12px;color:#8a8471;margin-top:14px">Sent by HowFar. Reply to this email to reach the host.</p></div>`;
+  return `<div style="background:#fdf6e7;padding:28px 16px;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1b17"><div style="max-width:520px;margin:0 auto;background:#fff;border-radius:22px;padding:26px;border:1.5px solid #ece2c8"><p style="margin:0 0 14px;font-weight:800;font-size:18px"><span style="background:#f7d21e;border-radius:999px;padding:2px 10px">Zora</span></p><div style="font-size:15px;line-height:1.55">${body}</div>${btn}</div><p style="text-align:center;font-size:12px;color:#8a8471;margin-top:14px">Sent by Zora. Reply to this email to reach the host.</p></div>`;
 }
 
 export async function sendEmail(to: string, subject: string, text: string, extra: EmailExtra = {}): Promise<SendResult> {
@@ -82,7 +82,7 @@ export async function sendSms(to: string, text: string, channel: "sms" | "whatsa
       body: JSON.stringify({
         api_key: key,
         to: termiiNumber(to),
-        from: process.env.TERMII_SENDER_ID ?? "HowFar",
+        from: process.env.TERMII_SENDER_ID ?? "Zora",
         sms: text,
         type: "plain",
         // "generic" = SMS route; WhatsApp needs a Termii WhatsApp-enabled sender.

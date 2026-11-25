@@ -79,7 +79,7 @@ export default function TeamInvitePage() {
                 <Link href="/login" className="rounded-full border py-3 font-bold">I already have an account</Link>
               </div>
             )}
-            <p className="mt-4 text-xs text-muted-foreground">You keep your own HowFar account. You can leave the team any time in Settings.</p>
+            <p className="mt-4 text-xs text-muted-foreground">You keep your own Zora account. You can leave the team any time in Settings.</p>
           </>
         )}
       </motion.div>

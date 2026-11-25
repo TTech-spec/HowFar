@@ -24,10 +24,10 @@ export default function LoginPage() {
   const { register, handleSubmit, formState } = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), mode: "onTouched" });
 
   return (
-    <AuthScene scene="gold" pill={{ href: "/signup", label: "Sign up", prompt: "New to HowFar?" }} photoLabel="PHOTO: coach on a call, golden hour" panelTitle="Pick up your calls where you left off" panelText="Your voice chats, conference calls and booked appointments are waiting.">
+    <AuthScene scene="gold" pill={{ href: "/signup", label: "Sign up", prompt: "New to Zora?" }} photoLabel="PHOTO: coach on a call, golden hour" panelTitle="Pick up your calls where you left off" panelText="Your voice chats, conference calls and booked appointments are waiting.">
       <div className="mb-5 text-center lg:order-1 lg:mb-7">
         <h1 className="text-[30px] font-bold tracking-[-0.02em] lg:text-[36px]">Welcome back</h1>
-        <p className="mt-1 hidden text-sm text-[#67637b] lg:block">Log in to your HowFar account</p>
+        <p className="mt-1 hidden text-sm text-[#67637b] lg:block">Log in to your Zora account</p>
       </div>
       <div className="lg:order-4">
         <SocialButtons verb="Continue" />

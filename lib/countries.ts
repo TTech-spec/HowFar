@@ -37,7 +37,7 @@ export function allCountries(): Country[] {
   return cache;
 }
 
-/** Countries people pick most often on HowFar, shown first. */
+/** Countries people pick most often on Zora, shown first. */
 export const POPULAR = ["NG", "GH", "KE", "ZA", "GB", "US"];
 
 export function allCurrencies() {

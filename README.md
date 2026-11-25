@@ -1,10 +1,10 @@
-# HowFar
+# Zora
 
-**Schedule, meet & get paid.** HowFar is a booking and video-meeting app for coaches, churches, HR teams and companies, built for phones and low-data networks in Nigeria and across Africa.
+**Schedule, meet & get paid.** Zora is a booking and video-meeting app for coaches, churches, HR teams and companies, built for phones and low-data networks in Nigeria and across Africa.
 
 ## What it does
 
-- **Booking pages** – each host gets `howfar.app/book/<name>` with their photo, bio and services. People book open times without an account; the host’s own calendar (Google, Outlook, iPhone) blocks busy times.
+- **Booking pages** – each host gets `zora.app/book/<name>` with their photo, bio and services. People book open times without an account; the host’s own calendar (Google, Outlook, iPhone) blocks busy times.
 - **Video calls in the browser** – no app needed. Waiting room, co-hosts, chat, Q&A, polls, raise hand, reactions, music, screen sharing (computers), data saver and an AI noise filter.
 - **Reminders that cost nothing** – email with a calendar invite, Telegram, phone alerts, and one-tap WhatsApp.
 - **AI help** – a voice assistant that talks and moves around the app, and a private in-call assistant only the user can see (live notes, suggested answers, interviewer mode, summaries).

@@ -1,7 +1,7 @@
 "use client";
 import { toast } from "sonner";
 
-/** Preview of HowFar's success / error / warning / info / loading messages. */
+/** Preview of Zora's success / error / warning / info / loading messages. */
 export default function ToastPreview() {
   const all = () => {
     toast.success("You’re booked!", { description: "Intro call with Ada, Thu 5 Nov at 2:00 PM." });

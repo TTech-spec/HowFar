@@ -440,7 +440,7 @@ function EducationBoard({ bookings, meetings, attendance }: { bookings: BookingR
       ]} />
       <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
         <Panel title="Missed the last class" delay={0.1}>
-          <List items={e.missed} empty={e.hasData ? "Everyone who usually comes was there." : "Run a class on HowFar and absences show here."} render={(x) => (
+          <List items={e.missed} empty={e.hasData ? "Everyone who usually comes was there." : "Run a class on Zora and absences show here."} render={(x) => (
             <>
               <span className="size-2 shrink-0 rounded-full bg-destructive" />
               <span className="min-w-0 flex-1 truncate">{x.name}</span>
@@ -469,7 +469,7 @@ function ChurchBoard({ meetings, attendance }: { meetings: ReturnType<typeof use
       ]} />
       <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
         <Panel title="Check in on" delay={0.1}>
-          <List items={c.away} empty={c.lastService ? "Everyone has been around recently." : "Hold a service on HowFar and we’ll tell you who to check on."} render={(x) => (
+          <List items={c.away} empty={c.lastService ? "Everyone has been around recently." : "Hold a service on Zora and we’ll tell you who to check on."} render={(x) => (
             <>
               <span className="size-2 shrink-0 rounded-full bg-[#f2c9b6] ring-1 ring-foreground" />
               <span className="min-w-0 flex-1 truncate">{x.name}</span>

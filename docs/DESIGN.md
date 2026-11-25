@@ -1,6 +1,6 @@
-# HowFar: UI design (mobile + desktop)
+# Zora: UI design (mobile + desktop)
 
-This is the UI design for **HowFar** (working name *MeetBook*), drawn from *Consolidated Product & Technical Specification v2.0* and its *AI integration* addendum.
+This is the UI design for **Zora** (working name *MeetBook*), drawn from *Consolidated Product & Technical Specification v2.0* and its *AI integration* addendum.
 The design is a working Next.js prototype, so every screen below can be opened, resized and clicked. It is not a static mock.
 
 | | |
@@ -65,7 +65,7 @@ The **logo** is a speech bubble whose tail is a location pin. "How far?" is the 
 | Booking flow | Compact header → stepper → sticky full-width CTA ("Continue with 9:30 AM") | Summary rail · calendar · slot column in one card |
 | Meeting panels | "More" opens a bottom sheet with chip tabs (Chat, Q&A, Polls, People, Music) | 360 px side panel with animated tabs, toggled from the right of the toolbar |
 | Settings nav | Horizontally scrolling chips | Vertical anchor list |
-| Ask HowFar (AI) | ✨ in the top bar opens a full-height panel | Floating pill bottom-right opens a 380 × 560 card |
+| Ask Zora (AI) | ✨ in the top bar opens a full-height panel | Floating pill bottom-right opens a 380 × 560 card |
 
 ## 4. Screens
 
@@ -145,7 +145,7 @@ app/
   design/                      living style guide
 components/
   ui/                          shadcn/ui primitives (button, card, dialog=responsive sheet, form, select, tabs, …)
-  app/                         AppShell, AskHowFar, WriteWithAI, NewActionSheet, StatCard, MiniBars, status badges
+  app/                         AppShell, AskZora, WriteWithAI, NewActionSheet, StatCard, MiniBars, status badges
   room/panels.tsx              Chat, Q&A, Poll, People, Music panels
 lib/
   verticals.ts                 terminology layer + reaction sets per vertical
@@ -158,4 +158,4 @@ lib/
 * All data comes from `lib/mock-data.ts`, and the shapes mirror spec §9 (`Booking.status`, `AttendanceRecord.status/method`, `Payment.status` …). Swap in `/api/v1` calls with no UI changes.
 * The room UI is SFU-agnostic. Tiles, toolbar and panels map onto LiveKit `useParticipants`, `useTracks` and data-channel events (`reaction.batch`, `poll.results`, `music.state` …, spec §10).
 * The Zod schemas in the event-type builder, booking details, onboarding and broadcast composer are written to be shared with the API for server-side validation.
-* AI surfaces are UI-only stubs: Ask HowFar, Write with AI, meeting summary and insights. Wire them through a provider abstraction (AI §4) and never auto-send.
+* AI surfaces are UI-only stubs: Ask Zora, Write with AI, meeting summary and insights. Wire them through a provider abstraction (AI §4) and never auto-send.

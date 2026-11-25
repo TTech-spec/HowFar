@@ -4,7 +4,7 @@ import { createHash, createHmac } from "crypto";
 /** Secret Telegram sends back on every webhook call, so nobody else can fake bot messages. */
 export const webhookSecret = () => createHash("sha256").update(`howfar-tg:${process.env.TELEGRAM_BOT_TOKEN ?? ""}`).digest("hex").slice(0, 40);
 
-/** Free Telegram reminders through a HowFar bot. Needs TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_NAME (the bot's @username, without @). */
+/** Free Telegram reminders through a Zora bot. Needs TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_NAME (the bot's @username, without @). */
 export const telegramConfigured = () => !!process.env.TELEGRAM_BOT_TOKEN?.trim() && !!process.env.TELEGRAM_BOT_NAME?.trim();
 
 const sig = (id: string) => createHmac("sha256", process.env.TELEGRAM_BOT_TOKEN!.trim()).update(id).digest("base64url").slice(0, 10).replace(/[^A-Za-z0-9]/g, "x");

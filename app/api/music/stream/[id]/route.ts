@@ -1,7 +1,7 @@
 import { AUDIUS_APP, audiusHost } from "@/lib/server/audius";
 
 /**
- * Backup: streams an Audius song through HowFar, for browsers that won't let a
+ * Backup: streams an Audius song through Zora, for browsers that won't let a
  * song from another site be mixed into the call. Forwards Range so seeking works.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {

@@ -45,7 +45,7 @@ export default function BookingsPage() {
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = "howfar-bookings.csv";
+    a.download = "zora-bookings.csv";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }

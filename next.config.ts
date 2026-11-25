@@ -22,7 +22,7 @@ const supabaseKey = pick(
   "VITE_SUPABASE_ANON_KEY"
 );
 if (!supabaseUrl || !supabaseKey) {
-  console.warn(`[HowFar] Supabase not configured in this build: url ${supabaseUrl ? "found" : "MISSING"}, key ${supabaseKey ? "found" : "MISSING"}`);
+  console.warn(`[Zora] Supabase not configured in this build: url ${supabaseUrl ? "found" : "MISSING"}, key ${supabaseKey ? "found" : "MISSING"}`);
 }
 
 const nextConfig: NextConfig = {
@@ -35,7 +35,7 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          // HowFar pages can't be framed by other sites (stops click-jacking).
+          // Zora pages can't be framed by other sites (stops click-jacking).
           { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Permissions-Policy", value: "camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=()" },

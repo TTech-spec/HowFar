@@ -17,11 +17,11 @@ const Spark = () => (
 );
 
 /**
- * Ask HowFar: the assistant outside a call, opened from You.
+ * Ask Zora: the assistant outside a call, opened from You.
  * It answers how-to questions from the help guide, and questions about your own meetings,
  * items and people from what is on your screens. Same sheet style as the in-call assistant.
  */
-export function AskHowFar() {
+export function AskZora() {
   const z = useZora();
   const [open, setOpen] = React.useState(false);
   const [msgs, setMsgs] = React.useState<Msg[]>([]);
@@ -50,7 +50,7 @@ export function AskHowFar() {
       const body = await res.json().catch(() => ({}));
       text = res.ok ? body.answer : res.status === 503 ? "The assistant isn’t switched on for this site yet. It needs an AI key (ANTHROPIC_API_KEY or OPENROUTER_API_KEY) in the site’s settings." : body?.error?.message ?? "Something went wrong. Try again.";
     } catch {
-      text = "I couldn’t reach HowFar. Check your connection and try again.";
+      text = "I couldn’t reach Zora. Check your connection and try again.";
     }
     setThinking(false);
     setMsgs((m) => [...m, { role: "ai", text }]);
@@ -84,12 +84,12 @@ export function AskHowFar() {
             exit={{ y: 60, opacity: 0 }}
             transition={{ type: "spring", stiffness: 380, damping: 34 }}
             onClick={(e) => e.stopPropagation()}
-            aria-label="Ask HowFar"
+            aria-label="Ask Zora"
             className="m-2 flex max-h-[82dvh] w-full max-w-[430px] flex-col gap-3 rounded-[34px] bg-background p-5 pb-[max(env(safe-area-inset-bottom),20px)] shadow-[var(--shadow-pop)] lg:m-0 lg:h-[600px] lg:w-[400px]"
           >
             <span className="mx-auto -mt-1 block h-[5px] w-10 shrink-0 rounded-full bg-line-strong lg:hidden" />
             <div className="flex items-center gap-2">
-              <h2 className="flex-1 font-display text-[22px] font-bold tracking-[-0.4px]">Ask HowFar</h2>
+              <h2 className="flex-1 font-display text-[22px] font-bold tracking-[-0.4px]">Ask Zora</h2>
               <button onClick={() => setOpen(false)} aria-label="Close" className="grid size-9 place-items-center rounded-full bg-surface-sunk"><X className="size-4" /></button>
             </div>
 

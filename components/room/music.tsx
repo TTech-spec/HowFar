@@ -83,7 +83,7 @@ export function useRoomMusic() {
       try {
         await el.play();
       } catch (err) {
-        // The song's server didn't allow mixing it into the call: go through HowFar instead.
+        // The song's server didn't allow mixing it into the call: go through Zora instead.
         if (!song.fallback || el.src.endsWith(song.fallback)) throw err;
         el.src = song.fallback;
         await el.play();

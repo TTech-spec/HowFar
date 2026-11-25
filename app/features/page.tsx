@@ -96,7 +96,7 @@ export default function FeaturesPage() {
 
       <section className="px-4 py-20 text-center">
         <Reveal>
-          <h2 className="text-[clamp(36px,5vw,60px)] font-bold tracking-[-0.03em]">HowFar? Let’s meet.</h2>
+          <h2 className="text-[clamp(36px,5vw,60px)] font-bold tracking-[-0.03em]">Zora. Let’s meet.</h2>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/login?next=/meetings" className="pressable rounded-full bg-foreground px-8 py-4 text-lg font-bold text-background">
               Meet

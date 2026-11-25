@@ -40,7 +40,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       { replyTo: host?.email, ics, button: { text: "Join the call", url: join } }
     ),
     // Paid WhatsApp/SMS only if Termii is set up; otherwise the host sends WhatsApp in one tap from Bookings.
-    b.invitee_phone && process.env.TERMII_API_KEY && (b.answers as { whatsapp?: boolean } | null)?.whatsapp !== false ? sendSms(b.invitee_phone, `HowFar: ${title} with ${hostName} on ${when}. Join: ${join}`, "whatsapp") : Promise.resolve(null),
+    b.invitee_phone && process.env.TERMII_API_KEY && (b.answers as { whatsapp?: boolean } | null)?.whatsapp !== false ? sendSms(b.invitee_phone, `Zora: ${title} with ${hostName} on ${when}. Join: ${join}`, "whatsapp") : Promise.resolve(null),
     host?.email ? sendEmail(host.email, `New booking: ${b.invitee_name}`, `${b.invitee_name} (${b.invitee_email}) booked ${title} on ${when}.\n\nJoin: ${join}`, { replyTo: b.invitee_email, ics, button: { text: "Open the call", url: join } }) : Promise.resolve(null),
     host?.telegram_chat_id ? sendTelegram(host.telegram_chat_id, `📅 New booking: ${b.invitee_name} booked ${title} on ${when}.`, { text: "Open the call", url: join }) : Promise.resolve(null),
   ]);

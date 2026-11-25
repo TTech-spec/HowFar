@@ -154,7 +154,7 @@ function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (o
         </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="flex flex-1 flex-col pt-6 lg:max-w-[400px] lg:pt-0">
-          <p className="text-sm text-ink-muted">{first ? <><span className="lg:hidden">{first}’s meeting</span><span className="hidden lg:inline">{first} invited you</span></> : "HowFar meeting"}</p>
+          <p className="text-sm text-ink-muted">{first ? <><span className="lg:hidden">{first}’s meeting</span><span className="hidden lg:inline">{first} invited you</span></> : "Zora meeting"}</p>
           <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px] lg:text-[40px] lg:tracking-[-1.2px]">{info?.title ?? "Join the call"}</h1>
           {info?.starts_at && <p className="mt-1 text-sm text-ink-muted">{new Date(info.starts_at).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}</p>}
           <label htmlFor="display-name" className="mt-8 hidden text-[13px] font-semibold text-ink-muted lg:block">Your name</label>
@@ -367,7 +367,7 @@ export default function RoomPage() {
     setTimeout(() => setFloaters((fs) => fs.filter((x) => x.id !== f.id)), 2600);
   }
 
-  if (live) return <LiveRoom token={live.token} serverUrl={live.url} roomName={roomId} title="HowFar meeting" mic={live.mic} cam={live.cam} saver={live.saver} isHost={live.isHost} />;
+  if (live) return <LiveRoom token={live.token} serverUrl={live.url} roomName={roomId} title="Zora meeting" mic={live.mic} cam={live.cam} saver={live.saver} isHost={live.isHost} />;
 
   // Figma 3.5: link guests wait until the host says yes.
   if (waiting || rejected)

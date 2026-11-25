@@ -19,7 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { AskHowFar } from "@/components/app/ask-howfar";
+import { AskZora } from "@/components/app/ask-howfar";
 import { VoiceAssistant } from "@/components/app/voice-assistant";
 import { RingWatcher } from "@/components/app/ring";
 import { NavTracker } from "@/lib/nav";
@@ -288,7 +288,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <MobileTabBar />
-      <AskHowFar />
+      <AskZora />
       <VoiceAssistant />
       <RingWatcher />
       <NavTracker />

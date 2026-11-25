@@ -64,7 +64,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
     // co-host on/off: only signed-in people (we need their account to remember it).
-    if (!tm.uid) return NextResponse.json({ error: { code: "guest", message: "Only people signed in to HowFar can be co-hosts." } }, { status: 400 });
+    if (!tm.uid) return NextResponse.json({ error: { code: "guest", message: "Only people signed in to Zora can be co-hosts." } }, { status: 400 });
     const on = action === "cohost";
     const { error } = (await supabase!.rpc("set_cohost", { p_room: room, p_user: tm.uid, p_on: on })) ?? {};
     if (error) return NextResponse.json({ error: { code: "save", message: /set_cohost/.test(error.message) ? "Run migration 0015 in Supabase first." : error.message } }, { status: 500 });

@@ -33,7 +33,7 @@ export function WriteWithAI({ onInsert, trigger }: { onInsert: (text: string) =>
       else if (res.status === 503) toast.error("AI isn’t set up yet", { description: "Add an AI key in Vercel to turn on Write with AI." });
       else toast.error("Couldn’t write a draft", { description: body?.error?.message });
     } catch {
-      toast.error("Couldn’t reach HowFar. Try again.");
+      toast.error("Couldn’t reach Zora. Try again.");
     } finally {
       setLoading(false);
     }

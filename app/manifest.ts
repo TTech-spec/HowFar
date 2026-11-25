@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "HowFar",
-    short_name: "HowFar",
-    description: "Bookings, calls and meetings. Howfar? Let’s meet.",
+    name: "Zora",
+    short_name: "Zora",
+    description: "Bookings, calls and meetings. Meet, simply.",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",

@@ -28,8 +28,8 @@ export async function POST(request: Request) {
     const who = me?.full_name ?? "Someone";
     const r = await sendEmail(
       email,
-      `${who} invited you to their HowFar team`,
-      `Hi${name ? ` ${name}` : ""},\n\n${who} invited you to join their team on HowFar as a ${role === "host" ? "Host (you can run meetings and manage bookings)" : "Helper (you can help run meetings and see bookings)"}.\n\nAccept here: ${link}\n\nYou'll keep your own HowFar account.`,
+      `${who} invited you to their Zora team`,
+      `Hi${name ? ` ${name}` : ""},\n\n${who} invited you to join their team on Zora as a ${role === "host" ? "Host (you can run meetings and manage bookings)" : "Helper (you can help run meetings and see bookings)"}.\n\nAccept here: ${link}\n\nYou'll keep your own Zora account.`,
       { replyTo: me?.email, button: { text: "Join the team", url: link } }
     );
     emailed = r.ok;

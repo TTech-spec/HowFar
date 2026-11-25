@@ -22,6 +22,9 @@ export type Meeting = {
   agenda: AgendaTopic[];
   decisions: string[];
   repeats: Repeats;
+  /** Where the call recording is kept (private storage), and how long it is. */
+  recording_path?: string | null;
+  recording_secs?: number | null;
   /** One-off moves in a series, keyed by the original date (YYYY-MM-DD). */
   overrides: Record<string, string>;
   share_by_link: boolean;
@@ -139,7 +142,7 @@ const normMeeting = (m: Partial<Meeting>): Meeting => ({ room: "", host_id: null
 
 let warned = false;
 function dbError(what: string, error: { message: string; code?: string }) {
-  console.error(`[HowFar] ${what} failed`, error);
+  console.error(`[Zora] ${what} failed`, error);
   const missing = error.code === "42P01" || error.code === "42703" || error.code === "PGRST204" || error.code === "PGRST205" || /does not exist|schema cache/i.test(error.message);
   if (missing && warned) return;
   if (missing) warned = true;

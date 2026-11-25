@@ -154,9 +154,9 @@ export async function pushState(): Promise<"on" | "off" | "blocked" | "unsupport
 
 /** Asks permission, subscribes this device and saves it for the signed-in user. */
 export async function turnOnPush(userId: string) {
-  if (!pushSupported()) throw new Error("This browser can’t show alerts. On iPhone, install HowFar to your home screen first.");
+  if (!pushSupported()) throw new Error("This browser can’t show alerts. On iPhone, install Zora to your home screen first.");
   const perm = await Notification.requestPermission();
-  if (perm !== "granted") throw new Error("Alerts are blocked. Allow notifications for HowFar in your browser settings.");
+  if (perm !== "granted") throw new Error("Alerts are blocked. Allow notifications for Zora in your browser settings.");
   const reg = (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register("/sw.js"));
   await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(pushKey) }));

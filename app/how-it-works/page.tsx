@@ -17,7 +17,7 @@ const steps: { n: string; mark: string; rest: string; body: string; cta: string;
     tile: "bg-secondary",
     screen: { src: "/images/call-illustration.svg", pos: "50% 50%", zoom: 1.15 },
     notes: [
-      { title: "Your page is live", body: "howfar.app/aminabello", dot: "bg-success" },
+      { title: "Your page is live", body: "zora.app/aminabello", dot: "bg-success" },
       { title: "Discovery call added", body: "20 min · free", dot: "bg-accent" },
       { title: "Google Calendar linked", body: "We’ll check for clashes", dot: "bg-foreground" },
     ],
@@ -138,7 +138,7 @@ export default function HowItWorksPage() {
         <Reveal>
           <h2 className="text-[clamp(40px,5.5vw,68px)] leading-none font-bold tracking-[-0.035em]">Your page could be live tonight</h2>
           <Link href="/signup" className="pressable mt-8 inline-block rounded-full bg-[#1f1d2b] px-8 py-4 text-lg font-bold text-white">
-            Get HowFar
+            Get Zora
           </Link>
         </Reveal>
       </section>

@@ -8,10 +8,10 @@ export function bookingIcs(b: { id: string; title: string; start: string; end: s
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//HowFar//Bookings//EN",
+    "PRODID:-//Zora//Bookings//EN",
     `METHOD:${b.method ?? "REQUEST"}`,
     "BEGIN:VEVENT",
-    `UID:${b.id}@howfar.app`,
+    `UID:${b.id}@zora.app`,
     `DTSTAMP:${stamp(new Date())}`,
     `DTSTART:${stamp(new Date(b.start))}`,
     `DTEND:${stamp(new Date(b.end))}`,

@@ -198,15 +198,15 @@ export function VoiceAssistant() {
   async function ask(q: string) {
     setHeard(q);
     setPhase("thinking");
-    const context = `The user's first name is ${first}. Their booking link is howfar.app/book/${profile?.username ?? "their-link"}.\n${describeForAI(zora)}`;
+    const context = `The user's first name is ${first}. Their booking link is zora.app/book/${profile?.username ?? "their-link"}.\n${describeForAI(zora)}`;
     let text: string;
     try {
       const res = await fetch("/api/ai/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q, context, voice: true }) });
       const body = await res.json();
       if (res.ok) void act(body.action as string | undefined, q);
-      text = res.ok ? body.answer : res.status === 503 ? "My AI brain isn’t switched on yet. Ask whoever runs HowFar to add the AI key." : body?.error?.message ?? "Something went wrong. Try again.";
+      text = res.ok ? body.answer : res.status === 503 ? "My AI brain isn’t switched on yet. Ask whoever runs Zora to add the AI key." : body?.error?.message ?? "Something went wrong. Try again.";
     } catch {
-      text = "I couldn’t reach HowFar. Check your connection and try again.";
+      text = "I couldn’t reach Zora. Check your connection and try again.";
     }
     speak(text, () => handsFree.current && canListen && listen());
   }

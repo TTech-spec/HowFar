@@ -33,7 +33,7 @@ export default function ForgotPasswordPage() {
           </span>
           <h1 className="text-[28px] font-bold tracking-[-0.02em]">Check your email</h1>
           <p className="text-[15px] text-[#67637b]">
-            If <b className="text-[#1f1d2b]">{sentTo}</b> has a HowFar account, a link to reset your password is on its way. Open it on this device.
+            If <b className="text-[#1f1d2b]">{sentTo}</b> has a Zora account, a link to reset your password is on its way. Open it on this device.
           </p>
           <p className="text-[13px] text-[#67637b]">Not there? Check spam, or</p>
           <button onClick={() => send(getValues("email"))} className="text-[14px] font-bold underline underline-offset-2">

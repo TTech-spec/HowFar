@@ -19,7 +19,7 @@ export function AuthScene({
   steps = 0,
   photoLabel: _photoLabel,
   panelTitle = "Voice chats, calls and bookings in one place",
-  panelText = "Book appointments, host conference calls and get paid in naira, from one HowFar link.",
+  panelText = "Book appointments, host conference calls and get paid in naira, from one Zora link.",
 }: {
   children: React.ReactNode;
   scene?: "dusk" | "gold";
@@ -105,12 +105,12 @@ export function AuthScene({
             <Link href="/" aria-label="Close" className="absolute top-4 right-4 grid size-10 place-items-center rounded-full transition-colors hover:bg-black/5 lg:hidden">
               <X className="size-5" />
             </Link>
-            <Link href="/" className="mb-6 hidden items-center gap-2 self-center text-xl font-bold lg:flex" aria-label="HowFar home">
+            <Link href="/" className="mb-6 hidden items-center gap-2 self-center text-xl font-bold lg:flex" aria-label="Zora home">
               <svg viewBox="0 0 52 52" className="size-9" aria-hidden>
                 <path d="M11 24c0-8.3 7.2-14 16-14s16 5.7 16 14-7.2 14-16 14c-1.4 0-2.8-.1-4-.4L15 43v-8c-2.5-2.8-4-6.6-4-11Z" fill="#f2c9b6" stroke="#1f1d2b" strokeWidth="2.8" strokeLinejoin="round" />
                 <circle cx="27" cy="24" r="4.2" fill="#1f1d2b" />
               </svg>
-              HowFar
+              Zora
             </Link>
             <div className="flex flex-col">{children}</div>
             {pill && (

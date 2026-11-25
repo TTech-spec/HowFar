@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { getServerSupabase } from "@/lib/supabase/server";
 
-/** The link in HowFar's confirmation / login emails lands here: checks it, signs the person in, and continues. */
+/** The link in Zora's confirmation / login emails lands here: checks it, signs the person in, and continues. */
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const token_hash = url.searchParams.get("token_hash");

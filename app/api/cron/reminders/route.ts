@@ -9,7 +9,7 @@ type Host = { full_name: string | null; email: string | null; timezone: string |
 
 /**
  * Sends reminders 1 day, 1 hour and 10 minutes before (each host chooses which). Free channels:
- * email from HowFar, Telegram, phone alerts, and a "WhatsApp reminders ready" nudge for the host's one-tap send.
+ * email from Zora, Telegram, phone alerts, and a "WhatsApp reminders ready" nudge for the host's one-tap send.
  * Call every 15 minutes with `Authorization: Bearer <CRON_SECRET>` (or ?secret=<CRON_SECRET> for simple cron sites).
  */
 export async function GET(request: Request) {
@@ -56,7 +56,7 @@ export async function GET(request: Request) {
       await Promise.all([
         prefs.email !== false ? sendEmail(b.invitee_email, `Reminder: ${title} ${w.label}`, `Hi ${b.invitee_name},\n\n${line}\n\nJoin: ${join}\n\nNeed to change it? Reply to this email.`, { replyTo: host?.email, button: { text: "Join the call", url: join } }) : null,
         b.telegram_chat_id ? sendTelegram(b.telegram_chat_id, `⏰ ${line}`, { text: "Join the call", url: join }) : null,
-        b.invitee_phone && process.env.TERMII_API_KEY && b.answers?.whatsapp !== false ? sendSms(b.invitee_phone, `HowFar: ${line} Join: ${join}`, "whatsapp") : null,
+        b.invitee_phone && process.env.TERMII_API_KEY && b.answers?.whatsapp !== false ? sendSms(b.invitee_phone, `Zora: ${line} Join: ${join}`, "whatsapp") : null,
       ]);
 
       // Host side: Telegram + bell/phone alert before it starts.

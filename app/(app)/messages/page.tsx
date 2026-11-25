@@ -77,7 +77,7 @@ export default function MessagesPage() {
   });
   const v = useWatch({ control: form.control });
   const bodyRef = React.useRef<HTMLTextAreaElement | null>(null);
-  const preview = (v.body || "Your message preview appears here.").replace("{{invitee_name}}", "Amina").replace("{{start_time}}", "7:00 PM").replace("{{join_link}}", "howfar.app/j/x7k2");
+  const preview = (v.body || "Your message preview appears here.").replace("{{invitee_name}}", "Amina").replace("{{start_time}}", "7:00 PM").replace("{{join_link}}", "zora.app/j/x7k2");
 
   function insertVar(token: string) {
     const el = bodyRef.current;

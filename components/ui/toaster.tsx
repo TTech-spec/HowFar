@@ -1,6 +1,6 @@
 "use client";
 /**
- * HowFar toasts: a small dark "island" pill that drops in at the top.
+ * Zora toasts: a small dark "island" pill that drops in at the top.
  *   success → yellow ✓    error → red ✕    warning → amber !    info → cream i    loading → spinner
  */
 import * as React from "react";

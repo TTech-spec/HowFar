@@ -68,7 +68,7 @@ export function CalendarConnect() {
               {busy && <Loader2 className="size-4 animate-spin" />} Connect
             </button>
           </form>
-          <p className="mt-2 text-xs text-muted-foreground">Keep this address private: anyone with it can see your calendar. HowFar stores it safely and never shows it on your booking page.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Keep this address private: anyone with it can see your calendar. Zora stores it safely and never shows it on your booking page.</p>
         </>
       )}
     </section>

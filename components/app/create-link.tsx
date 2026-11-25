@@ -47,8 +47,8 @@ export function CreateLink({ hostId, onCreated, children }: { hostId: string | n
     toast.success("Link copied");
   }
   async function share() {
-    const text = when ? `${title || "Meeting"} · ${new Date(when).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : title || "Join my HowFar meeting";
-    if (navigator.share) await navigator.share({ title: title || "HowFar meeting", text, url }).catch(() => {});
+    const text = when ? `${title || "Meeting"} · ${new Date(when).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : title || "Join my Zora meeting";
+    if (navigator.share) await navigator.share({ title: title || "Zora meeting", text, url }).catch(() => {});
     else copy();
   }
 

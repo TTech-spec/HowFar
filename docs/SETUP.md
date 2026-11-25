@@ -1,6 +1,6 @@
-# Setting up HowFar
+# Setting up Zora
 
-Everything HowFar needs to run for real, in order. Settings go in **Vercel → Project → Settings → Environment Variables** (and in `.env.local` for local work). **Redeploy after changing any setting.**
+Everything Zora needs to run for real, in order. Settings go in **Vercel → Project → Settings → Environment Variables** (and in `.env.local` for local work). **Redeploy after changing any setting.**
 
 Never put a secret in a variable whose name starts with `NEXT_PUBLIC_`: those are visible in the browser.
 
@@ -12,7 +12,7 @@ Never put a secret in a variable whose name starts with `NEXT_PUBLIC_`: those ar
    - **Site URL**: your live address, e.g. `https://how-far-gules.vercel.app` (no trailing slash).
    - **Redirect URLs**: `https://<your-site>/**` and `http://localhost:3000/**`.
 4. **Authentication → Sign In / Providers**
-   - **Email**: “Confirm email” is **off** (HowFar signs people straight in).
+   - **Email**: “Confirm email” is **off** (Zora signs people straight in).
    - **Google** (optional): turn on and paste the client ID/secret from Google Cloud. In Google Cloud the only authorised redirect URI is `https://<your-project>.supabase.co/auth/v1/callback`.
 5. Upgrade to **Pro** before real customers rely on it (free projects pause after a quiet week and have no backups).
 
@@ -41,13 +41,13 @@ Calls only work for rooms that belong to a meeting or booking, so made-up links 
 
 ## 3. Email (free)
 
-Use a HowFar Gmail with an **app password** (Google Account → Security → 2-Step Verification on → App passwords). About 500 emails a day.
+Use a Zora Gmail with an **app password** (Google Account → Security → 2-Step Verification on → App passwords). About 500 emails a day.
 
 | Variable | Value | Secret |
 |---|---|---|
 | `SMTP_USER` | the Gmail address | No |
 | `SMTP_PASS` | the 16-letter app password | **Yes** |
-| `EMAIL_FROM` | `HowFar <that Gmail address>` | No |
+| `EMAIL_FROM` | `Zora <that Gmail address>` | No |
 | `SMTP_HOST`, `SMTP_PORT` | leave empty for Gmail | No |
 
 Alternative: `RESEND_API_KEY` (needs your own domain).

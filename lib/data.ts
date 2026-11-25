@@ -77,7 +77,7 @@ const fromDbEvent = (e: DbEventType, i: number): EventTypeRow => ({
 const reported = new Set<string>();
 /** Show database problems instead of silently showing empty pages. */
 export function reportDbError(what: string, error: { message: string; code?: string }) {
-  console.error(`[HowFar] loading ${what} failed`, error);
+  console.error(`[Zora] loading ${what} failed`, error);
   if (reported.has(what)) return;
   reported.add(what);
   const hint = error.code === "42P01" || error.code === "42703" || /does not exist|schema cache/i.test(error.message) ? "A database migration hasn’t been run yet. Run the files in supabase/migrations in the Supabase SQL Editor." : error.message;

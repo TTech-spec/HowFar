@@ -43,7 +43,7 @@ export default function GivingPage() {
       </div>
       <div className="mt-3 flex gap-3 rounded-lg bg-surface p-4 text-[15px] leading-snug">
         <ZIcon name="card" className="mt-0.5 size-5 shrink-0 text-brand" />
-        Taking payment inside HowFar is still being set up. For now, people book and you tell them how to pay.
+        Taking payment inside Zora is still being set up. For now, people book and you tell them how to pay.
       </div>
       {[...owed, ...paid].length > 0 && <SectionLabel className="mt-6">Paid bookings</SectionLabel>}
       <div>

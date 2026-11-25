@@ -98,10 +98,10 @@ export function InstallAppButton({
                   <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="grid size-20 place-items-center rounded-full bg-[#f2c9b6]">
                     <Check className="size-9" strokeWidth={3} />
                   </motion.span>
-                  <h2 className="text-2xl font-bold tracking-tight">HowFar is on your phone</h2>
+                  <h2 className="text-2xl font-bold tracking-tight">Zora is on your phone</h2>
                   <p className="text-[15px] text-[#1f1d2b]/65">Open it from your home screen any time.</p>
                   <a href={fallbackHref ?? "/dashboard"} className="mt-2 w-full rounded-full bg-[#1f1d2b] py-3.5 font-bold text-[#f6f2ee]">
-                    Open HowFar
+                    Open Zora
                   </a>
                   <button onClick={() => setInstalled(false)} className="text-sm font-bold text-[#1f1d2b]/60">
                     Close
@@ -125,7 +125,7 @@ export function InstallAppButton({
                 )}
                 <motion.div
                   role="dialog"
-                  aria-label="Install HowFar"
+                  aria-label="Install Zora"
                   initial={{ y: 40 }}
                   animate={{ y: 0 }}
                   exit={{ y: 40 }}
@@ -147,7 +147,7 @@ export function InstallAppButton({
                     </button>
                   </div>
                   <h2 className="mt-4 text-2xl font-bold tracking-tight">
-                    Add HowFar to your phone
+                    Add Zora to your phone
                   </h2>
                   <p className="mt-0.5 text-sm text-muted-foreground">Takes 10 seconds.</p>
                   {ios ? (

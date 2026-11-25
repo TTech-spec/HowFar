@@ -69,7 +69,7 @@ export function TeamSettings() {
     toast.success("You left the team");
   }
   const copy = (link: string) => navigator.clipboard.writeText(link).then(() => toast.success("Invite link copied"));
-  const wa = (link: string) => `https://wa.me/?text=${encodeURIComponent(`Join my team on HowFar: ${link}`)}`;
+  const wa = (link: string) => `https://wa.me/?text=${encodeURIComponent(`Join my team on Zora: ${link}`)}`;
 
   if (ws.team) return null; // managing the team happens in your own workspace
 

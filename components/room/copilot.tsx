@@ -319,7 +319,7 @@ export function Copilot({ open, onClose, roomName, sharing }: { open: boolean; o
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 40 }}
           transition={{ type: "spring", stiffness: 380, damping: 34 }}
-          aria-label="Ask HowFar, only you can see this"
+          aria-label="Ask Zora, only you can see this"
           className="fixed inset-x-2 bottom-2 z-40 flex max-h-[74dvh] flex-col gap-3 overflow-hidden rounded-[34px] bg-background p-5 text-foreground shadow-[var(--shadow-pop)] sm:inset-x-auto sm:right-5 sm:bottom-24 sm:w-[400px]"
         >
           <span className="mx-auto -mt-1 block h-[5px] w-10 shrink-0 rounded-full bg-line-strong sm:hidden" />
@@ -344,7 +344,7 @@ export function Copilot({ open, onClose, roomName, sharing }: { open: boolean; o
             <button onClick={() => (setTab("people"), !people && loadPeople())} className={chip(tab === "people")}>People</button>
           </div>
 
-          {blocked && <p className="rounded-lg bg-accent-soft px-4 py-3 text-sm text-accent-text">{blocked} Sign in to HowFar, then rejoin the call.</p>}
+          {blocked && <p className="rounded-lg bg-accent-soft px-4 py-3 text-sm text-accent-text">{blocked} Sign in to Zora, then rejoin the call.</p>}
           {showCatchup && (
             <button onClick={() => run("catchup")} className="rounded-lg bg-accent-soft px-4 py-3 text-left text-sm font-semibold text-accent-text">
               You were away. {missed} things were said. <u>Catch me up</u>

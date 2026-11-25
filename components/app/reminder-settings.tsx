@@ -51,7 +51,7 @@ export function ReminderSettings() {
         <span className="hidden"><Bell className="size-5" /></span>
         <div>
           <h2 className="sr-only">Reminders</h2>
-          <p className="text-[15px] leading-snug text-ink-muted">Free. HowFar sends them for you, nothing to connect.</p>
+          <p className="text-[15px] leading-snug text-ink-muted">Free. Zora sends them for you, nothing to connect.</p>
         </div>
       </div>
       <div className="mt-3 divide-y">
@@ -71,7 +71,7 @@ export function ReminderSettings() {
           {tg.url ? (
             <a href={tg.url} target="_blank" rel="noreferrer" className="mt-2 inline-block rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-background">{tg.connected ? "Reconnect" : "Connect Telegram"}</a>
           ) : (
-            <span className="mt-2 block text-xs text-muted-foreground">Not switched on for HowFar yet.</span>
+            <span className="mt-2 block text-xs text-muted-foreground">Not switched on for Zora yet.</span>
           )}
         </div>
       </div>

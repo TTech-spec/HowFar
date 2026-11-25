@@ -1,10 +1,10 @@
 "use client";
 /**
- * HowFar landing page: a minimal scroll story (same mechanics as the NetFun landing page).
- *   1. Cream screen, a big "HowFar" whose letters rise in, a bouncing arrow, and a yellow
+ * Zora landing page: a minimal scroll story (same mechanics as the NetFun landing page).
+ *   1. Cream screen, a big "Zora" whose letters rise in, a bouncing arrow, and a yellow
  *      wave at the bottom: "Scroll for more".
- *   2. Scrolling brings the yellow up from the bottom once, while "HowFar" fades.
- *   3. On yellow, the line keeps changing as you scroll. One "get howfar" button stays,
+ *   2. Scrolling brings the yellow up from the bottom once, while "Zora" fades.
+ *   3. On yellow, the line keeps changing as you scroll. One "get zora" button stays,
  *      and the faces join on the last line.
  * The screen is fixed; scroll distances are in large-viewport units (lvh) so phones'
  * sliding address bars don't make it jump. Longer content lives on its own pages.
@@ -87,7 +87,7 @@ export default function Landing() {
 
   const rawRise = clamp(at / RISE);
   const f = still ? (rawRise > 0.5 ? 1 : 0) : rawRise; // yellow rise, 0..1
-  const firstOut = clamp((f - 0.15) / 0.3); // "HowFar" fades as the yellow passes it
+  const firstOut = clamp((f - 0.15) / 0.3); // "Zora" fades as the yellow passes it
   const secondIn = clamp((f - 0.42) / 0.3); // the lines and button arrive
   const filled = f > 0.96;
   const line = Math.min(LAST, Math.max(0, Math.floor((at - RISE) / PER_LINE + 0.15)));
@@ -96,7 +96,7 @@ export default function Landing() {
   return (
     <div className="w-full" style={{ height: `${TOTAL * 100}lvh` }}>
       <div className="fixed inset-0 flex flex-col overflow-hidden [--band:52px] md:[--band:72px]" style={{ background: filled ? YELLOW : CREAM, color: INK }}>
-        <h1 className="sr-only">HowFar? Let’s meet.</h1>
+        <h1 className="sr-only">Zora. Let’s meet.</h1>
         <p className="sr-only">You can bring your video meetings, your calendar and your payments together, so clients can book you, pay you and show up on time.</p>
 
         {/* Yellow rising once, with a soft wave on top */}
@@ -113,7 +113,7 @@ export default function Landing() {
 
         {/* Header: small and quiet */}
         <header className="relative z-10 flex items-center justify-between px-5 pt-4 md:px-12 md:pt-7">
-          <Link href="/" aria-label="HowFar home">
+          <Link href="/" aria-label="Zora home">
             <Logo withText={false} className="[&_svg]:size-10 md:[&_svg]:size-12" />
           </Link>
           <nav className="flex items-center gap-4 text-[14px] font-bold md:gap-6 md:text-[15px]">
@@ -121,7 +121,7 @@ export default function Landing() {
               Log in
             </Link>
             <InstallAppButton fallbackHref="/signup" className="rounded-full border border-current px-4 py-2 transition-opacity hover:opacity-80 md:px-5 md:py-2.5">
-              Get HowFar
+              Get Zora
             </InstallAppButton>
           </nav>
         </header>
@@ -133,8 +133,8 @@ export default function Landing() {
             className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-6"
             style={{ opacity: 1 - firstOut, transform: `translateY(${-24 * firstOut}px)` }}
           >
-            <h2 aria-label="HowFar?" className="flex overflow-hidden px-2 pb-[0.06em] text-[clamp(4rem,min(19vw,24vh),14rem)] leading-[0.95] font-bold tracking-[-0.045em]">
-              <TypedWord word="HowFar?" still={!!still} />
+            <h2 aria-label="Zora" className="flex overflow-hidden px-2 pb-[0.06em] text-[clamp(4rem,min(19vw,24vh),14rem)] leading-[0.95] font-bold tracking-[-0.045em]">
+              <TypedWord word="Zora" still={!!still} />
             </h2>
             <motion.svg
               initial={still ? false : { opacity: 0 }}
@@ -210,8 +210,8 @@ export default function Landing() {
 
         {/* Footer: small and tidy */}
         <footer className="relative z-10 flex flex-col-reverse items-center gap-1.5 px-5 pb-3 text-[11.5px] md:flex-row md:justify-between md:px-12 md:pb-5 md:text-[13px]">
-          <p className="opacity-70">© {new Date().getFullYear()} HowFar</p>
-          <nav aria-label="More about HowFar" className="flex flex-wrap justify-center gap-x-4 gap-y-1 font-bold md:gap-x-6">
+          <p className="opacity-70">© {new Date().getFullYear()} Zora</p>
+          <nav aria-label="More about Zora" className="flex flex-wrap justify-center gap-x-4 gap-y-1 font-bold md:gap-x-6">
             <Link href="/about" className="hover:underline">
               About
             </Link>
@@ -243,7 +243,7 @@ export default function Landing() {
 }
 
 /**
- * "HowFar?" arrives like a chat message: typing dots, then the word types out
+ * "Zora?" arrives like a chat message: typing dots, then the word types out
  * letter by letter with a blinking cursor that fades once it's done.
  */
 function TypedWord({ word, still }: { word: string; still: boolean }) {

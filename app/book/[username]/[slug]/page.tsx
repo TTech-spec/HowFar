@@ -119,17 +119,17 @@ export default function BookingFlowPage() {
     const end = new Date(start.getTime() + (event?.duration ?? 30) * 60000);
     const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
     const join = typeof window !== "undefined" && bookingId ? `${window.location.origin}/room/${bookingId}` : "";
-    const title = `${event?.title ?? "Meeting"} with ${host?.name ?? "HowFar"}`;
+    const title = `${event?.title ?? "Meeting"} with ${host?.name ?? "Zora"}`;
     const details = `Join from any phone: ${join}`;
     const google = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${fmt(start)}/${fmt(end)}&details=${encodeURIComponent(details)}&location=${encodeURIComponent(join)}`;
-    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HowFar//EN", "BEGIN:VEVENT", `UID:${bookingId ?? start.getTime()}@howfar`, `DTSTAMP:${fmt(new Date())}`, `DTSTART:${fmt(start)}`, `DTEND:${fmt(end)}`, `SUMMARY:${title}`, `DESCRIPTION:${details}`, `LOCATION:${join}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Zora//EN", "BEGIN:VEVENT", `UID:${bookingId ?? start.getTime()}@zora`, `DTSTAMP:${fmt(new Date())}`, `DTSTART:${fmt(start)}`, `DTEND:${fmt(end)}`, `SUMMARY:${title}`, `DESCRIPTION:${details}`, `LOCATION:${join}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
     return { google, ics };
   }
   function downloadIcs() {
     const url = URL.createObjectURL(new Blob([calendarLinks().ics], { type: "text/calendar" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = "howfar-booking.ics";
+    a.download = "zora-booking.ics";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -203,7 +203,7 @@ export default function BookingFlowPage() {
           <h1 className="text-[32px] font-bold tracking-[-0.9px]">This booking link doesn’t exist</h1>
           <p className="mt-2 text-ink-muted">Check the link with the person who shared it.</p>
           <Button asChild variant="dark" size="lg" className="mt-6">
-            <Link href="/">Go to HowFar</Link>
+            <Link href="/">Go to Zora</Link>
           </Button>
         </div>
       </div>
@@ -228,7 +228,7 @@ export default function BookingFlowPage() {
               <div className="mt-4 flex flex-wrap gap-2">
                 <span className="rounded-full bg-surface px-3.5 py-2 text-sm">{event.duration} min</span>
                 <span className="rounded-full bg-surface px-3.5 py-2 text-sm">{paid ? formatMoney(event.price) : "Free"}</span>
-                <span className="rounded-full bg-surface px-3.5 py-2 text-sm">{event.location === "video" ? "Video on HowFar" : "In person"}</span>
+                <span className="rounded-full bg-surface px-3.5 py-2 text-sm">{event.location === "video" ? "Video on Zora" : "In person"}</span>
               </div>
               {event.description && <p className="mt-3 text-sm leading-snug text-ink-muted">{event.description}</p>}
 
@@ -368,7 +368,7 @@ export default function BookingFlowPage() {
   );
 }
 
-/** "Get reminders on Telegram": free, automatic. Only shows when the HowFar bot is set up. */
+/** "Get reminders on Telegram": free, automatic. Only shows when the Zora bot is set up. */
 function TelegramButton({ bookingId }: { bookingId: string }) {
   const [url, setUrl] = React.useState<string | null>(null);
   React.useEffect(() => {

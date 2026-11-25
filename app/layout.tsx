@@ -8,10 +8,10 @@ import "@fontsource-variable/manrope";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "HowFar? Let’s Meet", template: "%s · HowFar" },
+  title: { default: "Zora · Meet, simply", template: "%s · Zora" },
   description: "Bring your video meetings, your calendar and your payments together, so clients can book you, pay you and show up on time.",
-  applicationName: "HowFar",
-  appleWebApp: { capable: true, title: "HowFar", statusBarStyle: "default" },
+  applicationName: "Zora",
+  appleWebApp: { capable: true, title: "Zora", statusBarStyle: "default" },
   icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },
 };
 

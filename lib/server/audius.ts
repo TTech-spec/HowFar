@@ -4,7 +4,7 @@ import "server-only";
  * Audius: free music API from independent artists, allowed to be streamed in apps.
  * Docs: https://docs.audius.org/developers/api
  */
-export const AUDIUS_APP = process.env.AUDIUS_APP_NAME || "HowFar";
+export const AUDIUS_APP = process.env.AUDIUS_APP_NAME || "Zora";
 const DISCOVERY = process.env.AUDIUS_API_URL || "https://api.audius.co";
 
 let host: { url: string; at: number } | null = null;

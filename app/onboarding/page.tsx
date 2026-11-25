@@ -342,7 +342,7 @@ export default function OnboardingPage() {
                   <Check className="size-12" strokeWidth={3} />
                 </motion.div>
                 <h1 className="mt-6 text-4xl font-bold tracking-[-0.03em]">You’re all set!</h1>
-                <p className="mt-2 text-lg text-muted-foreground">howfar.app/{v.username} is live. Taking you to your dashboard…</p>
+                <p className="mt-2 text-lg text-muted-foreground">zora.app/{v.username} is live. Taking you to your dashboard…</p>
               </motion.div>
             ) : (
               <motion.div
@@ -381,9 +381,9 @@ export default function OnboardingPage() {
                         <p className="text-sm text-muted-foreground">{photo ? "Tap the photo to change it." : "Optional. Helps people recognise you."}</p>
                       </div>
                     </div>
-                    <Box label="Your HowFar link" error={errors.username?.message ?? (taken ? "Someone already has this link. Try another." : undefined)} active={usernameOk}>
+                    <Box label="Your Zora link" error={errors.username?.message ?? (taken ? "Someone already has this link. Try another." : undefined)} active={usernameOk}>
                       <span className="flex items-center gap-0.5 text-[17px]">
-                        <span className="text-muted-foreground">howfar.app/</span>
+                        <span className="text-muted-foreground">zora.app/</span>
                         <input
                           {...form.register("username", {
                             onChange: (e) => {
@@ -612,7 +612,7 @@ function OnboardingAside({ step, done, firstName, values }: { step: number; done
           <span className="grid size-12 shrink-0 place-items-center rounded-full border border-[#1f1d2b] bg-[#f2c9b6] text-lg font-bold">{firstName && firstName !== "there" ? name.slice(0, 1).toUpperCase() : "?"}</span>
           <div className="min-w-0">
             <p className="truncate text-lg leading-tight font-bold">{name}</p>
-            <p className="truncate text-sm text-[#1f1d2b]/65">howfar.app/{values.username || "your-link"}</p>
+            <p className="truncate text-sm text-[#1f1d2b]/65">zora.app/{values.username || "your-link"}</p>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-1.5 text-[12.5px] font-bold">

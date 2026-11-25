@@ -27,7 +27,7 @@ export const THEMES: Record<CallTheme, { label: string; stage: string; tile: str
   ocean: { label: "Dusk", stage: "#1a2328", tile: "#28363d" },
   forest: { label: "Olive", stage: "#1c1f17", tile: "#2c3124" },
 };
-/** Soft, earthy highlights that sit with HowFar's cream, ink and yellow. */
+/** Soft, earthy highlights that sit with Zora's cream, ink and yellow. */
 export const ACCENTS = [
   { label: "Yellow", value: "#f2c9b6" },
   { label: "Sand", value: "#e6cf9a" },

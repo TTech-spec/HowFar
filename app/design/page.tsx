@@ -39,7 +39,7 @@ const patterns = [
   ["Meeting panels", "Bottom sheet with chip tabs", "360px side panel with animated tabs"],
   ["Booking flow", "Stepper → sticky full-width CTA", "Summary rail + calendar + slots in one card"],
   ["Settings nav", "Horizontal scrolling chips", "Vertical anchor list"],
-  ["Ask HowFar (AI)", "Full-height panel above tab bar", "380×560 floating card bottom-right"],
+  ["Ask Zora (AI)", "Full-height panel above tab bar", "380×560 floating card bottom-right"],
 ];
 
 function Section({ id, title, children, desc }: { id: string; title: string; desc?: string; children: React.ReactNode }) {
@@ -74,7 +74,7 @@ export default function DesignSystemPage() {
 
       <main className="mx-auto max-w-6xl divide-y px-4 sm:px-6">
         <div className="py-12">
-          <h1 className="text-4xl font-semibold tracking-tight">HowFar design system</h1>
+          <h1 className="text-4xl font-semibold tracking-tight">Zora design system</h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">
             shadcn/ui components (Radix + Tailwind v4) re-themed with our own tokens, Framer Motion for movement, Lucide icons, and React Hook Form + Zod for every form.
             Principles: <b className="text-foreground">mobile-first</b>, <b className="text-foreground">low-data</b>, <b className="text-foreground">warm &amp; trustworthy</b>, and <b className="text-foreground">AI drafts, humans decide</b>.
