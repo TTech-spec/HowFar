@@ -181,7 +181,7 @@ export function PeoplePicker({ contacts, groups, members, selected, onToggle, on
   };
   return (
     <div>
-      <SearchField value={q} onChange={setQ} placeholder="Name, email, tag or phone" onEnter={add} />
+      <SearchField value={q} onChange={setQ} placeholder="Name, @username, email or phone" onEnter={add} />
       {canAdd && (
         <button onClick={add} className="mt-2 flex h-12 w-full items-center gap-2.5 rounded-full border border-dashed border-line-strong px-4 text-left text-[15px]">
           <ZIcon name="plus-sm" className="size-[18px]" /> Add “{q.trim()}”

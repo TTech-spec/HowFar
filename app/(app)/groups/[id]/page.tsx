@@ -9,7 +9,7 @@ import { Trash2 } from "lucide-react";
 import { AvatarStack, PersonAvatar, SectionLabel } from "@/components/app/zora";
 import { FlowScreen, FlowTitle, Primary, Secondary } from "@/components/app/flow";
 import { CountUp, useGrow } from "@/components/app/fx";
-import { createMeeting, deleteGroup, fmtDay, fmtTime, isPast, nextStart, repeatLabel, useZora } from "@/lib/zora";
+import { contactLine, createMeeting, deleteGroup, fmtDay, fmtTime, isPast, nextStart, repeatLabel, useZora } from "@/lib/zora";
 
 /** A group: who's in it, how the last meetings went, what's next, and Meet with everyone. */
 export default function GroupPage() {
@@ -132,7 +132,7 @@ export default function GroupPage() {
         <Link key={c!.id} href={`/people/${c!.id}`} className="flex items-center gap-3 border-b border-line py-3 last:border-b-0">
           <PersonAvatar name={c!.name} size={36} />
           <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{c!.name}</span>
-          <span className="truncate text-[13px] text-ink-muted">{c!.email ?? c!.phone ?? ""}</span>
+          <span className="truncate text-[13px] text-ink-muted">{contactLine(c!) ?? ""}</span>
         </Link>
       ))}
     </FlowScreen>

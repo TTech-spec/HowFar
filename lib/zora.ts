@@ -71,6 +71,12 @@ const set = (patch: Partial<State>) => {
   emit();
 };
 
+/** People added by username are stored as "<username>@zora.user", so nobody sees their real email. */
+export const TAG = "@zora.user";
+export const tagOf = (username: string) => `${username.toLowerCase()}${TAG}`;
+/** What to show under a person's name: their @username, email or phone. */
+export const contactLine = (c: { email: string | null; phone?: string | null }) => (c.email?.endsWith(TAG) ? `@${c.email.slice(0, -TAG.length)}` : c.email ?? c.phone ?? null);
+
 export const uid = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 export const newRoom = () => uid().replace(/-/g, "").slice(0, 12);
 
@@ -195,6 +201,13 @@ export async function reload() {
   }
   // Keep one workspace on screen at a time: hide what belongs to my other workspaces,
   // except meetings, invites and items that are addressed to me personally.
+  // Things addressed to my username read as addressed to me (my email), so every screen treats them alike.
+  const tag = profile?.username ? tagOf(profile.username) : null;
+  if (tag && user.email) {
+    next.meeting_invites = next.meeting_invites.map((i) => (i.email?.toLowerCase() === tag ? { ...i, email: user.email! } : i));
+    next.meet_requests = next.meet_requests.map((r) => (r.to_email?.toLowerCase() === tag ? { ...r, to_email: user.email! } : r));
+    next.items = next.items.map((i) => (i.assignee_email?.toLowerCase() === tag ? { ...i, assignee_email: user.email! } : i));
+  }
   const toMe = (e: string | null | undefined) => !!email && e?.toLowerCase() === email;
   const myRooms = new Set(next.meeting_invites.filter((i) => toMe(i.email)).map((i) => i.room));
   next.meetings = next.meetings.filter((m) => !m.host_id || !others.has(m.host_id) || myRooms.has(m.room));
@@ -286,6 +299,20 @@ export type Invitee = { contact_id: string | null; name: string; email: string |
 /** Find or create a contact from whatever was typed: a name, an email or a phone number. */
 export async function ensureContact(text: string): Promise<Contact> {
   const t = text.trim();
+  // "@tolu": someone who is already on Zora. Works without knowing their email.
+  if (/^@[a-z0-9-]{3,30}$/i.test(t)) {
+    const username = t.slice(1).toLowerCase();
+    const have = state.contacts.find((c) => c.email === tagOf(username));
+    if (have) return have;
+    if (state.demo) throw new Error("Usernames work once you’re signed in.");
+    const { data, error } = await getSupabase()!.rpc("public_profile", { name: username });
+    const p = (data as { id: string; full_name: string | null; username: string | null }[] | null)?.[0];
+    if (error || !p) throw new Error(`No one on Zora has the username @${username}`);
+    if (p.id === state.me?.self) throw new Error("That’s your own username.");
+    const row: Contact = { id: uid(), owner_id: meId(), name: p.full_name || username, email: tagOf(username), phone: null, created_at: now() };
+    await insert("contacts", [row]);
+    return row;
+  }
   const isEmail = /^\S+@\S+\.\S+$/.test(t);
   const isPhone = /^\+?[\d\s()-]{7,}$/.test(t);
   const found = state.contacts.find((c) => (isEmail && c.email?.toLowerCase() === t.toLowerCase()) || (isPhone && c.phone === t) || c.name.toLowerCase() === t.toLowerCase());

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { CalendarCheck2, CheckSquare, FileText, Layers, Link2, Search, User, Users, X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useBookings, useEventTypes } from "@/lib/data";
-import { fmtDayTime, nextStart, useZora } from "@/lib/zora";
+import { contactLine, fmtDayTime, nextStart, useZora } from "@/lib/zora";
 import { cn } from "@/lib/utils";
 
 type Result = { id: string; group: string; title: string; sub?: string; href: string; icon: React.ComponentType<{ className?: string }> };
@@ -91,7 +91,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     const seen = new Set<string>();
     for (const c of z.contacts) {
       if (c.email) seen.add(c.email.toLowerCase());
-      all.push({ id: `c-${c.id}`, group: "People", title: c.name, sub: c.email ?? c.phone ?? undefined, href: `/people/${c.id}`, icon: User });
+      all.push({ id: `c-${c.id}`, group: "People", title: c.name, sub: contactLine(c) ?? undefined, href: `/people/${c.id}`, icon: User });
     }
     for (const b of [...bookings].sort((a, c) => Date.parse(c.start) - Date.parse(a.start))) {
       const key = b.email.toLowerCase();

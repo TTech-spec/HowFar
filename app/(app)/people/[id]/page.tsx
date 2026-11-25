@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AvatarStack, PersonAvatar, SectionLabel } from "@/components/app/zora";
 import { FlowScreen, FlowTitle, Primary, Secondary } from "@/components/app/flow";
-import { type Meeting, first, fmtDay, fmtTime, isPast, nextStart, useZora } from "@/lib/zora";
+import { type Meeting, contactLine, first, fmtDay, fmtTime, isPast, nextStart, useZora } from "@/lib/zora";
 
 /** A person: how often you've met, what's next together, and Ask to meet. */
 export default function PersonPage() {
@@ -39,7 +39,7 @@ export default function PersonPage() {
       </>
     }>
       <PersonAvatar name={c.name} size={72} />
-      <p className="mt-3.5 text-sm text-ink-muted">{c.email ?? c.phone ?? "No contact details yet"}</p>
+      <p className="mt-3.5 text-sm text-ink-muted">{contactLine(c) ?? "No contact details yet"}</p>
       <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{c.name}</h1>
       <p className="mt-1 text-sm text-ink-muted">{past.length ? `Came to ${came} of ${past.length} ${past.length === 1 ? "meeting" : "meetings"} with you` : "You haven’t met yet"}</p>
 

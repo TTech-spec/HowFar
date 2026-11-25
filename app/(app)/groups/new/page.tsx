@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { PersonAvatar, SectionLabel, ZIcon } from "@/components/app/zora";
 import { Done, FlowScreen, FlowTitle, Primary, Rings, SearchField, Secondary } from "@/components/app/flow";
-import { type Group, createGroup, ensureContact, useZora } from "@/lib/zora";
+import { type Group, contactLine, createGroup, ensureContact, useZora } from "@/lib/zora";
 
 /** Flow 8: make a group. Name it, pick who's in it, then offer a weekly meeting. */
 export default function NewGroup() {
@@ -61,7 +61,7 @@ export default function NewGroup() {
       ) : (
         <>
           <FlowTitle>Who’s in it?</FlowTitle>
-          <div className="mt-5"><SearchField value={q} onChange={setQ} placeholder="Name, email or phone" onEnter={addNew} /></div>
+          <div className="mt-5"><SearchField value={q} onChange={setQ} placeholder="Name, @username, email or phone" onEnter={addNew} /></div>
           {q.trim().length > 1 && list.length === 0 && (
             <button onClick={addNew} className="mt-2 flex h-12 w-full items-center gap-2.5 rounded-full border border-dashed border-line-strong px-4 text-left text-[15px]"><ZIcon name="plus-sm" className="size-[18px]" /> Add “{q.trim()}”</button>
           )}
@@ -72,7 +72,7 @@ export default function NewGroup() {
               return (
                 <button key={c.id} onClick={() => toggle(c.id)} aria-pressed={on} className="flex w-full items-center gap-3 border-b border-line py-3 text-left last:border-b-0">
                   <PersonAvatar name={c.name} size={40} />
-                  <span className="min-w-0 flex-1"><span className="block truncate text-base font-medium">{c.name}</span><span className="block truncate text-[13px] text-ink-muted">{c.email ?? c.phone ?? "No details yet"}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-base font-medium">{c.name}</span><span className="block truncate text-[13px] text-ink-muted">{contactLine(c) ?? "No details yet"}</span></span>
                   <span className={on ? "grid size-6 place-items-center rounded-full bg-ink text-background" : "size-6 rounded-full border-2 border-line-strong"}>{on && <ZIcon name="check" className="size-3.5" />}</span>
                 </button>
               );

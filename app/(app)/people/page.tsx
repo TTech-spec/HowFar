@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { PersonAvatar, SectionLabel, ZIcon } from "@/components/app/zora";
 import { SearchField } from "@/components/app/flow";
 import { Badge } from "@/components/ui/badge";
-import { type Contact, ensureContact, fmtDay, isPast, useZora } from "@/lib/zora";
+import { type Contact, contactLine, ensureContact, fmtDay, isPast, useZora } from "@/lib/zora";
 
 /** People: everyone you meet. Search, or type a new name, email or phone number to add them. */
 export default function PeoplePage() {
@@ -21,7 +21,7 @@ export default function PeoplePage() {
     const rooms = z.meeting_invites.filter((i) => i.contact_id === c.id).map((i) => i.room);
     const last = z.meetings.filter((m) => rooms.includes(m.room) && isPast(m)).sort((a, b) => Date.parse(b.scheduled_for ?? b.created_at) - Date.parse(a.scheduled_for ?? a.created_at))[0];
     if (last) return { text: `Met ${fmtDay(last.scheduled_for ?? last.created_at).split(" ")[0]} · ${last.title}` };
-    return { text: c.email ?? c.phone ?? "Not met yet" };
+    return { text: contactLine(c) ?? "Not met yet" };
   };
   const reachable = list.filter((c) => c.email);
   const phoneOnly = list.filter((c) => !c.email);
@@ -43,7 +43,7 @@ export default function PeoplePage() {
   return (
     <div className="mx-auto max-w-2xl lg:mx-0">
       <PageHeader title="People" description={`${z.contacts.length} ${z.contacts.length === 1 ? "person" : "people"}`} />
-      <SearchField value={q} onChange={setQ} placeholder="Name, @tag, email or phone" onEnter={() => canAdd && ensureContact(q).then(() => setQ("")).catch((e) => toast.error((e as Error).message))} />
+      <SearchField value={q} onChange={setQ} placeholder="Name, @username, email or phone" onEnter={() => canAdd && ensureContact(q).then(() => setQ("")).catch((e) => toast.error((e as Error).message))} />
       {canAdd && (
         <button onClick={() => ensureContact(q).then(() => setQ("")).catch((e) => toast.error((e as Error).message))} className="mt-2 flex h-12 w-full items-center gap-2.5 rounded-full border border-dashed border-line-strong px-4 text-left text-[15px]">
           <ZIcon name="plus-sm" className="size-[18px]" /> Add “{q.trim()}”
