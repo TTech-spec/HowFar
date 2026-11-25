@@ -9,13 +9,17 @@ const pick = (...names: string[]) => {
   }
   return "";
 };
-const supabaseUrl = pick("NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PROJECT_URL");
+// Vite-style names (VITE_…) are accepted too, for projects whose Supabase variables were set up that way.
+const supabaseUrl = pick("NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PROJECT_URL", "VITE_SUPABASE_URL");
 const supabaseKey = pick(
   "NEXT_PUBLIC_SUPABASE_ANON_KEY",
   "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
   "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY",
   "SUPABASE_ANON_KEY",
-  "SUPABASE_PUBLISHABLE_KEY"
+  "SUPABASE_PUBLISHABLE_KEY",
+  "VITE_SUPABASE_PUBLISHABLE_KEY",
+  "VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY",
+  "VITE_SUPABASE_ANON_KEY"
 );
 if (!supabaseUrl || !supabaseKey) {
   console.warn(`[HowFar] Supabase not configured in this build: url ${supabaseUrl ? "found" : "MISSING"}, key ${supabaseKey ? "found" : "MISSING"}`);

@@ -23,6 +23,8 @@ Never put a secret in a variable whose name starts with `NEXT_PUBLIC_`: those ar
 | `SUPABASE_SERVICE_ROLE_KEY` | Project Settings → API → `service_role` key | **Yes**. Server only: sign-up, reminders, account deletion, webhooks |
 | `NEXT_PUBLIC_APP_URL` | Your live address, e.g. `https://how-far-gules.vercel.app` | No |
 
+The URL and key are also read from `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and from Vite-style names: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_SUPABASE_ANON_KEY`.
+
 ## 2. Calls – LiveKit (required for real calls)
 
 1. Create a project at [cloud.livekit.io](https://cloud.livekit.io).
