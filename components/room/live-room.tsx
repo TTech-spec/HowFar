@@ -88,7 +88,7 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, i
       }}
       onDisconnected={() => {
         // Only leave the page if we were actually in the call (not when connecting failed).
-        if (wasConnected.current) window.location.href = isHost ? `/meetings/${roomName}` : "/dashboard";
+        if (wasConnected.current) window.location.href = isHost ? `/meetings/${roomName}?wrap=1` : "/dashboard";
       }}
       onError={(e) => {
         const m = e.message || "";

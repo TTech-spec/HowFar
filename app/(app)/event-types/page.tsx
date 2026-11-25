@@ -1,119 +1,81 @@
 "use client";
-import { useApp } from "@/components/providers";
+import * as React from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { Clock, Copy, ExternalLink, MapPin, MoreVertical, Plus, Users, Video, Package } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Copy } from "lucide-react";
 import { toast } from "sonner";
-import { useEventTypes, useSession } from "@/lib/data";
-import { cn, formatMoney } from "@/lib/utils";
-import { stagger, fadeUp } from "@/lib/motion";
-import { PageHeader } from "@/components/app/page-header";
-import { Card } from "@/components/ui/card";
+import { useAvailability, useEventTypes, useSession } from "@/lib/data";
+import { formatMoney } from "@/lib/utils";
+import { SectionLabel, ZIcon } from "@/components/app/zora";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 
-const kindIcon = { "one-on-one": Video, group: Users, package: Package } as const;
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-const templateHint: Record<string, string> = {
-  general: "Intro call · Catch-up · Paid session",
-  coach: "Discovery call · Coaching session · Package",
-  corporate: "Sales demo · Team meeting · Town hall",
-  hr: "Screening call · Interview panel · Onboarding",
-  musician: "Music lesson · Rehearsal · Listening session",
-  education: "Class · Tutoring · Parent meeting",
-  church: "Sunday service · Counselling · Cell group",
-};
-
-export default function EventTypesPage() {
-  const { vertical } = useApp();
+/** Flow 6a: your booking links. One page link, plus a link per meeting type. */
+export default function BookingLinksPage() {
+  const router = useRouter();
   const { rows: eventTypes, setActive, live, loading } = useEventTypes();
   const { profile } = useSession();
+  const availability = useAvailability();
   const handle = profile?.username ?? "";
+  const [host, setHost] = React.useState("");
+  React.useEffect(() => setHost(window.location.host), []);
+  const copy = (path: string, what = "Link copied") => navigator.clipboard.writeText(`${window.location.origin}${path}`).then(() => toast.success(what));
+  const open = DAYS.filter((d) => (availability.weekly[d] ?? []).length > 0);
+  const hours = open.length ? `${open[0].slice(0, 3)}${open.length > 1 ? `–${open[open.length - 1].slice(0, 3)}` : ""}` : "No hours set";
+  const main = eventTypes.find((e) => e.active) ?? eventTypes[0];
+
   return (
-    <div>
-      <PageHeader
-        title="Event types"
-        description="Templates people book from. Each has its own link, price and meeting settings."
-        actions={
-          <Button asChild>
-            <Link href="/event-types/new">
-              <Plus /> New event type
-            </Link>
-          </Button>
-        }
-      />
-      <motion.div variants={stagger} initial="hidden" animate="show" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {eventTypes.map((e) => {
-          const Icon = kindIcon[e.kind as keyof typeof kindIcon] ?? Video;
-          return (
-            <motion.div key={e.id} variants={fadeUp} whileHover={{ y: -2 }}>
-              <Card className={cn("group relative h-full overflow-hidden p-5", !e.active && "opacity-60")}>
-                <span className={cn("absolute inset-y-0 left-0 w-1", e.color)} />
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3">
-                    <span className="grid size-10 place-items-center rounded-xl bg-secondary text-primary">
-                      <Icon className="size-5" />
-                    </span>
-                    <div>
-                      <h3 className="leading-tight font-semibold">{e.title}</h3>
-                      <p className="text-xs text-muted-foreground">/{handle}/{e.slug}</p>
-                    </div>
-                  </div>
-                  <Button variant="ghost" size="icon-sm" aria-label="More">
-                    <MoreVertical />
-                  </Button>
-                </div>
-                <div className="mt-4 flex flex-wrap gap-2 text-xs">
-                  <Badge variant="secondary">
-                    <Clock /> {e.duration} min
-                  </Badge>
-                  <Badge variant="secondary">
-                    {e.location === "video" ? <Video /> : <MapPin />} {e.location === "video" ? "HowFar video" : "In person"}
-                  </Badge>
-                  {e.capacity && (
-                    <Badge variant="secondary">
-                      <Users /> Up to {e.capacity}
-                    </Badge>
-                  )}
-                </div>
-                <div className="mt-5 flex items-center justify-between border-t pt-4">
-                  <div>
-                    <div className="text-lg font-semibold tabular-nums">{e.price ? formatMoney(e.price) : "Free"}</div>
-                    <div className="text-xs text-muted-foreground">{e.bookings} bookings</div>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Button variant="ghost" size="icon-sm" aria-label="Copy link" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/book/${handle}/${e.slug}`).catch(() => {}); toast.success("Link copied"); }}>
-                      <Copy />
-                    </Button>
-                    <Button variant="ghost" size="icon-sm" aria-label="Open" asChild>
-                      <Link href={`/book/${handle}/${e.slug}`}>
-                        <ExternalLink />
-                      </Link>
-                    </Button>
-                    <Switch checked={e.active} onCheckedChange={(c) => setActive(e.id, c).then(() => toast.success(c ? "Bookings turned on" : "Bookings paused")).catch((err: Error) => toast.error(err.message))} aria-label="Active" />
-                  </div>
-                </div>
-              </Card>
-            </motion.div>
-          );
-        })}
-        {live && !loading && eventTypes.length === 0 && (
-          <motion.p variants={fadeUp} className="col-span-full rounded-xl border bg-card p-6 text-sm text-muted-foreground">
-            You have no event types yet. Create your first one and share the link.
-          </motion.p>
+    <div className="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-[430px] flex-col lg:mx-0 lg:min-h-0 lg:max-w-2xl">
+      <button onClick={() => router.back()} aria-label="Back" className="-ml-2.5 grid size-11 place-items-center lg:hidden">
+        <ZIcon name="back" />
+      </button>
+      <h1 className="mt-5 text-[32px] leading-[1.15] font-bold tracking-[-0.9px] lg:mt-0">Your booking links</h1>
+
+      <div className="mt-3 flex h-[52px] items-center gap-3 rounded-full bg-surface pr-2 pl-4">
+        <ZIcon name="globe" className="size-5 text-brand" />
+        <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{handle ? `${host}/book/${handle}` : "Pick a username first"}</span>
+        {handle ? (
+          <button onClick={() => copy(`/book/${handle}`)} className="h-9 rounded-full bg-surface-sunk px-3.5 text-sm">Copy</button>
+        ) : (
+          <Link href="/settings" className="grid h-9 place-items-center rounded-full bg-surface-sunk px-3.5 text-sm">Set it</Link>
         )}
-        <motion.div variants={fadeUp}>
-          <Link
-            href="/event-types/new"
-            className="flex h-full min-h-48 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
-          >
-            <Plus className="size-6" />
-            <span className="text-sm font-medium">Create from a template</span>
-            <span className="text-xs">{templateHint[vertical] ?? "Intro call · Team meeting · Paid session"}</span>
-          </Link>
-        </motion.div>
-      </motion.div>
+      </div>
+
+      <SectionLabel className="mt-6">Meeting types</SectionLabel>
+      <div className="mt-2 flex flex-col gap-2">
+        {eventTypes.map((e) => (
+          <div key={e.id} className="flex items-center gap-3 rounded-lg bg-surface px-4 py-3.5">
+            <Link href={handle ? `/book/${handle}/${e.slug}` : "/settings"} className="min-w-0 flex-1">
+              <span className="block truncate font-display text-lg font-bold">{e.title}</span>
+              <span className="block truncate text-[13px] text-ink-muted">{e.duration} min · /{handle || "you"}/{e.slug}{e.active ? "" : " · paused"}</span>
+            </Link>
+            <span className="text-[15px] font-semibold tabular-nums">{e.price ? formatMoney(e.price) : "Free"}</span>
+            <button aria-label={`Copy link for ${e.title}`} onClick={() => copy(`/book/${handle}/${e.slug}`)} className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-sunk">
+              <Copy className="size-4" strokeWidth={1.75} />
+            </button>
+            <Switch checked={e.active} onCheckedChange={(c) => setActive(e.id, c).then(() => toast.success(c ? "Bookings turned on" : "Bookings paused")).catch((err: Error) => toast.error(err.message))} aria-label={`${e.title} takes bookings`} />
+          </div>
+        ))}
+        {live && !loading && eventTypes.length === 0 && <p className="rounded-lg bg-surface p-4 text-sm text-ink-muted">No meeting types yet. Make your first one and share the link.</p>}
+        <Link href="/event-types/new" className="flex h-14 items-center justify-center gap-2 rounded-lg border border-line-strong text-[15px] text-ink-muted">
+          <ZIcon name="plus-sm" className="size-[18px]" /> New meeting type
+        </Link>
+      </div>
+
+      <Link href="/availability" className="mt-4 flex items-start gap-2.5 text-[13px] leading-snug text-ink-muted">
+        <ZIcon name="calendar-sm" className="mt-0.5 size-4 shrink-0" />
+        {hours} · times you’re free. Tap to change your hours.
+      </Link>
+
+      {main && handle && (
+        <div className="sticky bottom-0 mt-auto bg-background pt-6 pb-2 lg:static lg:max-w-sm">
+          <Button size="xl" className="w-full" onClick={() => (navigator.share ? navigator.share({ title: main.title, url: `${window.location.origin}/book/${handle}/${main.slug}` }).catch(() => {}) : copy(`/book/${handle}/${main.slug}`))}>
+            Share {main.title}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -193,7 +193,7 @@ export default function MeetingsHome() {
             <div>
               {rest.map((u) => row(u.m, u.start))}
               {booked.map((b) => (
-                <Link key={b.id} href={`/room/${b.id}`} className="flex items-center gap-3.5 border-b border-line py-3.5 last:border-b-0 lg:gap-[18px] lg:py-[18px]">
+                <Link key={b.id} href={`/bookings/${b.id}`} className="flex items-center gap-3.5 border-b border-line py-3.5 last:border-b-0 lg:gap-[18px] lg:py-[18px]">
                   <span className="w-[52px] shrink-0 lg:w-[92px]">
                     <span className="block text-[13px] text-ink-muted lg:text-sm">{fmtDay(b.start)}</span>
                     <span className="block text-[15px] font-semibold tabular-nums lg:hidden">{fmtTime(b.start)}</span>

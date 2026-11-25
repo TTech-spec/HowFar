@@ -35,6 +35,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { PublicFooter } from "@/components/public-header";
+import { PersonAvatar } from "@/components/app/zora";
 
 type Step = "slot" | "details" | "done";
 
@@ -62,7 +63,6 @@ function to12(iso: string) {
 }
 
 
-const stepIndex: Record<Step, number> = { slot: 0, details: 1, done: 2 };
 
 export default function BookingFlowPage() {
   const { slug, username } = useParams<{ slug: string; username: string }>();
@@ -79,8 +79,6 @@ export default function BookingFlowPage() {
   const paid = (event?.price ?? 0) > 0;
 
   const [step, setStep] = React.useState<Step>("slot");
-  const [month, setMonth] = React.useState(now.getMonth());
-  const [day, setDay] = React.useState<number | null>(null);
   const [time, setTime] = React.useState<string | null>(null);
   const [tz, setTz] = React.useState(() => {
     try {
@@ -161,15 +159,36 @@ export default function BookingFlowPage() {
     if (await book()) setStep("done");
   });
 
-  const year = month < now.getMonth() ? now.getFullYear() + 1 : now.getFullYear();
-  const first = new Date(year, month, 1).getDay();
-  const daysIn = new Date(year, month + 1, 0).getDate();
-  const today = month === now.getMonth() ? now.getDate() : 0;
-  const slotsOn = (d: number) => (host && event ? slotsForDay(new Date(year, month, d), host.weekly, event.duration, busy, host.timezone, host.daysOff) : []);
-  const daySlots = day ? slotsOn(day) : [];
-  const dateLabel = day ? new Date(year, month, day).toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long" }) : "";
-
-  const steps = ["Time", "Details"];
+  const slotsFor = (d: Date) => (host && event ? slotsForDay(d, host.weekly, event.duration, busy, host.timezone, host.daysOff) : []);
+  const today = React.useMemo(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, []);
+  const [weekOffset, setWeekOffset] = React.useState(0);
+  const [date, setDate] = React.useState<Date | null>(null);
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(today.getDate() + weekOffset + i);
+    return d;
+  });
+  // Open on the first day that has a free time.
+  React.useEffect(() => {
+    if (date || !host || !event) return;
+    for (let i = 0; i < 60; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() + i);
+      if (slotsFor(d).length) {
+        setDate(d);
+        setWeekOffset(Math.floor(i / 7) * 7);
+        return;
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [host, event, busy]);
+  const daySlots = date ? slotsFor(date) : [];
+  const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: viewerTz });
+  const dayShort = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: viewerTz }).replace(",", "");
 
   if (host === undefined)
     return (
@@ -181,334 +200,168 @@ export default function BookingFlowPage() {
     return (
       <div className="grid min-h-dvh place-items-center bg-background px-6 text-center">
         <div>
-          <h1 className="text-3xl font-bold">This booking link doesn’t exist</h1>
-          <p className="mt-2 text-muted-foreground">Check the link with the person who shared it.</p>
-          <Link href="/" className="pressable mt-6 inline-block rounded-full bg-foreground px-6 py-3 font-bold text-background">
-            Go to HowFar
-          </Link>
+          <h1 className="text-[32px] font-bold tracking-[-0.9px]">This booking link doesn’t exist</h1>
+          <p className="mt-2 text-ink-muted">Check the link with the person who shared it.</p>
+          <Button asChild variant="dark" size="lg" className="mt-6">
+            <Link href="/">Go to HowFar</Link>
+          </Button>
         </div>
       </div>
     );
+  const hostFirst = host.name.split(" ")[0];
+  const field = "h-14 rounded-md border border-line-strong bg-surface px-[18px] text-base";
 
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-secondary/60 to-background">
-      <div className="mx-auto max-w-5xl px-4 pt-4 sm:pt-10">
-        <Card className="overflow-hidden lg:grid lg:min-h-[600px] lg:grid-cols-[300px_minmax(0,1fr)]">
-          {/* Event summary: sidebar on desktop, compact header on mobile */}
-          <aside className="border-b p-5 lg:border-r lg:border-b-0 lg:p-6">
-            <Link href={`/book/${username}`} className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="size-4" /> {host?.name ?? "Back"}
-            </Link>
-            <div className="flex items-center gap-3 lg:block">
-              {host.avatar ? <img src={host.avatar} alt={host.name} className="size-12 shrink-0 rounded-2xl object-cover lg:mb-4" /> : <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-lg font-bold text-primary-foreground lg:mb-4">{host.name[0]}</div>}
-              <div>
-                <h1 className="text-lg font-semibold tracking-tight lg:text-xl">{event.title}</h1>
-                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground lg:mt-3 lg:flex-col">
-                  <span className="flex items-center gap-1.5">
-                    <Clock className="size-4" /> {event.duration} min
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Video className="size-4" /> HowFar video (works on low data)
-                  </span>
-                  {paid && <span className="font-semibold text-foreground">{formatMoney(event.price)}</span>}
-                </div>
+    <div className="min-h-dvh bg-background">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col px-6 pt-5 pb-6">
+        <AnimatePresence mode="wait">
+          {/* Booker 1: open the link, pick a time */}
+          {step === "slot" && (
+            <motion.div key="slot" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-1 flex-col">
+              <Link href={`/book/${username}`} className="flex items-center gap-3.5">
+                <PersonAvatar name={host.name} src={host.avatar} size={52} />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm text-ink-muted">{host.name}</span>
+                  <span className="block truncate font-display text-[24px] leading-tight font-bold tracking-[-0.5px]">{event.title}</span>
+                </span>
+              </Link>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <span className="rounded-full bg-surface px-3.5 py-2 text-sm">{event.duration} min</span>
+                <span className="rounded-full bg-surface px-3.5 py-2 text-sm">{paid ? formatMoney(event.price) : "Free"}</span>
+                <span className="rounded-full bg-surface px-3.5 py-2 text-sm">{event.location === "video" ? "Video on HowFar" : "In person"}</span>
               </div>
-            </div>
-            <AnimatePresence>
-              {time && step !== "slot" && (
-                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="mt-4 rounded-xl bg-secondary p-3 text-sm">
-                  <div className="font-medium">{dateLabel}</div>
-                  <div className="text-muted-foreground">
-                    {to12(time)} · {tz}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+              {event.description && <p className="mt-3 text-sm leading-snug text-ink-muted">{event.description}</p>}
 
-            {/* Stepper */}
-            {step !== "done" && (
-              <ol className="mt-5 flex gap-2 lg:mt-8 lg:flex-col lg:gap-3">
-                {steps.map((s, i) => {
-                  const cur = stepIndex[step];
+              <div className="mt-6 flex justify-between">
+                {week.map((d) => {
+                  const free = slotsFor(d).length > 0;
+                  const sel = date?.getTime() === d.getTime();
                   return (
-                    <li key={s} className="flex flex-1 items-center gap-2 text-xs font-medium lg:text-sm">
-                      <span
-                        className={cn(
-                          "grid size-6 shrink-0 place-items-center rounded-full border text-[11px] transition-colors",
-                          i < cur && "border-primary bg-primary text-primary-foreground",
-                          i === cur && "border-primary text-primary"
-                        )}
-                      >
-                        {i < cur ? <Check className="size-3.5" /> : i + 1}
-                      </span>
-                      <span className={cn(i > cur && "text-muted-foreground")}>{s}</span>
-                    </li>
+                    <button key={d.getTime()} disabled={!free} onClick={() => (setDate(d), setTime(null))} aria-pressed={sel} className={cn("flex h-[62px] w-11 flex-col items-center justify-center rounded-md", sel ? "bg-ink text-background" : free ? "text-ink" : "text-ink-faint/60")}>
+                      <span className={cn("text-[11px] uppercase", sel ? "text-background/70" : "text-ink-muted", !free && !sel && "text-ink-faint/60")}>{d.toLocaleDateString("en-GB", { weekday: "narrow" })}</span>
+                      <span className="text-lg leading-tight font-semibold tabular-nums">{d.getDate()}</span>
+                    </button>
                   );
                 })}
-              </ol>
-            )}
-          </aside>
+              </div>
+              <div className="mt-1 flex justify-between text-[13px] text-ink-muted">
+                <button disabled={weekOffset === 0} onClick={() => setWeekOffset((o) => Math.max(0, o - 7))} className="py-1 disabled:opacity-0">Earlier</button>
+                <span>{week[0].toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</span>
+                <button disabled={weekOffset >= 56} onClick={() => setWeekOffset((o) => o + 7)} className="py-1 disabled:opacity-0">Later</button>
+              </div>
 
-          <section className="relative p-5 lg:p-8">
-            <AnimatePresence mode="wait">
-              {step === "slot" && (
-                <motion.div key="slot" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_240px]">
-                  <div>
-                    <div className="mb-4 flex items-center justify-between">
-                      <h2 className="font-semibold">Pick a date</h2>
-                      <div className="flex items-center gap-1">
-                        <Button variant="ghost" size="icon-sm" onClick={() => setMonth((m) => (m === now.getMonth() ? m : (m + 11) % 12))} aria-label="Previous month">
-                          <ChevronLeft />
-                        </Button>
-                        <span className="w-28 text-center text-sm font-medium">{new Date(year, month).toLocaleDateString("en-NG", { month: "long", year: "numeric" })}</span>
-                        <Button variant="ghost" size="icon-sm" onClick={() => setMonth((m) => ((m - now.getMonth() + 12) % 12 >= 2 ? m : (m + 1) % 12))} aria-label="Next month">
-                          <ChevronRight />
-                        </Button>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
-                      {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
-                        <span key={i} className="py-1">
-                          {d}
-                        </span>
-                      ))}
-                    </div>
-                    <div className="grid grid-cols-7 gap-1">
-                      {Array.from({ length: first }).map((_, i) => (
-                        <span key={`e${i}`} />
-                      ))}
-                      {Array.from({ length: daysIn }, (_, i) => i + 1).map((d) => {
-                        const dow = (first + d - 1) % 7;
-                        const available = !(today && d < today) && slotsOn(d).length > 0 && dow >= 0;
-                        const selected = d === day;
-                        return (
-                          <button
-                            key={d}
-                            disabled={!available}
-                            onClick={() => {
-                              setDay(d);
-                              setTime(null);
-                            }}
-                            className={cn(
-                              "relative grid aspect-square place-items-center rounded-xl text-sm font-medium tabular-nums transition-colors",
-                              available ? "bg-secondary/70 text-primary hover:bg-secondary" : "text-muted-foreground/50",
-                              selected && "bg-primary text-primary-foreground hover:bg-primary"
-                            )}
-                          >
-                            {d}
-                            {d === today && <span className="absolute bottom-1 size-1 rounded-full bg-current" />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div className="mt-4">
-                      <Select value={tz} onValueChange={setTz}>
-                        <SelectTrigger className="w-full sm:w-64">
-                          <Globe className="size-4 text-muted-foreground" />
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {Array.from(new Set([tz, "Africa/Lagos", "Africa/Accra", "Africa/Nairobi", "Africa/Johannesburg", "Europe/London", "America/New_York"])).map((z) => (
-                            <SelectItem key={z} value={z}>
-                              {z}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <p className="mt-1.5 text-xs text-muted-foreground">We detected your timezone automatically.</p>
-                    </div>
-                  </div>
-                  <div>
-                    <h2 className="mb-4 text-sm font-semibold">{day ? dateLabel : "Select a day"}</h2>
-                    <div className="grid max-h-[380px] grid-cols-3 gap-2 overflow-y-auto pr-1 md:grid-cols-1">
-                      {day && daySlots.length === 0 && <p className="col-span-full text-sm text-muted-foreground">No times left on this day.</p>}
-                      {day &&
-                        daySlots.map((slot) => slot.toISOString()).map((s, i) => (
-                          <motion.div key={`${day}-${s}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="flex gap-1.5">
-                            <button
-                              onClick={() => setTime(s)}
-                              className={cn(
-                                "h-11 min-w-0 flex-1 rounded-lg border text-sm font-semibold tabular-nums transition-all",
-                                time === s ? "border-primary bg-foreground text-background" : "border-primary/30 text-primary hover:border-primary"
-                              )}
-                            >
-                              {to12(s)}
-                            </button>
-                            <AnimatePresence>
-                              {time === s && (
-                                <motion.div initial={{ width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={{ width: 0, opacity: 0 }} className="hidden shrink-0 overflow-hidden md:block">
-                                  <Button className="h-11" onClick={() => setStep("details")}>
-                                    Next
-                                  </Button>
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
-                          </motion.div>
-                        ))}
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-
-              {step === "details" && (
-                <motion.div key="details" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} className="max-w-lg">
-                  <h2 className="mb-1 text-lg font-semibold">Your details</h2>
-                  <p className="mb-5 text-sm text-muted-foreground">No account needed. We&apos;ll send your confirmation and join link.</p>
-                  <Form {...form}>
-                    <form
-                      id="details-form"
-                      noValidate
-                      className="grid gap-4"
-                      onSubmit={submitDetails}
-                    >
-                      <FormField
-                        control={form.control}
-                        name="name"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Full name</FormLabel>
-                            <FormControl>
-                              <Input autoComplete="name" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="email"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Email</FormLabel>
-                            <FormControl>
-                              <Input type="email" inputMode="email" autoComplete="email" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="phone"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Phone (optional)</FormLabel>
-                            <FormControl>
-                              <Input type="tel" inputMode="tel" autoComplete="tel" placeholder="+234 803 123 4567" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="whatsapp"
-                        render={({ field }) => (
-                          <FormItem className="flex flex-row items-center gap-3 rounded-lg border p-3">
-                            <FormControl>
-                              <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                            </FormControl>
-                            <div>
-                              <FormLabel className="flex items-center gap-1.5">
-                                <MessageCircle className="size-4 text-success" /> Send reminders on WhatsApp
-                              </FormLabel>
-                              <FormDescription>24 hours and 1 hour before, with your join link.</FormDescription>
-                            </div>
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="focus"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Anything you’d like {host.name.split(" ")[0]} to know? (optional)</FormLabel>
-                            <FormControl>
-                              <Textarea {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </form>
-                  </Form>
-                </motion.div>
-              )}
-
-              {step === "done" && (
-                <motion.div key="done" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="mx-auto flex max-w-md flex-col items-center py-6 text-center">
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ type: "spring", stiffness: 260, damping: 16, delay: 0.1 }}
-                    className="grid size-16 place-items-center rounded-full bg-success text-success-foreground"
-                  >
-                    <Check className="size-8" strokeWidth={3} />
-                  </motion.div>
-                  <h2 className="mt-5 text-2xl font-semibold tracking-tight">You&apos;re booked!</h2>
-                  <p className="mt-1 text-muted-foreground">
-                    {event.title} with {host.name.split(" ")[0]}
-                    <br />
-                    {dateLabel} at {time && to12(time)} ({tz})
-                  </p>
-                  <div className="mt-6 grid w-full gap-2 sm:grid-cols-2">
-                    <Button variant="outline" asChild>
-                      <a href={calendarLinks().google} target="_blank" rel="noopener noreferrer">
-                        <CalendarPlus /> Google Calendar
-                      </a>
-                    </Button>
-                    <Button variant="outline" onClick={downloadIcs}>
-                      <CalendarPlus /> Download .ics
-                    </Button>
-                  </div>
-                  {bookingId && (
-                    <Link href={`/room/${bookingId}`} className="pressable mt-3 w-full rounded-full bg-foreground py-3 text-center font-bold text-background">
-                      Join the call at {time && to12(time)}
-                    </Link>
-                  )}
-                  {bookingId && <TelegramButton bookingId={bookingId} />}
-                  {paid && (
-                    <p className="mt-4 w-full rounded-xl border border-foreground bg-accent/40 p-3 text-sm">
-                      This session costs <b>{formatMoney(event.price)}</b>. {host.name.split(" ")[0]} will tell you how to pay.
-                    </p>
-                  )}
-                  <p className="mt-6 text-sm text-muted-foreground">
-                    We’re emailing your confirmation and a calendar invite to {form.getValues("email")}. You’ll get a reminder before it starts.
-                  </p>
-                  <div className="mt-2 flex gap-4 text-sm">
-                    <button className="font-semibold hover:underline" disabled={saving} onClick={() => cancel(true)}>
-                      Reschedule
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {daySlots.map((sl) => {
+                  const iso = sl.toISOString();
+                  const on = time === iso;
+                  return (
+                    <button key={iso} onClick={() => setTime(iso)} aria-pressed={on} className={cn("h-12 rounded-sm border text-[15px] font-medium tabular-nums", on ? "border-brand bg-brand text-white" : "border-line-strong bg-surface")}>
+                      {hhmm(iso)}
                     </button>
-                    <button className="text-muted-foreground hover:underline" disabled={saving} onClick={() => cancel(false)}>
-                      Cancel booking
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </section>
-        </Card>
+                  );
+                })}
+              </div>
+              {date && daySlots.length === 0 && <p className="mt-2 text-sm text-ink-muted">No free times that day. Try another.</p>}
+              {!date && <p className="mt-2 text-sm text-ink-muted">{hostFirst} has no free times in the next two months.</p>}
+              <p className="mt-4 text-[13px] text-ink-muted">Times in your timezone ({tz.split("/").pop()?.replace(/_/g, " ")}). Only free times show.</p>
 
-        {/* Action bar: sticky at the bottom on mobile; aligned under the card on desktop */}
-        {step !== "done" && (
-          <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex gap-2 border-t bg-background/90 px-4 py-3 pb-safe backdrop-blur md:static md:mx-0 md:justify-end md:border-0 md:bg-transparent md:p-0">
-            {step !== "slot" && (
-              <Button variant="outline" size="lg" onClick={() => setStep("slot")}>
-                Back
-              </Button>
-            )}
-            {step === "slot" && (
-              <Button size="lg" className="flex-1 md:hidden" disabled={!time} onClick={() => setStep("details")}>
-                {time ? `Continue with ${to12(time)}` : "Pick a time"}
-              </Button>
-            )}
-            {step === "details" && (
-              <Button size="lg" className="flex-1 md:flex-none" onClick={submitDetails} disabled={saving}>
-                {saving ? <Loader2 className="animate-spin" /> : null} {paid ? `Book · ${formatMoney(event.price)}` : "Confirm booking"}
-              </Button>
-            )}
-          </div>
-        )}
+              <div className="sticky bottom-0 mt-auto bg-background pt-6 pb-1">
+                <Button size="xl" className="w-full" disabled={!time} onClick={() => setStep("details")}>
+                  {time ? `Next · ${new Date(time).toLocaleDateString("en-GB", { weekday: "short", timeZone: viewerTz })} ${hhmm(time)}` : "Pick a time"}
+                </Button>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Booker 2: details (and what it costs) */}
+          {step === "details" && time && (
+            <motion.div key="details" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-1 flex-col">
+              <div className="flex h-[60px] items-center gap-3 rounded-lg bg-surface px-3.5">
+                <PersonAvatar name={host.name} src={host.avatar} size={36} />
+                <span className="flex-1 text-base font-medium">{dayShort(time)} · {hhmm(time)}</span>
+                <button onClick={() => setStep("slot")} className="text-[15px] text-accent-text">Change</button>
+              </div>
+              <h1 className="mt-7 text-[28px] font-bold tracking-[-0.6px]">Your details</h1>
+              <Form {...form}>
+                <form id="details-form" noValidate className="mt-4 grid gap-4" onSubmit={submitDetails}>
+                  <FormField control={form.control} name="name" render={({ field: f }) => (
+                    <FormItem>
+                      <FormLabel className="text-[13px] font-semibold text-ink-muted">Name</FormLabel>
+                      <FormControl><Input autoComplete="name" className={field} {...f} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="email" render={({ field: f }) => (
+                    <FormItem>
+                      <FormLabel className="text-[13px] font-semibold text-ink-muted">Email</FormLabel>
+                      <FormControl><Input type="email" inputMode="email" autoComplete="email" className={field} {...f} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="phone" render={({ field: f }) => (
+                    <FormItem>
+                      <FormLabel className="text-[13px] font-semibold text-ink-muted">Phone</FormLabel>
+                      <FormControl><Input type="tel" inputMode="tel" autoComplete="tel" placeholder="+234 803 123 4567" className={field} {...f} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="focus" render={({ field: f }) => (
+                    <FormItem>
+                      <FormLabel className="text-[13px] font-semibold text-ink-muted">Anything {hostFirst} should know?</FormLabel>
+                      <FormControl><Input placeholder="Optional" className={field} {...f} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="whatsapp" render={({ field: f }) => (
+                    <FormItem className="flex h-14 flex-row items-center gap-3 rounded-lg bg-surface px-[18px]">
+                      <FormControl><Checkbox checked={f.value} onCheckedChange={f.onChange} /></FormControl>
+                      <FormLabel className="flex-1 text-[15px] font-normal">Remind me on WhatsApp</FormLabel>
+                    </FormItem>
+                  )} />
+                </form>
+              </Form>
+              {paid && <p className="mt-4 text-[13px] leading-snug text-ink-muted">This costs {formatMoney(event.price)}. {hostFirst} will tell you how to pay.</p>}
+              <div className="sticky bottom-0 mt-auto bg-background pt-6 pb-1">
+                <Button size="xl" className="w-full" onClick={submitDetails} disabled={saving}>
+                  {saving ? <Loader2 className="animate-spin" /> : null} {paid ? `Book · ${formatMoney(event.price)}` : "Book"}
+                </Button>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Booker 3: booked */}
+          {step === "done" && time && (
+            <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-1 flex-col">
+              <div className="flex flex-col items-center pt-[8vh] text-center">
+                <div className="relative grid size-[216px] place-items-center">
+                  <span className="absolute inset-0 rounded-full border border-brand/15" />
+                  <span className="absolute inset-[24px] rounded-full border border-brand/25" />
+                  <span className="absolute inset-[48px] rounded-full border border-brand/40" />
+                  <span className="relative grid size-[88px] place-items-center rounded-full bg-brand text-white"><Check className="size-9" strokeWidth={2.5} /></span>
+                </div>
+                <h1 className="mt-5 text-[28px] font-bold tracking-[-0.6px]">You’re booked</h1>
+                <p className="mt-1 font-display text-lg font-bold text-accent-text">{dayShort(time)} · {hhmm(time)} · {event.duration} min</p>
+                <p className="mt-2 max-w-[300px] text-[15px] leading-snug text-ink-muted">We’re emailing your confirmation to {form.getValues("email")}. You’ll get a reminder before it starts.</p>
+                {paid && <p className="mt-3 max-w-[300px] rounded-lg bg-accent-soft px-4 py-3 text-sm text-accent-text">This costs {formatMoney(event.price)}. {hostFirst} will tell you how to pay.</p>}
+              </div>
+              <div className="mt-auto flex flex-col gap-2 pt-8">
+                <Button size="lg" variant="secondary" className="w-full bg-surface/40" onClick={downloadIcs}>
+                  <CalendarPlus /> Add to my calendar
+                </Button>
+                {bookingId && (
+                  <Button asChild size="xl" variant="dark" className="w-full">
+                    <Link href={`/room/${bookingId}`}>Join at {hhmm(time)}</Link>
+                  </Button>
+                )}
+                {bookingId && <TelegramButton bookingId={bookingId} />}
+                <div className="flex justify-center gap-5 pt-1 text-sm">
+                  <button className="font-medium text-accent-text" disabled={saving} onClick={() => cancel(true)}>Reschedule</button>
+                  <button className="text-ink-muted" disabled={saving} onClick={() => cancel(false)}>Cancel booking</button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
         <PublicFooter />
       </div>
     </div>
@@ -526,7 +379,7 @@ function TelegramButton({ bookingId }: { bookingId: string }) {
   }, [bookingId]);
   if (!url) return null;
   return (
-    <a href={url} target="_blank" rel="noreferrer" className="pressable mt-2 flex w-full items-center justify-center gap-2 rounded-full border border-foreground py-3 text-center font-bold">
+    <a href={url} target="_blank" rel="noreferrer" className="flex h-14 w-full items-center justify-center gap-2 rounded-full border border-line-strong text-[15px]">
       <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden><path d="M21.9 4.3 18.6 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.3-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L5.9 13.5 1 12c-1.1-.3-1.1-1.1.2-1.6L20.6 3c.9-.3 1.7.2 1.3 1.3Z"/></svg>
       Get reminders on Telegram
     </a>
