@@ -46,8 +46,12 @@ export default function ItemsPage() {
   return (
     <div className="lg:flex lg:items-start lg:gap-8">
     <div className="mx-auto max-w-2xl min-w-0 lg:mx-0 lg:max-w-none lg:flex-1">
-      <PageHeader title="Items" description={dueToday ? `${dueToday} due today` : open ? `${open} open` : "Nothing owed"} />
-      <Segmented value={view} onChange={setView} options={[{ value: "deadline", label: "By deadline" }, { value: "meeting", label: "By meeting" }]} />
+      <PageHeader
+        title="Items"
+        description={dueToday ? `${dueToday} due today` : open ? `${open} open` : "Nothing owed"}
+        actions={<Segmented className="hidden w-[250px] lg:flex" value={view} onChange={setView} options={[{ value: "deadline", label: "By deadline" }, { value: "meeting", label: "By meeting" }]} />}
+      />
+      <Segmented className="lg:hidden" value={view} onChange={setView} options={[{ value: "deadline", label: "By deadline" }, { value: "meeting", label: "By meeting" }]} />
 
       {view === "deadline" ? (
         <>
