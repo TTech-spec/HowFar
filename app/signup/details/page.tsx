@@ -1,4 +1,5 @@
 "use client";
+import { siteUrl } from "@/lib/site";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -71,7 +72,7 @@ export default function SignUpDetailsPage() {
               const { data, error } = await supabase.auth.signUp({
                 email: v.email,
                 password: v.password,
-                options: { data: { full_name: v.name, phone }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding` },
+                options: { data: { full_name: v.name, phone }, emailRedirectTo: `${siteUrl()}/auth/callback?next=/onboarding` },
               });
               if (error) return void toast.error(error.message);
               if (!data.session) {

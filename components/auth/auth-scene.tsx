@@ -1,4 +1,5 @@
 "use client";
+import { siteUrl } from "@/lib/site";
 import * as React from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
@@ -135,7 +136,7 @@ export function SocialButtons({ verb }: { verb: "Sign up" | "Continue" }) {
       toast("Demo mode: add your Supabase keys to turn on social sign-in");
       return;
     }
-    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/auth/callback?next=/onboarding` } });
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${siteUrl()}/auth/callback?next=/onboarding` } });
     if (error) toast.error(error.message);
   }
   return (

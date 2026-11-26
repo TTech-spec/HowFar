@@ -1,4 +1,5 @@
 "use client";
+import { siteUrl } from "@/lib/site";
 import * as React from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -19,7 +20,7 @@ export default function ForgotPasswordPage() {
   async function send(email: string) {
     const supabase = getSupabase();
     if (!supabase) return void toast.error("Not connected to the database");
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?next=/reset-password` });
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl()}/auth/callback?next=/reset-password` });
     if (error) return void toast.error(/rate|seconds/i.test(error.message) ? "Please wait a minute before asking for another link." : error.message);
     setSentTo(email);
   }
