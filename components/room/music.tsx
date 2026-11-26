@@ -198,9 +198,9 @@ export function MusicPanel({ music }: { music: RoomMusic }) {
   const { queue, index, playing, volume, progress, nowPlaying, iAmPlaying } = music;
   return (
     <div className="flex-1 space-y-4 overflow-y-auto p-3">
-      <div role="tablist" aria-label="Who hears the music" className="grid grid-cols-2 rounded-full border p-1 text-sm font-bold">
+      <div role="tablist" aria-label="Who hears the music" className="grid grid-cols-2 rounded-full border p-1 text-sm font-semibold">
         {(["room", "me"] as const).map((m) => (
-          <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={cn("rounded-full py-1.5", mode === m ? "bg-foreground text-background" : "text-muted-foreground")}>
+          <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={cn("rounded-full py-1.5", mode === m ? "bg-brand text-white" : "text-ink-muted")}>
             {m === "room" ? "For the room" : "Just for me"}
           </button>
         ))}
@@ -210,11 +210,11 @@ export function MusicPanel({ music }: { music: RoomMusic }) {
       ) : (
       <>
       {nowPlaying && !iAmPlaying && (
-        <div className="rounded-2xl border p-3">
-          <p className="text-xs text-muted-foreground">{nowPlaying.playing ? "Now playing" : "Paused"}</p>
-          <p className="truncate font-bold">{nowPlaying.title}</p>
-          <p className="text-xs text-muted-foreground">Played by {nowPlaying.by}</p>
-          <button onClick={() => music.setMutedForMe(!music.mutedForMe)} className="mt-2 flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-bold">
+        <div className="rounded-lg border border-line p-3">
+          <p className="text-xs text-ink-muted">{nowPlaying.playing ? "Now playing" : "Paused"}</p>
+          <p className="truncate font-semibold">{nowPlaying.title}</p>
+          <p className="text-xs text-ink-muted">Played by {nowPlaying.by}</p>
+          <button onClick={() => music.setMutedForMe(!music.mutedForMe)} className="mt-2 flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold">
             {music.mutedForMe ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />} {music.mutedForMe ? "Unmute music" : "Mute music for me"}
           </button>
         </div>
@@ -223,10 +223,10 @@ export function MusicPanel({ music }: { music: RoomMusic }) {
       <MusicSearch music={music} />
 
       <div className="space-y-2 border-t pt-3">
-        <p className="text-sm font-bold">Or play your own songs</p>
-        <p className="text-xs text-muted-foreground">Add songs from your phone or computer. Everyone in the call hears what you play. Use music you have the rights to share.</p>
+        <p className="text-sm font-semibold">Or play your own songs</p>
+        <p className="text-xs text-ink-muted">Add songs from your phone or computer. Everyone in the call hears what you play. Use music you have the rights to share.</p>
         <input ref={fileRef} type="file" accept="audio/*" multiple hidden onChange={(e) => (music.addFiles(e.target.files), (e.target.value = ""))} />
-        <button onClick={() => fileRef.current?.click()} className="flex w-full items-center justify-center gap-2 rounded-full bg-foreground py-2.5 text-sm font-bold text-background">
+        <button onClick={() => fileRef.current?.click()} className="flex w-full items-center justify-center gap-2 rounded-full bg-brand py-2.5 text-sm font-semibold text-white">
           <Upload className="size-4" /> Add songs
         </button>
       </div>
@@ -238,28 +238,28 @@ export function MusicPanel({ music }: { music: RoomMusic }) {
               <Music2 className={cn("size-5", playing && "animate-pulse")} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-bold">{queue[index]?.title}</p>
+              <p className="truncate font-semibold">{queue[index]?.title}</p>
               {queue[index]?.artist && <p className="truncate text-xs">{queue[index]?.artist}</p>}
-              <p className="text-xs text-muted-foreground tabular-nums">
+              <p className="text-xs text-ink-muted tabular-nums">
                 {fmt(progress.t)} / {fmt(progress.d)}
               </p>
             </div>
           </div>
-          <div className="h-1 overflow-hidden rounded-full bg-foreground/15">
-            <div className="h-full bg-foreground" style={{ width: `${progress.d ? (progress.t / progress.d) * 100 : 0}%` }} />
+          <div className="h-1 overflow-hidden rounded-full bg-ink/15">
+            <div className="h-full bg-ink" style={{ width: `${progress.d ? (progress.t / progress.d) * 100 : 0}%` }} />
           </div>
           <div className="flex items-center gap-2">
-            <button aria-label={playing ? "Pause" : "Play"} onClick={() => (playing ? music.pause() : music.playAt(index))} className="grid size-10 place-items-center rounded-full bg-foreground text-background">
+            <button aria-label={playing ? "Pause" : "Play"} onClick={() => (playing ? music.pause() : music.playAt(index))} className="grid size-10 place-items-center rounded-full bg-brand text-white">
               {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
             </button>
             <button aria-label="Next song" onClick={music.next} className="grid size-10 place-items-center rounded-full border">
               <SkipForward className="size-4" />
             </button>
-            <button onClick={music.stop} className="ml-auto rounded-full border px-3 py-2 text-xs font-bold">
+            <button onClick={music.stop} className="ml-auto rounded-full border px-3 py-2 text-xs font-semibold">
               Stop music
             </button>
           </div>
-          <label className="flex items-center gap-2 text-xs font-bold">
+          <label className="flex items-center gap-2 text-xs font-semibold">
             <Volume2 className="size-4 shrink-0" /> Volume for everyone
             <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => music.setVolume(Number(e.target.value))} aria-label="Music volume for everyone" className="min-w-0 flex-1 accent-current" />
             <span className="w-8 text-right tabular-nums">{Math.round(volume * 100)}</span>
@@ -270,15 +270,15 @@ export function MusicPanel({ music }: { music: RoomMusic }) {
       {queue.length > 0 && (
         <ol className="space-y-1">
           {queue.map((s, i) => (
-            <li key={s.id} className={cn("flex items-center gap-2 rounded-xl px-2 py-1.5", i === index && iAmPlaying && "bg-muted")}>
+            <li key={s.id} className={cn("flex items-center gap-2 rounded-xl px-2 py-1.5", i === index && iAmPlaying && "bg-surface-sunk")}>
               <button onClick={() => music.playAt(i)} className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm" aria-label={`Play ${s.title}`}>
                 <Play className="size-3.5 shrink-0" />
                 <span className="truncate">
                   {s.title}
-                  {s.artist && <span className="text-muted-foreground"> · {s.artist}</span>}
+                  {s.artist && <span className="text-ink-muted"> · {s.artist}</span>}
                 </span>
               </button>
-              <button onClick={() => music.remove(s.id)} aria-label={`Remove ${s.title}`} className="grid size-7 place-items-center rounded-lg text-muted-foreground hover:bg-muted">
+              <button onClick={() => music.remove(s.id)} aria-label={`Remove ${s.title}`} className="grid size-7 place-items-center rounded-lg text-ink-muted hover:bg-surface-sunk">
                 <Trash2 className="size-3.5" />
               </button>
             </li>
@@ -318,9 +318,9 @@ function JustForMe({ music }: { music: RoomMusic }) {
   const roomPlaying = music.nowPlaying?.playing && !music.iAmPlaying;
   return (
     <div className="space-y-4">
-      <p className="text-xs text-muted-foreground">Listen on your own Spotify or Apple Music. Only you hear it; the call keeps going.</p>
+      <p className="text-xs text-ink-muted">Listen on your own Spotify or Apple Music. Only you hear it; the call keeps going.</p>
       {roomPlaying && (
-        <button onClick={() => music.setMutedForMe(!music.mutedForMe)} className="flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-bold">
+        <button onClick={() => music.setMutedForMe(!music.mutedForMe)} className="flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold">
           {music.mutedForMe ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />} {music.mutedForMe ? "Room music is muted for you" : "Mute room music for me"}
         </button>
       )}
@@ -336,11 +336,11 @@ function JustForMe({ music }: { music: RoomMusic }) {
           setEmbed(out);
         }}
       >
-        <p className="text-sm font-bold">Or play a link here</p>
-        <p className="text-xs text-muted-foreground">In Spotify or Apple Music, tap Share → Copy link, then paste it below.</p>
+        <p className="text-sm font-semibold">Or play a link here</p>
+        <p className="text-xs text-ink-muted">In Spotify or Apple Music, tap Share → Copy link, then paste it below.</p>
         <div className="flex gap-2">
           <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://open.spotify.com/track/…" aria-label="Spotify or Apple Music link" className="min-w-0 flex-1 rounded-full border bg-background px-3 py-2 text-base outline-none focus:border-foreground md:text-sm" />
-          <button className="rounded-full bg-foreground px-4 text-sm font-bold text-background">Play</button>
+          <button className="rounded-full bg-brand px-4 text-sm font-semibold text-white">Play</button>
         </div>
       </form>
 
@@ -353,11 +353,11 @@ function JustForMe({ music }: { music: RoomMusic }) {
             allow="autoplay *; encrypted-media *; clipboard-write; fullscreen"
             sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation"
             loading="lazy"
-            className="h-[352px] w-full rounded-2xl border-0"
+            className="h-[352px] w-full rounded-lg border border-line-0"
           />
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] text-muted-foreground">Sign in to {embed.service === "spotify" ? "Spotify" : "Apple Music"} in this browser for full songs; otherwise you get 30-second previews.</p>
-            <button onClick={() => setEmbed(null)} className="shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold">
+            <p className="text-[11px] text-ink-muted">Sign in to {embed.service === "spotify" ? "Spotify" : "Apple Music"} in this browser for full songs; otherwise you get 30-second previews.</p>
+            <button onClick={() => setEmbed(null)} className="shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold">
               Close
             </button>
           </div>
@@ -406,7 +406,7 @@ function MusicSearch({ music }: { music: RoomMusic }) {
   }, [run]);
   return (
     <div className="space-y-2">
-      <p className="text-sm font-bold">Play music for everyone</p>
+      <p className="text-sm font-semibold">Play music for everyone</p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -414,43 +414,43 @@ function MusicSearch({ music }: { music: RoomMusic }) {
         }}
         className="flex items-center gap-2 rounded-full border bg-background px-3 focus-within:border-foreground"
       >
-        <Search className="size-4 shrink-0 text-muted-foreground" />
+        <Search className="size-4 shrink-0 text-ink-muted" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search songs or artists" aria-label="Search songs or artists" className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none md:text-sm" />
         {q && (
-          <button type="button" aria-label="Clear" onClick={() => (setQ(""), run(""))} className="text-muted-foreground">
+          <button type="button" aria-label="Clear" onClick={() => (setQ(""), run(""))} className="text-ink-muted">
             <X className="size-4" />
           </button>
         )}
       </form>
-      {state.label && <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">{state.label}</p>}
+      {state.label && <p className="text-xs font-semibold tracking-wider text-ink-muted uppercase">{state.label}</p>}
       {state.loading && (
-        <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground">
+        <p className="flex items-center gap-2 py-2 text-sm text-ink-muted">
           <Loader2 className="size-4 animate-spin" /> Loading music…
         </p>
       )}
       {state.error && <p className="py-2 text-sm text-destructive">Couldn’t load music right now. {state.error}</p>}
-      {!state.loading && !state.error && state.tracks.length === 0 && <p className="py-2 text-sm text-muted-foreground">No songs found. Try another name.</p>}
+      {!state.loading && !state.error && state.tracks.length === 0 && <p className="py-2 text-sm text-ink-muted">No songs found. Try another name.</p>}
       <ul className="max-h-72 space-y-1 overflow-y-auto">
         {!state.loading &&
           state.tracks.map((t) => (
-            <li key={t.id} className="flex items-center gap-2 rounded-xl p-1.5 hover:bg-muted">
-              {t.artwork ? <img src={t.artwork} alt="" className="size-10 shrink-0 rounded-lg object-cover" loading="lazy" /> : <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted"><Music2 className="size-4" /></span>}
+            <li key={t.id} className="flex items-center gap-2 rounded-xl p-1.5 hover:bg-surface-sunk">
+              {t.artwork ? <img src={t.artwork} alt="" className="size-10 shrink-0 rounded-lg object-cover" loading="lazy" /> : <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-surface-sunk"><Music2 className="size-4" /></span>}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{t.title}</p>
-                <p className="truncate text-xs text-muted-foreground">
+                <p className="truncate text-xs text-ink-muted">
                   {t.artist} · {fmt(t.duration)}{t.source === "jamendo" ? " · Jamendo" : ""}
                 </p>
               </div>
               <button onClick={() => music.queueFound(t)} aria-label={`Add ${t.title} to the list`} className="grid size-8 shrink-0 place-items-center rounded-full border">
                 <Plus className="size-4" />
               </button>
-              <button onClick={() => music.playFound(t)} aria-label={`Play ${t.title} for everyone`} className="grid size-8 shrink-0 place-items-center rounded-full bg-foreground text-background">
+              <button onClick={() => music.playFound(t)} aria-label={`Play ${t.title} for everyone`} className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-white">
                 <Play className="size-4" />
               </button>
             </li>
           ))}
       </ul>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-[11px] text-ink-muted">
         Music from{" "}
         <a href="https://audius.co" target="_blank" rel="noreferrer" className="underline">
           Audius
@@ -489,7 +489,7 @@ function PersonalSearch({ onPlay }: { onPlay: (url: string) => void }) {
   const openOutside = service === "spotify" ? `https://open.spotify.com/search/${encodeURIComponent(term)}` : `https://music.apple.com/search?term=${encodeURIComponent(term)}`;
   return (
     <div className="space-y-2">
-      <p className="text-sm font-bold">Find a song</p>
+      <p className="text-sm font-semibold">Find a song</p>
       <div role="tablist" aria-label="Music service" className="grid grid-cols-2 gap-2">
         {(["apple", "spotify"] as const).map((s) => (
           <button
@@ -497,7 +497,7 @@ function PersonalSearch({ onPlay }: { onPlay: (url: string) => void }) {
             role="tab"
             aria-selected={service === s}
             onClick={() => (setService(s), run(s, term))}
-            className={cn("rounded-full py-2 text-sm font-bold", service === s ? (s === "spotify" ? "bg-[#1DB954] text-black" : "bg-[#FA2D48] text-white") : "border text-muted-foreground")}
+            className={cn("rounded-full py-2 text-sm font-semibold", service === s ? (s === "spotify" ? "bg-[#1DB954] text-black" : "bg-[#FA2D48] text-white") : "border text-ink-muted")}
           >
             {s === "spotify" ? "Spotify" : "Apple Music"}
           </button>
@@ -510,41 +510,41 @@ function PersonalSearch({ onPlay }: { onPlay: (url: string) => void }) {
         }}
         className="flex items-center gap-2 rounded-full border bg-background px-3 focus-within:border-foreground"
       >
-        <Search className="size-4 shrink-0 text-muted-foreground" />
+        <Search className="size-4 shrink-0 text-ink-muted" />
         <input value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search" placeholder="Song or artist" aria-label="Song or artist" className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none md:text-sm" />
         {q && (
-          <button type="button" aria-label="Clear" onClick={() => (setQ(""), setState({ loading: false, results: [] }))} className="text-muted-foreground">
+          <button type="button" aria-label="Clear" onClick={() => (setQ(""), setState({ loading: false, results: [] }))} className="text-ink-muted">
             <X className="size-4" />
           </button>
         )}
       </form>
       {state.loading && (
-        <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground">
+        <p className="flex items-center gap-2 py-2 text-sm text-ink-muted">
           <Loader2 className="size-4 animate-spin" /> Searching…
         </p>
       )}
       {(state.notSetUp || state.error) && (
-        <div className="space-y-2 rounded-2xl bg-muted p-3 text-xs">
+        <div className="space-y-2 rounded-2xl bg-surface-sunk p-3 text-xs">
           <p>{state.notSetUp ? "Spotify search isn’t switched on in this app yet. You can still search in Spotify and paste the link below." : `Couldn’t search right now. ${state.error}`}</p>
           {term && (
-            <a href={openOutside} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-bold underline">
+            <a href={openOutside} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-semibold underline">
               <ExternalLink className="size-3.5" /> Search in {service === "spotify" ? "Spotify" : "Apple Music"}
             </a>
           )}
         </div>
       )}
-      {!state.loading && !state.error && !state.notSetUp && state.searched && state.results.length === 0 && <p className="py-2 text-sm text-muted-foreground">No songs found. Try another name.</p>}
+      {!state.loading && !state.error && !state.notSetUp && state.searched && state.results.length === 0 && <p className="py-2 text-sm text-ink-muted">No songs found. Try another name.</p>}
       <ul className="max-h-72 space-y-1 overflow-y-auto">
         {!state.loading &&
           state.results.map((r) => (
             <li key={r.id}>
-              <button onClick={() => onPlay(r.url)} aria-label={`Play ${r.title} just for me`} className="flex w-full items-center gap-2 rounded-xl p-1.5 text-left hover:bg-muted">
-                {r.artwork ? <img src={r.artwork} alt="" className="size-10 shrink-0 rounded-lg object-cover" loading="lazy" /> : <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted"><Music2 className="size-4" /></span>}
+              <button onClick={() => onPlay(r.url)} aria-label={`Play ${r.title} just for me`} className="flex w-full items-center gap-2 rounded-xl p-1.5 text-left hover:bg-surface-sunk">
+                {r.artwork ? <img src={r.artwork} alt="" className="size-10 shrink-0 rounded-lg object-cover" loading="lazy" /> : <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-surface-sunk"><Music2 className="size-4" /></span>}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{r.title}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{r.artist}</span>
+                  <span className="block truncate text-xs text-ink-muted">{r.artist}</span>
                 </span>
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-foreground text-background">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-white">
                   <Play className="size-4" />
                 </span>
               </button>

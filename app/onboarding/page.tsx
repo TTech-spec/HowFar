@@ -549,7 +549,7 @@ export default function OnboardingPage() {
 
           {!done && (
             <div className="mt-6 flex flex-col gap-2">
-              <button type="submit" className="pressable h-14 rounded-full bg-foreground text-[17px] font-bold text-background">
+              <button type="submit" className="pressable h-[60px] rounded-full bg-brand text-[17px] font-semibold text-white">
                 {step === 3 ? "Finish setup" : "Continue"}
               </button>
               {step === 0 && (

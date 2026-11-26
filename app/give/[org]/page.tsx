@@ -10,7 +10,7 @@ export default function GivePage() {
         </div>
         <h1 className="text-3xl font-bold tracking-tight">Giving is coming soon</h1>
         <p className="text-muted-foreground">Online giving isn’t switched on yet.</p>
-        <Link href="/" className="inline-block rounded-full bg-foreground px-5 py-2.5 text-sm font-bold text-background">
+        <Link href="/" className="inline-block rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white">
           Back to Zora
         </Link>
       </div>

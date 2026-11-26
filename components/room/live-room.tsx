@@ -62,10 +62,10 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, i
           <h1 className="text-2xl font-bold">Omo, we couldn’t connect you</h1>
           <p className="text-sm text-white/70">{failed}</p>
           <div className="flex justify-center gap-2 pt-2">
-            <button onClick={() => window.location.reload()} className="rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-[#1f1d2b]">
+            <button onClick={() => window.location.reload()} className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-[#1f1d2b]">
               Try again
             </button>
-            <Link href="/" className="rounded-full bg-white/10 px-5 py-2.5 text-sm font-bold">
+            <Link href="/" className="rounded-full bg-white/10 px-5 py-2.5 text-sm font-semibold">
               Go home
             </Link>
           </div>
@@ -108,8 +108,8 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, i
     >
       <RoomAudioRenderer />
       {/* Some phones (mostly iPhone) block video/sound until the person taps once. */}
-      <StartMediaButton label="Tap to start video and sound" className="fixed inset-x-0 bottom-28 z-50 mx-auto w-fit rounded-full bg-accent px-5 py-3 text-sm font-bold text-[#1f1d2b] shadow-lg" />
-      <StartAudio label="Tap to hear the call" className="fixed inset-x-0 bottom-40 z-50 mx-auto w-fit rounded-full bg-white px-5 py-3 text-sm font-bold text-[#1f1d2b] shadow-lg" />
+      <StartMediaButton label="Tap to start video and sound" className="fixed inset-x-0 bottom-28 z-50 mx-auto w-fit rounded-full bg-accent px-5 py-3 text-sm font-semibold text-[#1f1d2b] shadow-lg" />
+      <StartAudio label="Tap to hear the call" className="fixed inset-x-0 bottom-40 z-50 mx-auto w-fit rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#1f1d2b] shadow-lg" />
       <HostGate room={roomName} initial={isHost} />
       <Stage roomName={roomName} title={title} initialSaver={saver} wantCam={cam} callPrefs={callPrefs} />
     </LiveKitRoom>
@@ -570,7 +570,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
           {participants.length === 1 && (
             <div className="absolute inset-x-0 top-4 mx-auto flex w-fit items-center gap-3 rounded-full bg-black/50 py-1.5 pr-1.5 pl-4 text-sm text-white/85 backdrop-blur">
               You’re the first one here
-              <button onClick={() => shareLink(title)} className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-bold text-[#1f1d2b]">
+              <button onClick={() => shareLink(title)} className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-[#1f1d2b]">
                 <Share2 className="size-3.5" /> Share link
               </button>
             </div>
@@ -680,7 +680,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                       const myVote = poll.votes[me];
                       return (
                         <div className="space-y-3">
-                          <p className="font-bold">{poll.question}</p>
+                          <p className="font-semibold">{poll.question}</p>
                           {poll.options.map((o, i) => {
                             const n = Object.values(poll.votes).filter((v) => v === i).length;
                             const pct = total ? Math.round((n / total) * 100) : 0;
@@ -695,21 +695,21 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                                 {showResults && <motion.span initial={{ width: 0 }} animate={{ width: `${pct}%` }} className="absolute inset-y-0 left-0 bg-accent/50" />}
                                 <span className="relative flex justify-between gap-2">
                                   <span>{o}</span>
-                                  {showResults && <span className="font-bold tabular-nums">{pct}%</span>}
+                                  {showResults && <span className="font-semibold tabular-nums">{pct}%</span>}
                                 </span>
                               </button>
                             );
                           })}
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-xs text-ink-muted">
                             {total} vote{total === 1 ? "" : "s"} · {poll.closed ? "closed" : "live"}
                           </p>
                           <div className="flex gap-2">
                             {!poll.closed && (
-                              <button onClick={() => broadcastPoll({ kind: "close", id: poll.id })} className="rounded-full border px-4 py-2 text-sm font-bold">
+                              <button onClick={() => broadcastPoll({ kind: "close", id: poll.id })} className="rounded-full border border-line-strong px-4 py-2 text-sm font-medium">
                                 Close poll
                               </button>
                             )}
-                            <button onClick={() => setPoll(null)} className="rounded-full border px-4 py-2 text-sm font-bold">
+                            <button onClick={() => setPoll(null)} className="rounded-full border border-line-strong px-4 py-2 text-sm font-medium">
                               New poll
                             </button>
                           </div>
@@ -727,8 +727,8 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                         setPollDraft({ question: "", options: ["", ""] });
                       }}
                     >
-                      <p className="text-sm font-bold">Start a poll</p>
-                      <input value={pollDraft.question} onChange={(e) => setPollDraft((d) => ({ ...d, question: e.target.value }))} placeholder="Question" aria-label="Poll question" className="w-full rounded-xl border bg-background px-3 py-2 text-base md:text-sm" />
+                      <p className="text-[13px] font-semibold text-ink-muted">Start a poll</p>
+                      <input value={pollDraft.question} onChange={(e) => setPollDraft((d) => ({ ...d, question: e.target.value }))} placeholder="Question" aria-label="Poll question" className="w-full rounded-[14px] bg-surface px-3.5 py-2.5 text-base md:text-sm" />
                       {pollDraft.options.map((o, i) => (
                         <div key={i} className="flex gap-2">
                           <input
@@ -736,21 +736,21 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                             onChange={(e) => setPollDraft((d) => ({ ...d, options: d.options.map((x, j) => (j === i ? e.target.value : x)) }))}
                             placeholder={`Option ${i + 1}`}
                             aria-label={`Option ${i + 1}`}
-                            className="min-w-0 flex-1 rounded-xl border bg-background px-3 py-2 text-base md:text-sm"
+                            className="min-w-0 flex-1 rounded-[14px] bg-surface px-3.5 py-2.5 text-base md:text-sm"
                           />
                           {pollDraft.options.length > 2 && (
-                            <button type="button" aria-label="Remove option" onClick={() => setPollDraft((d) => ({ ...d, options: d.options.filter((_, j) => j !== i) }))} className="grid size-9 place-items-center rounded-xl border">
+                            <button type="button" aria-label="Remove option" onClick={() => setPollDraft((d) => ({ ...d, options: d.options.filter((_, j) => j !== i) }))} className="grid size-9 place-items-center rounded-full border border-line-strong">
                               <Trash2 className="size-4" />
                             </button>
                           )}
                         </div>
                       ))}
                       {pollDraft.options.length < 6 && (
-                        <button type="button" onClick={() => setPollDraft((d) => ({ ...d, options: [...d.options, ""] }))} className="flex items-center gap-1 text-sm font-bold">
+                        <button type="button" onClick={() => setPollDraft((d) => ({ ...d, options: [...d.options, ""] }))} className="flex items-center gap-1 text-sm font-semibold text-accent-text">
                           <Plus className="size-4" /> Add option
                         </button>
                       )}
-                      <button type="submit" className="w-full rounded-full bg-foreground py-2.5 text-sm font-bold text-background">
+                      <button type="submit" className="w-full rounded-full bg-brand py-3 text-sm font-semibold text-white">
                         Launch poll
                       </button>
                     </form>
@@ -759,11 +759,11 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
               ) : panel === "chat" ? (
                 <>
                   <div className="flex-1 space-y-3 overflow-y-auto px-4 pt-2">
-                    {chatMessages.length === 0 && <p className="text-sm text-muted-foreground">No messages yet. Say hi 👋🏾</p>}
+                    {chatMessages.length === 0 && <p className="text-sm text-ink-muted">No messages yet. Say hi 👋🏾</p>}
                     {chatMessages.map((m) => (
                       <div key={m.id ?? m.timestamp} className="text-sm">
-                        <span className="font-bold">{m.from?.isLocal ? "You" : m.from?.name || "Guest"}</span>{" "}
-                        <span className="text-xs text-muted-foreground">{new Date(m.timestamp).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit", hour12: true })}</span>
+                        <span className="font-semibold">{m.from?.isLocal ? "You" : m.from?.name || "Guest"}</span>{" "}
+                        <span className="text-xs text-ink-muted">{new Date(m.timestamp).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit", hour12: true })}</span>
                         <p className="break-words">{m.message}</p>
                       </div>
                     ))}
@@ -1058,7 +1058,7 @@ export function CallLayout({ tracks, hands, saver, onShowPeople, prefs = DEFAULT
           </AnimatePresence>
         </motion.div>
         {n > prefs.tiles && (
-          <button onClick={onShowPeople} className="absolute right-3 bottom-3 rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold backdrop-blur">
+          <button onClick={onShowPeople} className="absolute right-3 bottom-3 rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold backdrop-blur">
             +{n - prefs.tiles} more
           </button>
         )}
@@ -1214,7 +1214,7 @@ function PeopleList({ room, participants, hands }: { room: string; participants:
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {me && (
-        <button disabled={busy} onClick={() => run("muteAll")} className="mx-2 mt-2 flex items-center justify-center gap-2 rounded-xl bg-accent py-2.5 text-sm font-bold text-[#1f1d2b] disabled:opacity-50">
+        <button disabled={busy} onClick={() => run("muteAll")} className="mx-2 mt-2 flex items-center justify-center gap-2 rounded-full bg-accent py-3 text-sm font-semibold text-[#1f1d2b] disabled:opacity-50">
           <MicOff className="size-4" /> Mute everyone
         </button>
       )}
@@ -1226,16 +1226,16 @@ function PeopleList({ room, participants, hands }: { room: string; participants:
           return (
             <li key={p.identity} className="rounded-xl">
               <div className="flex items-center gap-3 px-2 py-2">
-                <span className="grid size-9 place-items-center rounded-full bg-accent text-xs font-bold text-[#1f1d2b]">{initials(p.name || p.identity)}</span>
+                <span className="grid size-9 place-items-center rounded-full bg-accent text-xs font-semibold text-[#1f1d2b]">{initials(p.name || p.identity)}</span>
                 <span className="min-w-0 flex-1 text-sm">
                   <span className="truncate">{p.name || p.identity}</span>
                   {p.isLocal && " (you)"}
-                  {r && <span className="ml-1.5 rounded-full bg-accent px-1.5 py-px text-[10px] font-bold text-[#1f1d2b]">{r === "host" ? "Host" : "Co-host"}</span>}
+                  {r && <span className="ml-1.5 rounded-full bg-accent px-1.5 py-px text-[10px] font-semibold text-[#1f1d2b]">{r === "host" ? "Host" : "Co-host"}</span>}
                 </span>
                 {hands[p.identity] && <span>✋</span>}
-                {p.isMicrophoneEnabled ? <Mic className="size-4 text-muted-foreground" /> : <MicOff className="size-4 text-destructive" />}
+                {p.isMicrophoneEnabled ? <Mic className="size-4 text-ink-muted" /> : <MicOff className="size-4 text-destructive" />}
                 {canAct && (
-                  <button onClick={() => setOpenId(open ? null : p.identity)} aria-label={`Options for ${p.name || "this person"}`} className="grid size-8 place-items-center rounded-full hover:bg-muted">
+                  <button onClick={() => setOpenId(open ? null : p.identity)} aria-label={`Options for ${p.name || "this person"}`} className="grid size-8 place-items-center rounded-full hover:bg-surface-sunk">
                     <MoreHorizontal className="size-4" />
                   </button>
                 )}
@@ -1243,7 +1243,7 @@ function PeopleList({ room, participants, hands }: { room: string; participants:
               <AnimatePresence initial={false}>
                 {open && (
                   <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                    <div className="mx-2 mb-2 grid gap-1 rounded-xl bg-muted/60 p-1.5 text-sm font-semibold">
+                    <div className="mx-2 mb-2 grid gap-1 rounded-xl bg-surface-sunk p-1.5 text-sm font-semibold">
                       {me === "host" && r !== "host" && (
                         <button disabled={busy} onClick={() => run(r === "cohost" ? "uncohost" : "cohost", p)} className="rounded-lg px-3 py-2 text-left hover:bg-background">
                           {r === "cohost" ? "Remove co-host" : "⭐ Make co-host"}

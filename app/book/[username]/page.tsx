@@ -23,7 +23,7 @@ export default function PublicProfilePage() {
       <div className="grid min-h-dvh place-items-center bg-background px-6 text-center">
         <div>
           <h1 className="text-3xl font-bold">No one has this link yet</h1>
-          <Link href="/signup" className="pressable mt-6 inline-block rounded-full bg-foreground px-6 py-3 font-bold text-background">
+          <Link href="/signup" className="pressable mt-6 inline-block rounded-full bg-brand px-6 py-3 font-semibold text-white">
             Claim zora.app/{username}
           </Link>
         </div>

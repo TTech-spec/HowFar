@@ -356,3 +356,27 @@ main a[href].rounded-lg:active { transform: scale(0.985); }
   .btn-fx, .btn-fx::before, .btn-fx::after, .btn-fx svg { animation: none !important; transition: none !important; translate: none; }
 }
 }
+
+
+/* ---------- Zora form fields ----------
+ * Inside a white card, fields are soft filled boxes with no outline (Figma "Field"), not bordered inputs.
+ * Unlayered on purpose so it wins over the shared input styles used by the sign-in screens.
+ */
+.zora-fields input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.zora-fields textarea,
+.zora-fields [role="combobox"] {
+  border: 0;
+  background: var(--bg);
+  border-radius: 14px;
+  min-height: 52px;
+  padding-inline: 16px;
+  font-size: 16px;
+  box-shadow: none;
+}
+.zora-fields textarea { padding-block: 14px; min-height: 104px; }
+.zora-fields input:focus-visible,
+.zora-fields textarea:focus-visible,
+.zora-fields [role="combobox"]:focus-visible { outline: 2px solid color-mix(in srgb, var(--brand, #c2512a) 45%, transparent); outline-offset: 0; }
+/* Choice cards: a soft tile, terracotta outline when chosen. */
+.zora-fields [role="radio"] { border: 2px solid transparent; background: var(--bg); border-radius: 18px; box-shadow: none; }
+.zora-fields [role="radio"][data-state="checked"] { border-color: var(--brand, #c2512a); background: var(--accent-soft, #f6e3da); }

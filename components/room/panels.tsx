@@ -60,7 +60,7 @@ export function ChatPanel() {
               <div className="flex items-center gap-1.5 text-xs">
                 <span className="font-semibold">{m.who}</span>
                 {m.role === "host" && <Badge variant="accent" className="px-1.5 py-0 text-[10px]">Host</Badge>}
-                <span className="text-muted-foreground">{m.time}</span>
+                <span className="text-ink-muted">{m.time}</span>
               </div>
               <p className="text-sm break-words">{m.text}</p>
             </div>
@@ -85,7 +85,7 @@ export function ChatPanel() {
           <Send />
         </Button>
       </form>
-      <p className="px-3 pb-2 text-[10px] text-muted-foreground">Slow mode: 1 message every 5s · DMs off (minors present)</p>
+      <p className="px-3 pb-2 text-[10px] text-ink-muted">Slow mode: 1 message every 5s · DMs off (minors present)</p>
     </div>
   );
 }
@@ -99,25 +99,25 @@ export function QAPanel() {
   return (
     <div className="flex h-full flex-col">
       {live && (
-        <div className="m-3 mb-0 rounded-xl border border-accent bg-accent/15 p-3">
+        <div className="m-3 mb-0 rounded-[14px] border border-line border-accent bg-accent/15 p-3">
           <div className="mb-1 text-[10px] font-semibold tracking-wider text-accent-foreground uppercase dark:text-accent">Now answering</div>
           <p className="text-sm font-medium">{live.text}</p>
         </div>
       )}
       <div className="flex items-center gap-2 px-3 pt-3 text-xs">
         {(["votes", "new"] as const).map((s) => (
-          <button key={s} onClick={() => setSort(s)} className={cn("rounded-full px-2.5 py-1", sort === s ? "bg-foreground text-background" : "bg-muted")}>
+          <button key={s} onClick={() => setSort(s)} className={cn("rounded-full px-2.5 py-1", sort === s ? "bg-brand text-white" : "bg-surface-sunk")}>
             {s === "votes" ? "Top" : "Newest"}
           </button>
         ))}
-        <span className="ml-auto text-muted-foreground">1 awaiting moderation</span>
+        <span className="ml-auto text-ink-muted">1 awaiting moderation</span>
       </div>
       <div className="flex-1 space-y-2 overflow-y-auto p-3">
         <AnimatePresence>
           {sorted.map((q) => {
             const has = voted.includes(q.id);
             return (
-              <motion.div layout key={q.id} className="flex gap-3 rounded-xl border bg-card p-3">
+              <motion.div layout key={q.id} className="flex gap-3 rounded-[14px] border border-line bg-card p-3">
                 <motion.button
                   whileTap={{ scale: 0.85 }}
                   onClick={() => {
@@ -133,7 +133,7 @@ export function QAPanel() {
                 </motion.button>
                 <div>
                   <p className="text-sm">{q.text}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{q.who}</p>
+                  <p className="mt-1 text-xs text-ink-muted">{q.who}</p>
                 </div>
               </motion.div>
             );
@@ -144,7 +144,7 @@ export function QAPanel() {
         <Input placeholder="Ask a question…" aria-label="Question" />
         <Button>Ask</Button>
       </div>
-      <label className="flex items-center gap-2 px-3 pb-3 text-xs text-muted-foreground">
+      <label className="flex items-center gap-2 px-3 pb-3 text-xs text-ink-muted">
         <Switch className="scale-75" /> Ask anonymously
       </label>
     </div>
@@ -156,10 +156,10 @@ export function PollCard({ compact = false, onClose }: { compact?: boolean; onCl
   const [poll, setPoll] = React.useState(seedPoll);
   const total = poll.options.reduce((a, o) => a + o.votes, 0);
   return (
-    <div className={cn("rounded-2xl border bg-card p-4 text-card-foreground shadow-xl", compact && "shadow-none")}>
+    <div className={cn("rounded-lg border border-line bg-card p-4 text-card-foreground shadow-xl", compact && "shadow-none")}>
       <div className="mb-3 flex items-center gap-2">
         <Badge variant="info">Live poll</Badge>
-        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1 text-xs text-ink-muted">
           <Timer className="size-3.5" /> 0:42
         </span>
         {onClose && (
@@ -195,7 +195,7 @@ export function PollCard({ compact = false, onClose }: { compact?: boolean; onCl
           );
         })}
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">{total} votes · results update every second</p>
+      <p className="mt-2 text-xs text-ink-muted">{total} votes · results update every second</p>
     </div>
   );
 }
@@ -223,7 +223,7 @@ export function PeoplePanel() {
           <AnimatePresence>
             {hands.map((h, i) => (
               <motion.div key={h} layout exit={{ opacity: 0, x: 20 }} className="flex items-center gap-2 py-1.5">
-                <span className="w-4 text-xs text-muted-foreground tabular-nums">{i + 1}</span>
+                <span className="w-4 text-xs text-ink-muted tabular-nums">{i + 1}</span>
                 <span className="flex-1 text-sm">{h}</span>
                 <Button size="sm" variant="secondary" onClick={() => setHands((x) => x.filter((y) => y !== h))}>
                   Let speak
@@ -242,20 +242,20 @@ export function PeoplePanel() {
       </div>
       <ul className="px-1 pb-3">
         {people.map((p) => (
-          <li key={p.n} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-muted">
+          <li key={p.n} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-surface-sunk">
             <Avatar className="size-8">
               <AvatarFallback className="text-[10px]">{initials(p.n)}</AvatarFallback>
             </Avatar>
             <div className="flex-1">
               <div className="text-sm">{p.n}</div>
-              <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+              <div className="flex items-center gap-1 text-[11px] text-ink-muted">
                 {p.role === "Host" && <Crown className="size-3" />}
                 {p.role === "Register Keeper" && <ShieldCheck className="size-3" />}
                 {p.role === "Music Operator" && <Music2 className="size-3" />}
                 {p.role}
               </div>
             </div>
-            {p.role === "Attendee" && <MicOff className="size-4 text-muted-foreground" />}
+            {p.role === "Attendee" && <MicOff className="size-4 text-ink-muted" />}
           </li>
         ))}
       </ul>
@@ -277,7 +277,7 @@ export function MusicPanel({ playing, setPlaying }: { playing: boolean; setPlayi
   return (
     <div className="flex h-full flex-col overflow-y-auto">
       <div className="p-4">
-        <div className="mb-3 flex gap-1 rounded-lg bg-muted p-1 text-xs font-medium">
+        <div className="mb-3 flex gap-1 rounded-lg bg-surface-sunk p-1 text-xs font-medium">
           {(["worship", "lobby", "ambient"] as const).map((m) => (
             <button key={m} onClick={() => setMode(m)} className={cn("flex-1 rounded-md py-1.5 capitalize", mode === m && "bg-card shadow-sm")}>
               {m}
@@ -297,11 +297,11 @@ export function MusicPanel({ playing, setPlaying }: { playing: boolean; setPlayi
           </div>
           <div className="min-w-0">
             <div className="truncate font-medium">{playlist[track].title}</div>
-            <div className="text-xs text-muted-foreground">{playlist[track].artist}</div>
+            <div className="text-xs text-ink-muted">{playlist[track].artist}</div>
           </div>
         </div>
         <Slider defaultValue={[35]} className="mt-4" aria-label="Seek" />
-        <div className="mt-1 flex justify-between text-[10px] text-muted-foreground tabular-nums">
+        <div className="mt-1 flex justify-between text-[10px] text-ink-muted tabular-nums">
           <span>1:28</span>
           <span>{playlist[track].duration}</span>
         </div>
@@ -340,16 +340,16 @@ export function MusicPanel({ playing, setPlaying }: { playing: boolean; setPlayi
         </label>
       </div>
       <div className="border-t p-2">
-        <div className="px-2 py-1 text-xs font-semibold text-muted-foreground">Up next</div>
+        <div className="px-2 py-1 text-xs font-semibold text-ink-muted">Up next</div>
         {playlist.map((p, i) => (
-          <button key={p.id} onClick={() => setTrack(i)} className={cn("flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm hover:bg-muted", i === track && "text-primary")}>
+          <button key={p.id} onClick={() => setTrack(i)} className={cn("flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm hover:bg-surface-sunk", i === track && "text-primary")}>
             <span className="w-4 text-xs tabular-nums">{i + 1}</span>
             <span className="flex-1 truncate">{p.title}</span>
-            <span className="text-xs text-muted-foreground">{p.duration}</span>
+            <span className="text-xs text-ink-muted">{p.duration}</span>
           </button>
         ))}
       </div>
-      <p className="px-4 pb-4 text-[10px] text-muted-foreground">Played by the server-side music bot, so it keeps going if the operator drops off. Uploads require rights attestation.</p>
+      <p className="px-4 pb-4 text-[10px] text-ink-muted">Played by the server-side music bot, so it keeps going if the operator drops off. Uploads require rights attestation.</p>
     </div>
   );
 }

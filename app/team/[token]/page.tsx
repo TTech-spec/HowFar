@@ -70,12 +70,12 @@ export default function TeamInvitePage() {
               {info.role === "host" ? "run meetings, manage bookings, event types and availability." : "help run meetings as co-host and see bookings and attendance."}
             </p>
             {signedIn ? (
-              <button onClick={accept} disabled={busy} className="pressable mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-foreground py-3.5 font-bold text-background">
+              <button onClick={accept} disabled={busy} className="pressable mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-brand py-3.5 font-semibold text-white">
                 {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Join the team
               </button>
             ) : (
               <div className="mt-6 grid gap-2">
-                <Link href="/signup" className="pressable rounded-full bg-foreground py-3.5 font-bold text-background">Create a free account</Link>
+                <Link href="/signup" className="pressable rounded-full bg-brand py-3.5 font-semibold text-white">Create a free account</Link>
                 <Link href="/login" className="rounded-full border py-3 font-bold">I already have an account</Link>
               </div>
             )}
