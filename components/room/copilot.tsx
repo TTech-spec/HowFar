@@ -116,7 +116,7 @@ async function ai(payload: Record<string, unknown>) {
 }
 
 /** `auto`: keep notes for the whole call even while this sheet is closed, so the recap can be written afterwards. */
-export function Copilot({ open, onClose, roomName, sharing, auto = false }: { open: boolean; onClose: () => void; roomName: string; sharing: boolean; auto?: boolean }) {
+export function Copilot({ open, onClose, roomName, sharing, auto = false, onCount }: { open: boolean; onClose: () => void; roomName: string; sharing: boolean; auto?: boolean; /** how many lines of notes have been taken so far */ onCount?: (n: number) => void }) {
   const listening = open || auto;
   const room = useRoomContext();
   const { localParticipant } = useLocalParticipant();
@@ -183,6 +183,10 @@ export function Copilot({ open, onClose, roomName, sharing, auto = false }: { op
       if (saved && Date.now() - saved.at < 864e5) setLines(saved.lines);
     } catch {}
   }, [key]);
+  React.useEffect(() => {
+    onCount?.(lines.length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lines.length]);
   React.useEffect(() => {
     if (!lines.length) return;
     try {

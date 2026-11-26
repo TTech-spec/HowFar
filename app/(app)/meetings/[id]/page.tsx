@@ -66,14 +66,16 @@ function MeetingPageInner() {
   }, [id]);
   // Straight after the call: write the recap from the notes without being asked (once per meeting).
   const autoRecap = React.useRef<(() => void) | null>(null);
+  const loaded = !z.loading && !!m;
   React.useEffect(() => {
-    if (mode !== "wrap" || notes.trim().length < 40) return;
+    // Wait until the meeting itself has loaded: only then is there something to write the recap onto.
+    if (mode !== "wrap" || !loaded || notes.trim().length < 40 || !autoRecap.current) return;
     try {
       if (localStorage.getItem(`hf-recap-${id}`)) return;
       localStorage.setItem(`hf-recap-${id}`, "1");
     } catch {}
-    autoRecap.current?.();
-  }, [mode, notes, id]);
+    autoRecap.current();
+  }, [mode, notes, id, loaded]);
   const [sending, setSending] = React.useState(false);
   const [day, setDay] = React.useState(() => new Date());
   const [slot, setSlot] = React.useState<Date | null>(null);
