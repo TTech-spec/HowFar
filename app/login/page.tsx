@@ -19,7 +19,15 @@ export default function LoginPage() {
   // Errors handed back from an email or Google link (e.g. an expired link).
   React.useEffect(() => {
     const err = new URLSearchParams(window.location.search).get("error");
-    if (err) toast.error("That link didn’t work", { description: /expired|invalid/i.test(err) ? "It may have expired. Ask for a new one." : err });
+    if (err)
+      toast.error(/verifier|PKCE/i.test(err) ? "Sign-in couldn’t finish" : "That link didn’t work", {
+        description: /verifier|PKCE/i.test(err)
+          ? "It started in one browser and came back in another. Open Zora in Safari or Chrome itself (not inside another app) and try again, or use your email and password."
+          : /expired|invalid/i.test(err)
+            ? "It may have expired. Ask for a new one."
+            : err,
+        duration: 12000,
+      });
   }, []);
   const { register, handleSubmit, formState } = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), mode: "onTouched" });
 

@@ -136,9 +136,31 @@ export function SocialButtons({ verb }: { verb: "Sign up" | "Continue" }) {
       toast("Demo mode: add your Supabase keys to turn on social sign-in");
       return;
     }
-    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${siteUrl()}/auth/callback?next=/onboarding` } });
+    // Sign-in has to start and finish on the same address, or the browser can't match the two halves.
+    // If this is another address for the same site, move to the real one first and start there.
+    const home = siteUrl();
+    if (home && home !== window.location.origin) {
+      window.location.href = `${home}${window.location.pathname}?start=${provider}`;
+      return;
+    }
+    // iPhone home-screen app: Google opens in a separate sheet that can't hand the sign-in back.
+    const iosApp = /iphone|ipad|ipod/i.test(navigator.userAgent) && (navigator as Navigator & { standalone?: boolean }).standalone;
+    if (iosApp) {
+      toast("Use your email and password here", { description: `On iPhone, ${provider === "google" ? "Google" : "Apple"} sign-in can’t finish inside the home-screen app. Sign in with email here, or open Zora in Safari to use ${provider === "google" ? "Google" : "Apple"}.`, duration: 12000 });
+      return;
+    }
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/auth/callback?next=/onboarding` } });
     if (error) toast.error(error.message);
   }
+  // Arrived from another address of the site with a sign-in already chosen: carry on with it.
+  React.useEffect(() => {
+    const start = new URLSearchParams(window.location.search).get("start");
+    if (start === "google" || start === "apple") {
+      window.history.replaceState(null, "", window.location.pathname);
+      void oauth(start);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <button type="button" onClick={() => oauth("google")} className="pressable flex h-[52px] items-center justify-center gap-2.5 rounded-full bg-[#1f1d2b] text-[17px] font-bold text-white lg:rounded-2xl lg:border lg:border-[#e8e2da] lg:bg-white lg:text-[15px] lg:text-[#1f1d2b]">
