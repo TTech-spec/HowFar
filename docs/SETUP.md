@@ -85,6 +85,17 @@ Pick one. Set a monthly spending limit with the provider.
 | `OPENROUTER_MODEL` | Optional: force one model | No |
 | `ANTHROPIC_API_KEY` | Claude. Used instead of OpenRouter when set | **Yes** |
 
+### Notes on phones (optional)
+
+Zora takes call notes on computers for free. To take them on phones too, add a Groq key:
+
+| Variable | Notes | Secret |
+|---|---|---|
+| `GROQ_API_KEY` | From console.groq.com. Each phone's own speech is sent in 20-second pieces to be written down | **Yes** |
+| `GROQ_STT_MODEL` | Optional. Defaults to `whisper-large-v3-turbo` | No |
+
+Without the key nothing is recorded or sent, and phones simply don't add to the notes.
+
 ## 8. Optional
 
 | Variable | What for |

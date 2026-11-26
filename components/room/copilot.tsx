@@ -2,7 +2,7 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useDataChannel, useLocalParticipant, useRoomContext } from "@livekit/components-react";
-import { RoomEvent } from "livekit-client";
+import { RoomEvent, Track } from "livekit-client";
 import { Check, Copy, Lock, Mic, Send, Volume2, VolumeX, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,90 @@ function newRec(): Rec | null {
 // Phones can't safely run speech-to-text while the call is using the mic, so only computers share their speech for now.
 export const canRelay = () => typeof navigator !== "undefined" && !/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent) && !!newRec();
 
+/* ---------- Notes on phones (and any browser without built-in speech recognition) ----------
+ * The device records its own microphone in short pieces and the server turns each into text (Groq Whisper).
+ * Only used when the site has a Groq key; otherwise phones simply don't contribute notes.
+ */
+let sttAsked: Promise<boolean> | null = null;
+export function serverStt(): Promise<boolean> {
+  sttAsked ??= fetch("/api/ai/transcribe")
+    .then((r) => r.json())
+    .then((j: { on?: boolean }) => !!j.on)
+    .catch(() => ((sttAsked = null), false));
+  return sttAsked;
+}
+/** Can this device contribute notes at all: by itself (computer) or through the server (phone)? */
+export const canTakeNotes = async () => canRelay() || ((await serverStt()) && typeof MediaRecorder !== "undefined");
+
+const PIECE_MS = 20000;
+// Whisper invents these when it hears near-silence.
+const NOISE = /^(thanks?( you)?( for watching| so much)?|you|bye|okay|ok|\.+|subtitles? by.*|\[.*\]|\(.*\))[.!]?$/i;
+
+/** Record `track` in pieces while running; calls onText with each piece's words. Returns a stop function. */
+export function transcribeTrack(track: MediaStreamTrack, onText: (text: string) => void) {
+  let stopped = false;
+  let rec: MediaRecorder | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
+  // Listen to the level so silent pieces are never uploaded (saves data, and Whisper makes things up on silence).
+  let ctx: AudioContext | null = null;
+  let peak = 0;
+  let meter: ReturnType<typeof setInterval> | undefined;
+  try {
+    ctx = new AudioContext();
+    const an = ctx.createAnalyser();
+    an.fftSize = 512;
+    ctx.createMediaStreamSource(new MediaStream([track])).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    meter = setInterval(() => {
+      an.getByteTimeDomainData(buf);
+      let m = 0;
+      for (const v of buf) m = Math.max(m, Math.abs(v - 128));
+      peak = Math.max(peak, m);
+    }, 120);
+  } catch {}
+
+  const piece = () => {
+    if (stopped || track.readyState !== "live") return;
+    const chunks: Blob[] = [];
+    peak = 0;
+    try {
+      rec = new MediaRecorder(new MediaStream([track]), { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 24000 });
+    } catch {
+      return;
+    }
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.onstop = () => {
+      const loud = ctx ? peak > 10 : true; // someone actually spoke
+      if (loud && chunks.length) {
+        const body = new FormData();
+        body.append("audio", new Blob(chunks, { type: rec?.mimeType || mime || "audio/webm" }));
+        body.append("lang", (navigator.language || "en").slice(0, 2));
+        fetch("/api/ai/transcribe", { method: "POST", body })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((j: { text?: string } | null) => {
+            const text = j?.text?.trim() ?? "";
+            if (text.length > 1 && !NOISE.test(text)) onText(text);
+          })
+          .catch(() => {});
+      }
+      piece(); // straight on to the next piece, so nothing said is missed
+    };
+    rec.start();
+    timer = setTimeout(() => rec?.state === "recording" && rec.stop(), PIECE_MS);
+  };
+  piece();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+    clearInterval(meter);
+    try {
+      if (rec?.state === "recording") rec.stop(); // the last few words still get sent
+    } catch {}
+    ctx?.close().catch(() => {});
+  };
+}
+
 /** Runs for every participant. Sends my words only to people who asked for notes in the last minute. */
 export function NotesRelay() {
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
@@ -41,7 +125,7 @@ export function NotesRelay() {
     if (!from || from === localParticipant.identity) return;
     requesters.current.set(from, Date.now());
     setActive(true);
-    if (!told.current && canRelay()) {
+    if (!told.current) {
       told.current = true;
       toast("Zora is taking notes", { description: `${msg.from?.name || "Someone"} has notes on for this call, so the recap can be written afterwards.`, id: "notes-on" });
     }
@@ -62,6 +146,32 @@ export function NotesRelay() {
   }, []);
 
   const name = localParticipant.name || localParticipant.identity;
+  /** Hand one thing I said to whoever is keeping notes (other people's assistants, and my own). */
+  const emit = React.useCallback(
+    (text: string) => {
+      const now = Date.now();
+      const line: Line = { id: `${localParticipant.identity}-${now}-${Math.round(Math.random() * 1e4)}`, t: now, who: name, text };
+      const to = [...requesters.current.entries()].filter(([k, v]) => k !== "__me" && v > now - 60e3).map(([k]) => k);
+      if (to.length) send(enc.encode(JSON.stringify(line)), { reliable: true, destinationIdentities: to }).catch(() => {});
+      if ((requesters.current.get("__me") ?? 0) > now) window.dispatchEvent(new CustomEvent("hf-notes-own", { detail: { ...line, me: true } }));
+    },
+    [localParticipant.identity, name, send]
+  );
+  // Phones, and browsers without speech recognition: the server writes down what this microphone hears.
+  React.useEffect(() => {
+    if (!active || !isMicrophoneEnabled || canRelay() || typeof MediaRecorder === "undefined") return;
+    let stop: (() => void) | null = null;
+    let gone = false;
+    serverStt().then((on) => {
+      const track = localParticipant.getTrackPublication(Track.Source.Microphone)?.track?.mediaStreamTrack;
+      if (!on || gone || !track) return;
+      stop = transcribeTrack(track, emit);
+    });
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, [active, isMicrophoneEnabled, localParticipant, emit]);
   React.useEffect(() => {
     if (!active || !isMicrophoneEnabled || !canRelay()) return;
     let stopped = false;
@@ -140,7 +250,9 @@ export function Copilot({ open, onClose, roomName, sharing, auto = false, onCoun
   const lastSuggest = React.useRef(0);
   const sugTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  React.useEffect(() => setPhone(!canRelay()), []);
+  React.useEffect(() => {
+    void canTakeNotes().then((ok) => setPhone(!ok));
+  }, []);
   // Switching modes: help straight away with the next thing said.
   React.useEffect(() => {
     lastSuggest.current = 0;
@@ -383,7 +495,7 @@ export function Copilot({ open, onClose, roomName, sharing, auto = false, onCoun
                 {lines.length === 0 ? (
                   <p className="rounded-lg bg-surface p-4 text-sm leading-relaxed text-ink-muted">
                     Listening… When people speak, their words show here and I’ll suggest answers{mode === "interview" ? " and follow-up questions" : ""}.
-                    {phone && " You’re on a phone, so your own words aren’t captured; people on computers are."} Works best in Chrome on a computer.
+                    {phone && " Your own words aren’t captured on this device; people on computers are."}
                   </p>
                 ) : (
                   lines.slice(-40).map((l) => (

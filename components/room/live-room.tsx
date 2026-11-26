@@ -33,7 +33,7 @@ import {
 } from "@livekit/components-react";
 import { ConnectionState, RoomEvent, Track, type LocalAudioTrack, type LocalVideoTrack, type Participant, type RemoteTrackPublication } from "livekit-client";
 import { NoiseFilter, noiseFilterSupported } from "@/lib/noise-filter";
-import { Copilot, NotesRelay, canRelay } from "@/components/room/copilot";
+import { Copilot, NotesRelay, canTakeNotes } from "@/components/room/copilot";
 import { BellRing, NotebookPen, LayoutGrid, MoreHorizontal, Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X, AudioLines, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { MusicPanel, NowPlayingBar, useRoomMusic } from "@/components/room/music";
@@ -239,7 +239,8 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
     try {
       localStorage.setItem("hf-auto-notes", next ? "1" : "0");
     } catch {}
-    if (next && !canRelay()) return void toast("Zora can’t hear on this device", { description: "Notes are taken from people on a computer using Chrome or Edge. After the call you can type what happened and the recap is written from that." });
+    if (next)
+      void canTakeNotes().then((ok) => !ok && toast("Zora can’t hear this device yet", { description: "Notes still come from people on a computer. After the call you can also type what happened and the recap is written from that.", id: "notes-deaf" }));
     toast(next ? "Zora is taking notes" : "Notes are off", { description: next ? "They stay on this device and are used to write the recap." : "Nothing more is written down in this call." });
   };
   const music = useRoomMusic();
