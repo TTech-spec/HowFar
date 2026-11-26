@@ -11,17 +11,19 @@ import { Button } from "@/components/ui/button";
 import { type Contact, type Group, type GroupMember, first } from "@/lib/zora";
 
 /** One step of a flow: close or back, progress dashes, content, and the action pinned to the bottom. */
-export function FlowScreen({ onBack, backTo, close, step, steps, right, footer, children, className }: { onBack?: () => void; /** Where Back goes when there is no screen to return to. */ backTo?: string; close?: boolean; step?: number; steps?: number; right?: React.ReactNode; footer?: React.ReactNode; children: React.ReactNode; className?: string }) {
+export function FlowScreen({ onBack, backTo, close, closeRight, step, steps, right, footer, children, className }: { onBack?: () => void; /** Where Back goes when there is no screen to return to. */ backTo?: string; close?: boolean; /** Desktop: the close button sits top right in a white circle, with a quiet label top left. */ closeRight?: string; step?: number; steps?: number; right?: React.ReactNode; footer?: React.ReactNode; children: React.ReactNode; className?: string }) {
   const goBack = useBack(backTo ?? "/dashboard");
   const back = onBack ?? goBack;
   return (
+    <div className={closeRight ? "lg:relative lg:w-full" : "contents"}>
     <div className={cn("mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-[430px] flex-col lg:min-h-[calc(100dvh-8rem)]", className)}>
       <div className="flex h-11 items-center justify-between">
-        <button onClick={back} aria-label={close ? "Close" : "Back"} className="-ml-2.5 grid size-11 place-items-center">
+        <button onClick={back} aria-label={close ? "Close" : "Back"} className={cn("-ml-2.5 grid size-11 place-items-center", closeRight && "lg:absolute lg:-top-2 lg:right-0 lg:z-10 lg:ml-0 lg:rounded-full lg:bg-surface lg:transition-transform lg:hover:scale-105 lg:active:scale-95 lg:[&_svg]:size-5")}>
           {close ? <X className="size-6" strokeWidth={1.75} /> : <ZIcon name="back" />}
         </button>
         <div className="text-sm text-ink-muted">{right}</div>
       </div>
+      {closeRight && <p className="absolute top-0 left-0 hidden text-[13px] text-ink-muted lg:block">{closeRight}</p>}
       {steps ? (
         <div className="mt-1 flex gap-1.5" aria-label={`Step ${step} of ${steps}`}>
           {Array.from({ length: steps }, (_, i) => (
@@ -35,6 +37,7 @@ export function FlowScreen({ onBack, backTo, close, step, steps, right, footer, 
         {children}
       </motion.div>
       {footer && <div className="sticky bottom-0 -mx-1 flex flex-col gap-2 bg-background px-1 pt-3 pb-2">{footer}</div>}
+    </div>
     </div>
   );
 }
@@ -66,7 +69,7 @@ export function Done({ mark, title, accent, sub, children }: { mark: React.React
       {mark}
       <h1 data-fx="rise" className="mt-6 text-[26px] font-bold tracking-[-0.6px]">{title}</h1>
       {accent && <p data-fx="rise" className="mt-1 font-display text-lg font-bold text-accent-text">{accent}</p>}
-      {sub && <p data-fx="rise" className="mt-2 max-w-[260px] text-[15px] leading-snug text-ink-muted">{sub}</p>}
+      {sub && <p data-fx="rise" className="mt-2 max-w-[260px] text-[15px] leading-snug text-ink-muted lg:max-w-none lg:text-[13px]">{sub}</p>}
       {children}
     </div>
   );

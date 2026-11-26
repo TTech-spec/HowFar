@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { PersonAvatar, SectionLabel, ZIcon } from "@/components/app/zora";
 import { Done, FlowScreen, Primary } from "@/components/app/flow";
 import { Button } from "@/components/ui/button";
-import { answerRequest, first, fmtDay, fmtDayTime, fmtTime, useZora } from "@/lib/zora";
+import { answerRequest, first, fmtDate, fmtDay, fmtDayTime, fmtTime, useZora } from "@/lib/zora";
 
 /** Flow 2.6–2.7: someone asked to meet. Pick one of their times, or decline. */
 export default function RequestPage() {
@@ -42,26 +42,39 @@ export default function RequestPage() {
     setBusy(false);
   }
 
-  if (done || r.status === "accepted")
+  if (done || r.status === "accepted") {
+    const them = mine ? r.to_name : r.from_name;
     return (
-      <FlowScreen close onBack={() => finish("/dashboard")} footer={<Primary variant="dark" onClick={() => finish("/dashboard")}>Done</Primary>}>
+      <FlowScreen close closeRight="Request · confirmed" className="lg:max-w-[760px]" onBack={() => finish("/dashboard")} footer={<div className="lg:hidden"><Primary variant="dark" onClick={() => finish("/dashboard")}>Done</Primary></div>}>
         <Done
           mark={
-            <div className="mx-auto flex justify-center">
-              <PersonAvatar name={mine ? r.to_name : z.me?.name ?? "You"} size={92} />
-              <PersonAvatar name={mine ? z.me?.name ?? "You" : r.from_name} size={92} className="-ml-5 ring-4 ring-background" />
+            <div className="relative mx-auto grid place-items-center lg:size-[150px]">
+              <span data-fx="ring" className="absolute inset-0 hidden rounded-full border border-brand/15 lg:block" />
+              <span data-fx="ring" className="absolute inset-[14px] hidden rounded-full border border-brand/30 lg:block" />
+              <div className="relative flex justify-center">
+                <PersonAvatar name={mine ? them : z.me?.name ?? "You"} size={92} className="lg:!size-[72px]" />
+                <PersonAvatar name={mine ? z.me?.name ?? "You" : them} size={92} className="-ml-5 ring-4 ring-background lg:!size-[72px]" />
+              </div>
             </div>
           }
-          title="You’re meeting"
-          accent={picked ? fmtDayTime(picked) : undefined}
-          sub="It’s on both your Meetings screens."
-        />
+          title={`You’re meeting ${first(them)}`}
+          accent={picked ? `${fmtDate(picked)} · ${fmtTime(picked)}` : undefined}
+          sub="Zora will ring you both. It’s in your calendar."
+        >
+          {/* Desktop (Figma 2.7): the two ways on sit right under the message */}
+          <div className="mt-6 hidden gap-2.5 lg:flex">
+            <Button variant="dark" onClick={() => finish("/dashboard")}>Back to meetings</Button>
+            <Button variant="secondary" onClick={() => router.push(r.room ? `/meetings/${r.room}` : "/calendar")}><ZIcon name="plus-sm" className="size-4" /> Add someone</Button>
+          </div>
+        </Done>
       </FlowScreen>
     );
+  }
 
   return (
     <FlowScreen
       close
+      closeRight="Request · from your Home"
       className="lg:max-w-[760px]"
       backTo="/dashboard"
       footer={
@@ -73,7 +86,6 @@ export default function RequestPage() {
         )
       }
     >
-      <p className="hidden text-[13px] text-ink-muted lg:block">Request · from your Home</p>
       <div className="flex flex-col items-center text-center lg:pt-6">
         <span className="lg:hidden"><PersonAvatar name={mine ? r.to_name : r.from_name} size={72} /></span>
         {/* Desktop (Figma 2.6): the person sits inside two soft rings */}
