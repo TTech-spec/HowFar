@@ -34,11 +34,11 @@ import {
 import { ConnectionState, RoomEvent, Track, type LocalAudioTrack, type LocalVideoTrack, type Participant, type RemoteTrackPublication } from "livekit-client";
 import { NoiseFilter, noiseFilterSupported } from "@/lib/noise-filter";
 import { Copilot, NotesRelay, canTakeNotes } from "@/components/room/copilot";
-import { BellRing, NotebookPen, LayoutGrid, MoreHorizontal, Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X, AudioLines, Sparkles } from "lucide-react";
+import { BellRing, ChevronDown, Phone, NotebookPen, LayoutGrid, MoreHorizontal, Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X, AudioLines, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { MusicPanel, NowPlayingBar, useRoomMusic } from "@/components/room/music";
 import { cn, initials } from "@/lib/utils";
-import { personColour, ZIcon } from "@/components/app/zora";
+import { ZIcon } from "@/components/app/zora";
 import { updateMeeting, useZora } from "@/lib/zora";
 import { canRecord, clock as recClock, download, useCallRecorder } from "@/components/room/recorder";
 import { getSupabase } from "@/lib/supabase/client";
@@ -169,6 +169,13 @@ function HostGate({ room, initial }: { room: string; initial: boolean }) {
   return role ? <WaitingRequests room={room} /> : null;
 }
 
+const SOFT = ["#d9d6fb", "#fdd5c2", "#c9def7", "#cdebd9", "#f8d3e3", "#f6e3b8"];
+function softColour(name: string) {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return SOFT[h % SOFT.length];
+}
+
 function Tile({ trackRef, raised, saver, handOrder, className, compact, mirror = true }: { trackRef: TrackReferenceOrPlaceholder; raised: boolean; saver: boolean; handOrder?: number; className?: string; compact?: boolean; mirror?: boolean }) {
   const p = trackRef.participant;
   const name = p.name || p.identity;
@@ -176,8 +183,8 @@ function Tile({ trackRef, raised, saver, handOrder, className, compact, mirror =
   const showVideo = isTrackReference(trackRef) && !trackRef.publication.isMuted && (!saver || isScreen || p.isLocal);
   return (
     <div
-      className={cn("relative size-full min-h-0 overflow-hidden rounded-[28px] bg-stage-tile transition-shadow", p.isSpeaking && "shadow-[0_0_0_2px_#c2512a]", className)}
-      style={{ backgroundImage: "radial-gradient(120% 90% at 50% 38%, rgb(194 81 42 / 0.34), rgb(34 31 38 / 0) 62%)" }}
+      data-call-tile
+      className={cn("relative size-full min-h-0 overflow-hidden rounded-[22px] bg-stage-tile shadow-[0_8px_24px_rgba(31,29,43,0.06)] ring-1 ring-white/70 backdrop-blur-[18px] transition-shadow duration-300", p.isSpeaking && "shadow-[0_0_0_2px_#5b5cf0] ring-0", className)}
     >
       {showVideo ? (
         <VideoTrack trackRef={trackRef} className={cn("size-full object-cover", isScreen && "object-contain", p.isLocal && !isScreen && mirror && "-scale-x-100")} />
@@ -186,17 +193,17 @@ function Tile({ trackRef, raised, saver, handOrder, className, compact, mirror =
           <motion.span
             animate={p.isSpeaking ? { scale: [1, 1.06, 1] } : { scale: 1 }}
             transition={{ repeat: p.isSpeaking ? Infinity : 0, duration: 1 }}
-            className={cn("grid place-items-center rounded-full font-semibold text-white", compact ? "size-14 text-lg" : "size-24 text-[30px] sm:size-32 sm:text-[40px]")}
-            style={{ background: personColour(name) }}
+            className={cn("grid place-items-center rounded-full font-medium text-[#1f1d2b]", compact ? "size-14 text-lg" : "size-[72px] text-[22px] sm:size-28 sm:text-[32px]")}
+            style={{ background: softColour(name) }}
           >
             {initials(name)}
           </motion.span>
         </div>
       )}
-      <span className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-[#17151a99] px-2.5 py-1.5 text-xs leading-none text-call-ink">
-        {!p.isMicrophoneEnabled && <MicOff className="size-3 text-accent-tint" />}
+      <span className="absolute bottom-3 left-3 flex h-[26px] items-center gap-1.5 rounded-full bg-white px-3 text-[13px] font-medium leading-none text-[#1f1d2b] shadow-[0_2px_8px_rgba(31,29,43,0.06)]">
+        {!p.isMicrophoneEnabled && <MicOff className="size-3 text-[#67637b]" />}
         {isScreen ? `${name} is presenting` : p.isLocal ? "You" : name.split(" ")[0]}
-        {!isScreen && roleOf(p) && <span className="text-call-ink-muted">· {roleOf(p) === "host" ? "Host" : "Co-host"}</span>}
+        {!isScreen && roleOf(p) && <span>· {roleOf(p) === "host" ? "host" : "co-host"}</span>}
       </span>
       {raised && (
         <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute top-3 right-3 flex h-8 items-center gap-1 rounded-full bg-accent-tint px-2 text-xs font-semibold text-[#1f1d2b]">
@@ -522,7 +529,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
   }
 
   const btn = (active: boolean, off = false) =>
-    cn("relative grid size-14 shrink-0 place-items-center rounded-full transition-colors [&_svg]:size-[22px]", off ? "bg-white text-[#17151a]" : active ? "bg-white text-[#17151a]" : "bg-white/10 hover:bg-white/20");
+    cn("relative grid size-[52px] shrink-0 place-items-center rounded-full text-[#1f1d2b] transition-colors [&_svg]:size-5", off ? "bg-[#eceaf5] text-[#67637b]" : active ? "bg-[#e6e6fe] text-[#4546d6]" : "bg-transparent hover:bg-[#eceaf5]/70");
 
   if (state === ConnectionState.Connecting)
     return (
@@ -537,28 +544,29 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
   return (
     <>
       {/* Figma: the bar at the top shows where the agenda is, and the time. Hosts tap it to move to the next topic. */}
-      <header className="px-4 pt-3 pb-2 sm:px-5">
+      <header className="grid grid-cols-[44px_1fr_44px] items-center gap-2 px-4 pt-3 pb-3 sm:px-5" data-call-top>
+        <button onClick={() => setWrap(true)} aria-label="Leave or minimise" className="glass grid size-11 place-items-center rounded-full text-[#1f1d2b]">
+          <ChevronDown className="size-5" />
+        </button>
         <button
           onClick={() => amHost && agenda.length > 1 && setTopic((t) => (t + 1) % agenda.length)}
-          className="mx-auto flex h-12 w-full items-center gap-3 rounded-full bg-stage-tile px-5 text-left lg:w-fit lg:min-w-[280px]"
+          className="min-w-0 text-center"
           aria-label={amHost && agenda.length > 1 ? "Next topic" : undefined}
         >
-          {agenda.length > 0 && (
-            <span className="flex gap-1" aria-hidden>
-              {agenda.map((_, i) => (
-                <span key={i} className={cn("h-[3px] w-4 rounded-full", i < topic ? "bg-white" : i === topic ? "bg-brand" : "bg-white/25")} />
-              ))}
-            </span>
-          )}
-          <span className="min-w-0 flex-1 truncate text-sm font-medium text-call-ink">{agenda[topic]?.title ?? title}</span>
-          <span className="flex items-center gap-1.5 text-[13px] text-call-ink-muted tabular-nums">
+          <span className="block truncate text-[19px] leading-6 font-bold tracking-[-0.3px] text-[#1f1d2b]">{title}</span>
+          <span className="flex items-center justify-center gap-1.5 text-[13px] text-[#67637b] tabular-nums">
             {(recorder.on || recBy) && (
-              <span className="flex items-center gap-1.5 rounded-full bg-destructive px-2 py-1 text-xs font-semibold text-white">
+              <span className="flex items-center gap-1 rounded-full bg-[#e5484d] px-2 py-0.5 text-[11px] font-semibold text-white">
                 <span className="size-1.5 animate-pulse rounded-full bg-white" /> {recorder.on ? recClock(recorder.secs) : "REC"}
               </span>
             )}
-            {state === ConnectionState.Reconnecting ? "Reconnecting…" : clock}
+            {state === ConnectionState.Reconnecting ? "Reconnecting…" : `${clock} · ${participants.length} here`}
+            {agenda.length > 0 && <span className="truncate">· {agenda[topic]?.title}</span>}
           </span>
+        </button>
+        <button onClick={() => setMoreOpen(true)} aria-label="More" className="glass relative grid size-11 place-items-center rounded-full text-[#1f1d2b]">
+          <MoreHorizontal className="size-5" />
+          {(unread > 0 || (poll && !poll.closed)) && <span className="absolute top-0 right-0 size-3 rounded-full bg-[#5b5cf0] ring-2 ring-white" />}
         </button>
       </header>
 
@@ -568,9 +576,9 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
           <NotesRelay />
           <Copilot open={copilot} onClose={() => setCopilot(false)} roomName={roomName} sharing={isScreenShareEnabled} auto={autoNotes} onCount={setNoteCount} />
           {participants.length === 1 && (
-            <div className="absolute inset-x-0 top-4 mx-auto flex w-fit items-center gap-3 rounded-full bg-black/50 py-1.5 pr-1.5 pl-4 text-sm text-white/85 backdrop-blur">
+            <div className="absolute inset-x-0 top-4 mx-auto flex w-fit items-center gap-3 rounded-full bg-black/50 py-1.5 pr-1.5 pl-4 text-sm text-white/85 shadow-[0_4px_16px_rgba(31,29,43,0.06)] backdrop-blur">
               You’re the first one here
-              <button onClick={() => shareLink(title)} className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-[#1f1d2b]">
+              <button onClick={() => shareLink(title)} className="flex items-center gap-1.5 rounded-full bg-[#5b5cf0] px-3 py-1.5 text-xs font-semibold text-white">
                 <Share2 className="size-3.5" /> Share link
               </button>
             </div>
@@ -791,9 +799,20 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
         </AnimatePresence>
       </div>
 
-      <footer className="px-4 pt-2 pb-[max(env(safe-area-inset-bottom),16px)] sm:px-5">
+      <footer data-call-bar className="px-4 pt-1 pb-[max(env(safe-area-inset-bottom),16px)] sm:px-5">
         <NowPlayingBar music={music} onOpen={() => setPanel("music")} />
-        <div className="mx-auto flex max-w-md items-center justify-between gap-2 lg:w-fit lg:max-w-none lg:justify-center lg:gap-3">
+        <AnimatePresence>
+          {!isMicrophoneEnabled && (
+            <motion.div initial={{ opacity: 0, y: 10, height: 0 }} animate={{ opacity: 1, y: 0, height: "auto" }} exit={{ opacity: 0, y: 10, height: 0 }} className="mx-auto max-w-md lg:max-w-lg">
+              <div className="mb-2.5 flex h-[52px] items-center gap-3 rounded-[18px] bg-white pr-2 pl-4 text-[#1f1d2b] shadow-[0_4px_16px_rgba(31,29,43,0.06)]">
+                <MicOff className="size-[18px]" />
+                <span className="flex-1 text-[15px]">You’re muted</span>
+                <button onClick={() => toggle("mic")} className="h-9 rounded-full bg-[#5b5cf0] px-4 text-[14px] font-semibold text-white">Unmute</button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <div className="glass mx-auto flex max-w-md items-center gap-2 rounded-full p-1.5 lg:w-fit lg:max-w-none lg:gap-2.5">
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => toggle("mic")} aria-label={isMicrophoneEnabled ? "Mute" : "Unmute"} className={btn(false, !isMicrophoneEnabled)}>
             {isMicrophoneEnabled ? <Mic /> : <MicOff />}
           </motion.button>
@@ -841,13 +860,13 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
           >
             <Hand />
           </motion.button>
-          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setMoreOpen(true)} aria-label="More" className={btn(false)}>
+          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setMoreOpen(true)} aria-label="More" className={cn(btn(false), "max-lg:hidden")}>
             <MoreHorizontal />
             {(unread > 0 || (poll && !poll.closed)) && <span className="absolute top-0 right-0 size-3.5 rounded-full bg-brand ring-2 ring-stage" />}
           </motion.button>
-          <button onClick={() => setWrap(true)} className="h-14 rounded-full bg-destructive px-6 lg:ml-3 text-[15px] font-semibold text-white hover:bg-destructive/90">
-            Leave
-          </button>
+          <motion.button whileTap={{ scale: 0.95 }} onClick={() => setWrap(true)} className="ml-auto flex h-[52px] items-center gap-2 rounded-full bg-white px-6 text-[16px] font-semibold text-[#1f1d2b] shadow-[0_2px_10px_rgba(31,29,43,0.06)] lg:ml-2">
+            <Phone className="size-[18px] rotate-[135deg] fill-[#e5484d] text-[#e5484d]" /> Leave
+          </motion.button>
         </div>
       </footer>
 

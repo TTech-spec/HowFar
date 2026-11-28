@@ -456,3 +456,27 @@ main .bg-surface:is(.rounded-lg, .rounded-xl, .rounded-md):not(input, textarea, 
 /* Sheets and dialogs are plain white with the big soft corner. */
 [role="dialog"].bg-background { background: #fff; }
 .dark [role="dialog"].bg-background { background: var(--surface); }
+
+/* Soft glass call (Figma flow 3 · in the call): light stage over the app's glow. */
+[data-call-theme="glass"] {
+  color: var(--ink);
+  background:
+    radial-gradient(60% 40% at 0% 0%, rgba(197, 194, 255, 0.55), transparent 70%),
+    radial-gradient(60% 45% at 100% 10%, rgba(255, 205, 225, 0.55), transparent 70%),
+    radial-gradient(70% 50% at 0% 60%, rgba(196, 222, 255, 0.5), transparent 70%),
+    radial-gradient(60% 45% at 100% 90%, rgba(255, 200, 226, 0.5), transparent 70%),
+    #f5f3fa !important;
+}
+[data-call-theme="glass"] .text-white:not(.bg-brand, .bg-destructive, [class*="bg-[#5b5cf0]"], [class*="bg-[#e5484d]"]) { color: var(--ink); }
+[data-call-theme="glass"] .text-white\/40,
+[data-call-theme="glass"] .text-white\/50,
+[data-call-theme="glass"] .text-white\/55,
+[data-call-theme="glass"] .text-white\/60,
+[data-call-theme="glass"] .text-white\/70,
+[data-call-theme="glass"] .text-white\/85,
+[data-call-theme="glass"] .text-call-ink-muted { color: var(--ink-muted); }
+[data-call-theme="glass"] .text-call-ink { color: var(--ink); }
+[data-call-theme="glass"] .bg-white\/10,
+[data-call-theme="glass"] .bg-white\/5 { background-color: rgba(31, 29, 43, 0.06); }
+[data-call-theme="glass"] .bg-black\/50,
+[data-call-theme="glass"] .bg-black\/60 { background-color: rgba(255, 255, 255, 0.72); color: var(--ink); }

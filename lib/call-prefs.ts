@@ -4,7 +4,7 @@ import * as React from "react";
 import { getSupabase } from "@/lib/supabase/client";
 
 export type CallLayoutMode = "auto" | "gallery" | "speaker" | "focus";
-export type CallTheme = "night" | "cream" | "ocean" | "forest";
+export type CallTheme = "glass" | "night" | "cream" | "ocean" | "forest";
 export type CallPrefs = {
   layout: CallLayoutMode;
   tiles: 4 | 9 | 16;
@@ -19,9 +19,10 @@ export type CallPrefs = {
   noise: boolean;
 };
 
-export const DEFAULT_CALL_PREFS: CallPrefs = { layout: "auto", tiles: 16, selfView: true, hideNoVideo: false, mirror: true, theme: "night", accent: "#f2c9b6", joinCam: true, joinMic: true, saver: false, noise: true };
+export const DEFAULT_CALL_PREFS: CallPrefs = { layout: "auto", tiles: 16, selfView: true, hideNoVideo: false, mirror: true, theme: "glass", accent: "#f2c9b6", joinCam: true, joinMic: true, saver: false, noise: true };
 
 export const THEMES: Record<CallTheme, { label: string; stage: string; tile: string; light?: boolean }> = {
+  glass: { label: "Glass", stage: "transparent", tile: "rgba(255,255,255,0.62)", light: true },
   night: { label: "Night", stage: "#141310", tile: "#24221c" },
   cream: { label: "Cream", stage: "#f6f2ee", tile: "#ede7e0", light: true },
   ocean: { label: "Dusk", stage: "#1a2328", tile: "#28363d" },
@@ -52,7 +53,11 @@ export function themeVars(p: CallPrefs): React.CSSProperties {
 }
 
 const allowed = new Set(ACCENTS.map((a) => a.value));
-const clean = (p: CallPrefs): CallPrefs => (allowed.has(p.accent) ? p : { ...p, accent: DEFAULT_CALL_PREFS.accent });
+const clean = (p0: CallPrefs): CallPrefs => {
+  // Night was the old default; everyone moves to the soft glass call unless they chose another look.
+  const p = !THEMES[p0.theme] || p0.theme === "night" ? { ...p0, theme: "glass" as CallTheme } : p0;
+  return allowed.has(p.accent) ? p : { ...p, accent: DEFAULT_CALL_PREFS.accent };
+};
 
 export function useCallPrefs() {
   const [prefs, setState] = React.useState<CallPrefs>(DEFAULT_CALL_PREFS);

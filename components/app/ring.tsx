@@ -3,8 +3,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
-import { Clock, X } from "lucide-react";
-import { PersonAvatar, ZIcon } from "@/components/app/zora";
+import { Clock, Phone } from "lucide-react";
 import { type Item, first, isIn, nextStart, toggleItem, updateItem, useZora } from "@/lib/zora";
 
 export type RingMode = "ring" | "vibrate" | "notify";
@@ -189,24 +188,26 @@ export function RingWatcher() {
   return (
     <AnimatePresence>
       {ringing && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="alertdialog" aria-label={`${ringing.title} is starting`} className="fixed inset-0 z-[80] flex flex-col items-center bg-[#17151a] px-6 pt-[14vh] pb-10 text-white" style={{ backgroundImage: "radial-gradient(80% 55% at 50% 38%, rgb(194 81 42 / 0.42), rgb(23 21 26 / 0) 70%)" }}>
-          <div className="relative grid size-[200px] place-items-center">
-            {[0, 1].map((i) => (
-              <motion.span key={i} className="absolute inset-0 rounded-full border border-white/25" animate={{ scale: [0.72, 1.12], opacity: [0.7, 0] }} transition={{ repeat: Infinity, duration: 2.2, delay: i * 1.1, ease: "easeOut" }} />
-            ))}
-            <span className="absolute inset-[26px] rounded-full border border-white/20" />
-            <PersonAvatar name={ringing.who} size={112} className="relative" />
-          </div>
-          <h1 className="mt-9 text-center font-display text-[28px] font-bold tracking-[-0.6px]">{ringing.title}</h1>
-          <p className="mt-1.5 text-[15px] text-call-ink-muted">{ringing.who === "The host" ? "Starting now" : `${first(ringing.who)}${ringing.others > 0 ? ` and ${ringing.others} ${ringing.others === 1 ? "other" : "others"}` : ""}`}</p>
-          <div className="mt-auto flex w-full max-w-[340px] items-start justify-between">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} role="alertdialog" aria-label={`${ringing.title} is calling`} className="fixed inset-0 z-[80] flex flex-col items-center bg-[linear-gradient(180deg,#343740_0%,#1d1f24_55%,#0f1013_100%)] px-6 pt-[16vh] pb-[max(env(safe-area-inset-bottom),40px)] text-white">
+          <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="text-[17px] text-white/55">Zora Audio</motion.p>
+          <motion.h1 initial={{ opacity: 0, y: 12, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ delay: 0.18, duration: 0.5 }} className="mt-1.5 max-w-[340px] text-center text-[28px] leading-[34px] font-semibold tracking-[-0.4px]">
+            {ringing.title}
+            {ringing.who !== "The host" && ringing.who !== ringing.title ? ` · ${first(ringing.who)}` : ""}
+          </motion.h1>
+          {ringing.others > 0 && <p className="mt-1.5 text-[15px] text-white/55">and {ringing.others} {ringing.others === 1 ? "other" : "others"}</p>}
+          <button onClick={later} className="mt-6 flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-[13px] text-white/75">
+            <Clock className="size-3.5" /> Remind me in 5 min
+          </button>
+          <div className="mt-auto flex w-full max-w-[310px] items-start justify-between">
             {[
-              { label: "Not now", icon: <X className="size-6" strokeWidth={1.75} />, on: () => done(false), bg: "bg-white/12" },
-              { label: "5 min", icon: <Clock className="size-6" strokeWidth={1.75} />, on: later, bg: "bg-white/12" },
-              { label: "Join", icon: <ZIcon name="video" className="size-6" />, on: () => done(true), bg: "bg-brand" },
+              { label: "Decline", on: () => done(false), bg: "bg-[#ff3b30]", icon: <Phone className="size-7 rotate-[135deg] fill-white" strokeWidth={0} /> },
+              { label: "Accept", on: () => done(true), bg: "bg-[#34c759]", icon: <Phone className="size-7 fill-white" strokeWidth={0} />, pulse: true },
             ].map((b) => (
-              <button key={b.label} onClick={b.on} className="flex w-20 flex-col items-center gap-2.5 text-[13px] text-call-ink-muted">
-                <motion.span whileTap={{ scale: 0.92 }} className={`grid size-[60px] place-items-center rounded-full text-white ${b.bg}`}>{b.icon}</motion.span>
+              <button key={b.label} onClick={b.on} className="flex w-[76px] flex-col items-center gap-2.5 text-[15px] text-white/85">
+                <span className="relative grid size-[76px] place-items-center">
+                  {b.pulse && <motion.span className="absolute inset-0 rounded-full bg-[#34c759]" animate={{ scale: [1, 1.35], opacity: [0.45, 0] }} transition={{ repeat: Infinity, duration: 1.6, ease: "easeOut" }} />}
+                  <motion.span whileTap={{ scale: 0.9 }} className={`relative grid size-[76px] place-items-center rounded-full ${b.bg}`}>{b.icon}</motion.span>
+                </span>
                 {b.label}
               </button>
             ))}
