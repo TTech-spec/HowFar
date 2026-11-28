@@ -33,6 +33,11 @@ function MeetingPageInner() {
   const search = useSearchParams();
   // Arriving straight from the call: start on "That's a wrap".
   const [mode, setMode] = React.useState<Mode>(search.get("wrap") ? "wrap" : "page");
+  React.useEffect(() => {
+    if (mode === "page") return;
+    document.body.dataset.flow = "1";
+    return () => void delete document.body.dataset.flow;
+  }, [mode]);
   const [attendance, setAttendance] = React.useState<AttendanceRow[]>([]);
   React.useEffect(() => {
     loadAttendance(id).then(setAttendance).catch(() => {});
@@ -229,7 +234,7 @@ function MeetingPageInner() {
           <DialogContent showClose={false} className="mx-2 mb-2 w-auto gap-3 rounded-[34px] bg-background sm:mx-0 sm:mb-0 sm:w-full">
             <DialogTitle>Cancel {m.title}?</DialogTitle>
             <DialogDescription className="text-[15px]">{invites.length ? `All ${invites.length} see that it’s off.` : "The link stops working."}</DialogDescription>
-            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note (optional)" className="h-12 rounded-md bg-surface px-4 text-[15px] outline-none placeholder:text-ink-muted" />
+            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note (optional)" className="h-12 rounded-[16px] border border-line bg-white px-4 text-[15px] outline-none transition-shadow placeholder:text-ink-muted focus:border-brand focus:shadow-[0_0_0_4px_rgba(91,92,240,0.14)]" />
             <Button size="lg" variant="destructive" className="font-semibold" onClick={() => run(() => cancelMeeting(m.room, note), () => { toast.success("Meeting cancelled"); finish("/dashboard"); })}>Cancel meeting</Button>
             <Secondary onClick={() => setCancelOpen(false)}>Keep it</Secondary>
           </DialogContent>

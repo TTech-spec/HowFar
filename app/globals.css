@@ -480,3 +480,6 @@ main .bg-surface:is(.rounded-lg, .rounded-xl, .rounded-md):not(input, textarea, 
 [data-call-theme="glass"] .bg-white\/5 { background-color: rgba(31, 29, 43, 0.06); }
 [data-call-theme="glass"] .bg-black\/50,
 [data-call-theme="glass"] .bg-black\/60 { background-color: rgba(255, 255, 255, 0.72); color: var(--ink); }
+
+/* Inside a step-by-step screen the tab bar steps aside so the main button is reachable. */
+body[data-flow] nav[data-tabs] { display: none; }

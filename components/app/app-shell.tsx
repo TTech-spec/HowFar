@@ -195,7 +195,7 @@ function MobileTabBar() {
   // The tab bar floats over every tab root; deeper screens have a back arrow instead.
   if (!withTabs(pathname)) return null;
   return (
-    <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] lg:hidden" aria-label="Primary">
+    <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] lg:hidden" data-tabs aria-label="Primary">
       <div className="glass pointer-events-auto mx-auto flex h-[62px] max-w-md items-center rounded-full p-1 shadow-[0_10px_30px_rgba(60,50,120,0.14)]">
         {nav.map((item) => {
           const active = isActive(pathname, item);
