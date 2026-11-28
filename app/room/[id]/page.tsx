@@ -8,6 +8,7 @@ import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  Lock,
   ChartColumn,
   ChevronDown,
   Circle,
@@ -128,55 +129,53 @@ function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (o
       .then(({ data }) => setInfo(((data as { title: string; host_name: string | null; starts_at: string | null }[] | null) ?? [])[0] ?? null));
   }, [roomId]);
   const first = (info?.host_name ?? "").split(" ")[0];
-  // Figma 3.4: join from a link. Light screen: your camera, whose meeting it is, your name, Join.
+  // Soft glass Flow 3: join from a link. The link on top, your preview, whose meeting it is, your name, Ask to join.
+  const [host, setHost] = React.useState("zora");
+  React.useEffect(() => setHost(window.location.host.replace(/^www\./, "")), []);
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col px-6 pt-4 pb-6 lg:max-w-[1216px] lg:flex-row lg:items-center lg:gap-14">
-        <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="lobby-preview relative aspect-[342/300] w-full overflow-hidden rounded-[34px] lg:aspect-[760/520] lg:flex-[1.9]">
+    <div className="flex min-h-dvh flex-col text-foreground">
+      <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col px-6 pt-4 pb-[max(env(safe-area-inset-bottom),1.5rem)]">
+        <p className="glass mx-auto flex h-9 max-w-full items-center gap-1.5 truncate rounded-full px-4 text-[15px] text-ink-muted"><Lock className="size-3.5 shrink-0" /> {host}/room/{roomId.slice(0, 8)}…</p>
+        <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="glass relative mt-5 aspect-[342/200] w-full overflow-hidden rounded-[28px]">
           <AnimatePresence mode="wait">
             {cam ? (
               <motion.video key="cam" ref={videoRef} autoPlay playsInline muted initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 size-full -scale-x-100 object-cover" />
             ) : (
               <motion.div key="nocam" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 grid place-items-center">
-                <div className="grid size-24 place-items-center rounded-full bg-[#5e8a7a] text-3xl font-semibold text-white lg:size-[140px] lg:text-[44px]">{initials(name || "?")}</div>
+                <div className="grid size-[72px] place-items-center rounded-full bg-surface-sunk text-2xl font-medium text-ink-muted">{(name || "?").trim().slice(0, 1).toUpperCase()}</div>
               </motion.div>
             )}
           </AnimatePresence>
-          <span className="absolute bottom-4 left-4 rounded-full bg-[#17151a99] px-2.5 py-1.5 text-[13px] leading-none text-call-ink">{cam ? "Your camera" : "Camera off"}</span>
-          <div className="absolute right-4 bottom-4 flex gap-2">
-            <button onClick={() => ((touched.current = true), setMic(!mic))} aria-label={mic ? "Mute" : "Unmute"} aria-pressed={!mic} className={`grid size-11 place-items-center rounded-full [&_svg]:size-5 ${mic ? "bg-white/90 text-ink" : "bg-ink text-white"}`}>
+          <div className="absolute right-3 bottom-3 flex gap-2">
+            <button onClick={() => ((touched.current = true), setMic(!mic))} aria-label={mic ? "Mute" : "Unmute"} aria-pressed={!mic} className={`grid size-10 place-items-center rounded-full backdrop-blur [&_svg]:size-[18px] ${mic ? "bg-white/85 text-ink" : "bg-surface-sunk text-ink-muted"}`}>
               {mic ? <Mic /> : <MicOff />}
             </button>
-            <button onClick={() => ((touched.current = true), setCam(!cam))} aria-label={cam ? "Camera off" : "Camera on"} aria-pressed={!cam} className={`grid size-11 place-items-center rounded-full [&_svg]:size-5 ${cam ? "bg-white/90 text-ink" : "bg-ink text-white"}`}>
+            <button onClick={() => ((touched.current = true), setCam(!cam))} aria-label={cam ? "Camera off" : "Camera on"} aria-pressed={!cam} className={`grid size-10 place-items-center rounded-full backdrop-blur [&_svg]:size-[18px] ${cam ? "bg-white/85 text-ink" : "bg-surface-sunk text-ink-muted"}`}>
               {cam ? <Video /> : <VideoOff />}
             </button>
           </div>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="flex flex-1 flex-col pt-6 lg:max-w-[400px] lg:pt-0">
-          <p className="text-sm text-ink-muted">{first ? <><span className="lg:hidden">{first}’s meeting</span><span className="hidden lg:inline">{first} invited you</span></> : "Zora meeting"}</p>
-          <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px] lg:text-[40px] lg:tracking-[-1.2px]">{info?.title ?? "Join the call"}</h1>
-          {info?.starts_at && <p className="mt-1 text-sm text-ink-muted">{new Date(info.starts_at).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}</p>}
-          <label htmlFor="display-name" className="mt-8 hidden text-[13px] font-semibold text-ink-muted lg:block">Your name</label>
-          <input id="display-name" aria-label="Your name" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} className="mt-5 h-14 w-full rounded-lg bg-surface px-[18px] text-base outline-none placeholder:text-ink-muted lg:mt-2 lg:border lg:border-line-strong" />
-          <label className="mt-2 flex h-14 items-center gap-3 rounded-lg bg-surface px-[18px] text-[15px]">
-            <WifiLow className="size-5 text-ink-muted" />
-            <span className="flex-1">Data saver</span>
-            <Switch checked={saver} onCheckedChange={setSaver} />
-          </label>
-          <div className="mt-auto flex flex-col gap-2 pt-8 lg:mt-0 lg:pt-4">
-            <Button size="xl" className="w-full lg:h-14 lg:w-fit lg:text-base lg:font-medium" disabled={joining || !name.trim()} onClick={() => {
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="flex flex-1 flex-col pt-6">
+          <p className="text-[15px] text-ink-muted">
+            {info?.starts_at ? new Date(info.starts_at).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }) : "Now"}
+            {info?.host_name ? ` · ${info.host_name}, host` : ""}
+          </p>
+          <h1 className="mt-1 text-[26px] leading-[30px] font-bold tracking-[-0.6px]">{info?.title ?? "Zora meeting"}</h1>
+          <label htmlFor="display-name" className="mt-6 text-[15px] text-ink-muted">Your name</label>
+          <input id="display-name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} className="mt-2 h-12 w-full rounded-full bg-white px-4 text-base shadow-[var(--shadow-card)] outline-none placeholder:text-ink-muted focus:shadow-[0_0_0_2px_var(--brand)]" />
+          <div className="mt-auto flex flex-col gap-2 pt-8">
+            <Button size="lg" className="w-full" disabled={joining || !name.trim()} onClick={() => {
                 stopPreview();
                 onJoin({ mic, cam, saver, name: name.trim() });
               }}>
-              {joining ? "Joining…" : <><span className="lg:hidden">Join</span><span className="hidden lg:inline">Ask to join</span></>}
+              {joining ? "Joining…" : first ? `Ask ${first} to let you in` : "Ask to join"}
             </Button>
-            <button onClick={() => shareLink()} className="flex h-11 w-full items-center justify-center gap-2 text-sm font-medium text-accent-text lg:w-fit">
+            <button onClick={() => shareLink()} className="flex h-11 w-full items-center justify-center gap-2 text-[15px] font-semibold text-accent-text">
               <Share2 className="size-4" /> Share meeting link
             </button>
-            <p className="text-center text-xs text-ink-muted lg:text-left">
-              No account or app needed. Calls may use private AI notes. By joining you agree to the room&apos;s{" "}
-              <a href="/privacy" target="_blank" className="underline">privacy notice</a>.
+            <p className="text-center text-xs text-ink-muted">
+              No account or app needed. By joining you agree to the room&apos;s <a href="/privacy" target="_blank" className="underline">privacy notice</a>.
             </p>
           </div>
         </motion.div>
@@ -372,29 +371,28 @@ export default function RoomPage() {
   // Figma 3.5: link guests wait until the host says yes.
   if (waiting || rejected)
     return (
-      <div className="flex min-h-dvh flex-col bg-background px-6 pt-4 pb-6 text-center text-foreground">
+      <div className="flex min-h-dvh flex-col px-6 pt-4 pb-6 text-center text-foreground">
         <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col">
           <div className="flex flex-1 flex-col items-center pt-[20vh]">
             {rejected ? (
               <>
                 <FriendlyFace size={56} />
-                <h1 className="mt-6 text-[26px] font-bold tracking-[-0.6px]">The host didn’t let you in</h1>
+                <h1 className="mt-6 text-[22px] leading-[27px] font-bold">The host didn’t let you in</h1>
                 <p className="mt-2 max-w-[280px] text-[15px] leading-snug text-ink-muted">You can ask again, or check with the host that you have the right link.</p>
               </>
             ) : (
               <>
-                <span className="relative grid size-[190px] place-items-center">
-                  <motion.span className="absolute inset-0 rounded-full border border-brand/20" animate={{ scale: [1, 1.08, 1], opacity: [1, 0.4, 1] }} transition={{ repeat: Infinity, duration: 2 }} />
-                  <span className="absolute inset-[26px] rounded-full border border-brand/35" />
-                  <span className="relative grid size-[92px] place-items-center rounded-full bg-[#7a5a66] text-[28px] font-semibold text-white">{initials(waiting!.opts.name)}</span>
+                <span className="relative grid size-[176px] place-items-center">
+                  <motion.span className="absolute inset-0 rounded-full bg-accent-tint" animate={{ scale: [1, 1.07, 1], opacity: [1, 0.6, 1] }} transition={{ repeat: Infinity, duration: 2.2 }} />
+                  <span className="relative grid size-[76px] place-items-center rounded-full bg-accent-soft text-[22px] font-medium text-accent-text ring-4 ring-white/80">{initials(waiting!.opts.name)}</span>
                 </span>
-                <h1 className="mt-6 text-[26px] font-bold tracking-[-0.6px]">The host will let you in</h1>
-                <p className="mt-2 max-w-[280px] text-[15px] leading-snug text-ink-muted">You’re joining from a link, so the host says yes first. Keep this page open.</p>
+                <h1 className="mt-8 text-[22px] leading-[27px] font-bold">Waiting for the host</h1>
+                <p className="mt-1.5 max-w-[280px] text-[15px] leading-snug text-ink-muted">You’re joining from a link, so the host lets you in. Keep this page open.</p>
               </>
             )}
           </div>
           {rejected ? (
-            <Button size="xl" className="w-full" onClick={() => setRejected(false)}>Ask again</Button>
+            <Button size="lg" className="w-full" onClick={() => setRejected(false)}>Ask again</Button>
           ) : (
             <Button size="lg" variant="secondary" className="w-full" onClick={() => setWaiting(null)}>Leave</Button>
           )}
