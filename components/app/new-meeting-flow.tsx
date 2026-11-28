@@ -179,7 +179,10 @@ export function SoftNewMeeting() {
     const t = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(m / 60), m % 60).getTime();
     return z.meetings.some((x) => x.scheduled_for && !x.cancelled_at && Math.abs(Date.parse(x.scheduled_for) - t) < Math.max(x.duration_min, length) * 60000);
   };
-  const week = Array.from({ length: 7 }, (_, i) => new Date(day.getFullYear(), day.getMonth(), day.getDate() - ((day.getDay() + 6) % 7) + i));
+  // Figma: the strip starts on today, then moves a whole week at a time. Days already gone never show.
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const weekOffset = Math.max(0, Math.floor((new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime() - t0.getTime()) / (7 * 86400000)));
+  const week = Array.from({ length: 7 }, (_, i) => new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + weekOffset * 7 + i));
 
   function talk() {
     if (listening) return void rec.current?.stop();
