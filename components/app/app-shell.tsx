@@ -72,7 +72,7 @@ function SideLink({ item }: { item: NavItem }) {
   );
 }
 
-export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
+export function WorkspaceSwitcher({ compact = false, row = false }: { compact?: boolean; row?: boolean }) {
   const { profile: wsProfile, user } = useSession();
   const ws = useWorkspace(user);
   const wsName = ws.team ? ws.team.owner_name || "Team workspace" : wsProfile?.full_name || "My workspace";
@@ -96,19 +96,25 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
         <button
           className={cn(
             "flex w-full items-center gap-2.5 rounded-sm bg-surface p-2 text-left transition-colors hover:bg-surface/70 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
-            compact && "w-auto border-0 bg-transparent p-1 shadow-none"
+            compact && "w-auto border-0 bg-transparent p-1 shadow-none",
+            // Inside a settings card: same height, icon and type as the rows around it.
+            row && "min-h-14 gap-3.5 rounded-none bg-transparent px-0 py-2 hover:bg-transparent"
           )}
         >
-          <span className="grid size-8 place-items-center rounded-full bg-accent-soft text-accent-text">
-            <t.icon className="size-4" />
-          </span>
-          {!compact && (
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">{wsName}</span>
-              <span className="block truncate text-xs text-muted-foreground">{ws.team ? `Team · you’re a ${ws.team.role}` : `${t.label} workspace`}</span>
+          {row ? (
+            <span className="grid size-5 shrink-0 place-items-center"><t.icon className="size-5" strokeWidth={1.6} /></span>
+          ) : (
+            <span className="grid size-8 place-items-center rounded-full bg-accent-soft text-accent-text">
+              <t.icon className="size-4" />
             </span>
           )}
-          <ChevronsUpDown className="size-4 text-muted-foreground" />
+          {!compact && (
+            <span className="min-w-0 flex-1">
+              <span className={cn("block truncate", row ? "text-base" : "text-sm font-semibold")}>{wsName}</span>
+              <span className={cn("block truncate text-muted-foreground", row ? "text-[13px]" : "text-xs")}>{ws.team ? `Team · you’re a ${ws.team.role}` : `${t.label} workspace`}</span>
+            </span>
+          )}
+          {row ? <ZIcon name="chevron" className="size-4 text-ink-muted" /> : <ChevronsUpDown className="size-4 text-muted-foreground" />}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
@@ -116,7 +122,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
           <>
             <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
             <DropdownMenuItem onSelect={() => switchWorkspace(null)}>
-              <span className="grid size-6 place-items-center rounded-full bg-accent text-[11px] font-bold text-[#1f1d2b]">{(wsProfile?.full_name || "Me").slice(0, 1)}</span>
+              <span className="grid size-6 place-items-center rounded-full bg-brand text-[11px] font-bold text-white">{(wsProfile?.full_name || "Me").slice(0, 1)}</span>
               <span className="flex-1">
                 <span className="block text-foreground">{wsProfile?.full_name || "My workspace"}</span>
                 <span className="block text-xs text-muted-foreground">Yours</span>

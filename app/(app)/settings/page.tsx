@@ -36,7 +36,7 @@ function Row({ icon, label, value, href, onClick }: RowProps) {
     </button>
   );
 }
-const Group = ({ children }: { children: React.ReactNode }) => <div className="mt-2 rounded-lg bg-surface px-4">{children}</div>;
+const Group = ({ children }: { children: React.ReactNode }) => <div className="glass mt-2 rounded-[22px] px-4">{children}</div>;
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -107,9 +107,9 @@ export default function YouPage() {
       </Group>
 
       <SectionLabel className="mt-[18px]">Workspace</SectionLabel>
-      <div className="mt-2">
-        <WorkspaceSwitcher />
-      </div>
+      <Group>
+        <WorkspaceSwitcher row />
+      </Group>
 
       <SectionLabel className="mt-[18px]">You</SectionLabel>
       <Group>
@@ -119,7 +119,7 @@ export default function YouPage() {
         <Row icon={<ZIcon name="person" className="size-5" />} label="Account" href="/settings/account" />
       </Group>
 
-      <button onClick={signOut} className="mt-6 h-14 w-full rounded-full border border-line-strong text-[15px]">
+      <button onClick={signOut} className="glass mt-6 h-14 w-full rounded-full text-[17px] font-semibold text-danger transition-transform active:scale-[0.98]">
         Sign out
       </button>
     </div>
