@@ -29,8 +29,9 @@ const ls = {
   },
 };
 
+// Off unless someone turns it on in Settings: the daily pop-up card no longer appears by itself.
 export function voiceOfferEnabled() {
-  return ls.get(OFF_KEY) !== "1";
+  return ls.get(OFF_KEY) === "0";
 }
 export function setVoiceOfferEnabled(on: boolean) {
   ls.set(OFF_KEY, on ? "0" : "1");
@@ -393,7 +394,7 @@ function Orb({ phase }: { phase: Phase }) {
 
 /** Settings switch for the daily offer. */
 export function VoiceOfferSwitch() {
-  const [on, setOn] = React.useState(true);
+  const [on, setOn] = React.useState(false);
   React.useEffect(() => setOn(voiceOfferEnabled()), []);
   return (
     <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border bg-card p-4 text-sm">
