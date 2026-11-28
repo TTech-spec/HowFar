@@ -149,7 +149,7 @@ export function SocialButtons({ verb }: { verb: "Sign up" | "Continue" }) {
       toast("Use your email and password here", { description: `On iPhone, ${provider === "google" ? "Google" : "Apple"} sign-in can’t finish inside the home-screen app. Sign in with email here, or open Zora in Safari to use ${provider === "google" ? "Google" : "Apple"}.`, duration: 12000 });
       return;
     }
-    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/auth/callback?next=/onboarding` } });
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/auth/callback?next=/dashboard` } });
     if (error) toast.error(error.message);
   }
   // Arrived from another address of the site with a sign-in already chosen: carry on with it.
