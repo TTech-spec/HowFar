@@ -1,130 +1,183 @@
 "use client";
-import { useBack, useFinish } from "@/lib/nav";
 import * as React from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { toast } from "sonner";
+import { Check, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { PersonAvatar, SectionLabel, ZIcon } from "@/components/app/zora";
-import { Done, FlowScreen, Primary } from "@/components/app/flow";
+import { GlassCard, PersonAvatar } from "@/components/app/zora";
+import { MeetingTopBar, Sheet } from "@/components/app/meeting-views";
 import { Button } from "@/components/ui/button";
-import { answerRequest, first, fmtDate, fmtDay, fmtDayTime, fmtTime, useZora } from "@/lib/zora";
+import { useFinish } from "@/lib/nav";
+import { answerRequest, first, fmtDate, fmtTime, useZora } from "@/lib/zora";
 
-/** Flow 2.6–2.7: someone asked to meet. Pick one of their times, or decline. */
+/* Soft glass · Flow 2 — the request, from both sides. */
+
+const tz = () => {
+  try {
+    const name = Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop()?.replace(/_/g, " ");
+    const off = -new Date().getTimezoneOffset() / 60;
+    return `${name} (GMT${off >= 0 ? "+" : ""}${off})`;
+  } catch {
+    return "your time";
+  }
+};
+const range = (t: number, mins: number) => `${fmtTime(t)} – ${fmtTime(t + mins * 60000)}`;
+const dayCol = (t: number) => (
+  <span className="w-10 shrink-0">
+    <span className="block text-xs text-ink-muted">{new Date(t).toLocaleDateString(undefined, { weekday: "short" })}</span>
+    <span className="block text-[17px] font-bold">{new Date(t).getDate()}</span>
+  </span>
+);
+function ics(title: string, start: number, mins: number) {
+  const f = (d: number) => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const body = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Zora//EN", "BEGIN:VEVENT", `UID:${start}@zora`, `DTSTAMP:${f(Date.now())}`, `DTSTART:${f(start)}`, `DTEND:${f(start + mins * 60000)}`, `SUMMARY:${title}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const url = URL.createObjectURL(new Blob([body], { type: "text/calendar" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${title}.ics`;
+  a.click();
+}
+
 export default function RequestPage() {
   const { id } = useParams<{ id: string }>();
   const finish = useFinish();
-  const router = useRouter();
   const z = useZora();
   const r = z.meet_requests.find((x) => x.id === id);
   const [pick, setPick] = React.useState<string | null>(null);
-  // Start on their first offered time, so accepting is one tap.
-  const firstOption = r && r.from_id !== z.me?.id && r.status === "pending" ? r.options[0] ?? null : null;
-  React.useEffect(() => {
-    if (firstOption) setPick((p) => p ?? firstOption);
-  }, [firstOption]);
-  const [done, setDone] = React.useState(false);
+  const [cant, setCant] = React.useState(false);
+  const [confirmCancel, setConfirmCancel] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
+  const mine = !!r && r.from_id === z.me?.id;
+  React.useEffect(() => {
+    if (r && !mine && r.status === "pending") setPick((p) => p ?? r.options[0] ?? null);
+  }, [r, mine]);
 
   if (z.loading) return <div className="min-h-[60vh]" aria-busy />;
-  if (!r) return <FlowScreen close backTo="/dashboard"><p className="text-ink-muted">This request is no longer here.</p></FlowScreen>;
-  const mine = r.from_id === z.me?.id;
-  const picked = pick ?? r.picked_for;
-
-  async function answer(when: string | null) {
+  const back = () => finish("/dashboard");
+  if (!r)
+    return (
+      <div className="mx-auto max-w-[560px]">
+        <MeetingTopBar onBack={back} />
+        <p className="mt-8 text-[15px] text-ink-muted">This request is no longer here.</p>
+      </div>
+    );
+  const title = r.about?.split(/[.!?]/)[0]?.slice(0, 60) || (mine ? `Meeting ${first(r.to_name)}` : `${first(r.from_name)} · ${r.duration_min} min`);
+  const run = async (fn: () => Promise<unknown>, ok?: () => void) => {
     setBusy(true);
     try {
-      await answerRequest(r!.id, when ? new Date(when) : null);
-      if (when) setDone(true);
-      else finish("/dashboard");
+      await fn();
+      ok?.();
     } catch (e) {
       toast.error((e as Error).message);
     }
     setBusy(false);
-  }
+  };
 
-  if (done || r.status === "accepted") {
-    const them = mine ? r.to_name : r.from_name;
+  /* ----- accepted: "You're meeting …" ----- */
+  if (r.status === "accepted" && r.picked_for) {
+    const t = Date.parse(r.picked_for);
+    const other = mine ? r.to_name : r.from_name;
     return (
-      <FlowScreen close closeRight="Request · confirmed" className="lg:max-w-[760px]" onBack={() => finish("/dashboard")} footer={<div className="lg:hidden"><Primary variant="dark" onClick={() => finish("/dashboard")}>Done</Primary></div>}>
-        <Done
-          mark={
-            <div className="relative mx-auto grid place-items-center lg:size-[150px]">
-              <span data-fx="ring" className="absolute inset-0 hidden rounded-full border border-brand/15 lg:block" />
-              <span data-fx="ring" className="absolute inset-[14px] hidden rounded-full border border-brand/30 lg:block" />
-              <div className="relative flex justify-center">
-                <PersonAvatar name={mine ? them : z.me?.name ?? "You"} size={92} className="lg:!size-[72px]" />
-                <PersonAvatar name={mine ? z.me?.name ?? "You" : them} size={92} className="-ml-5 ring-4 ring-background lg:!size-[72px]" />
-              </div>
-            </div>
-          }
-          title={`You’re meeting ${first(them)}`}
-          accent={picked ? `${fmtDate(picked)} · ${fmtTime(picked)}` : undefined}
-          sub="Zora will ring you both. It’s in your calendar."
-        >
-          {/* Desktop (Figma 2.7): the two ways on sit right under the message */}
-          <div className="mt-6 hidden gap-2.5 lg:flex">
-            <Button variant="dark" onClick={() => finish("/dashboard")}>Back to meetings</Button>
-            <Button variant="secondary" onClick={() => router.push(r.room ? `/meetings/${r.room}` : "/calendar")}><ZIcon name="plus-sm" className="size-4" /> Add someone</Button>
+      <div className="mx-auto max-w-[430px]">
+        <MeetingTopBar onBack={back} />
+        <div className="mt-6 flex flex-col items-center text-center">
+          <div className="flex">
+            <PersonAvatar name={mine ? r.to_name : z.me?.name ?? "You"} size={64} className="ring-4 ring-white/70" />
+            <PersonAvatar name={mine ? z.me?.name ?? "You" : r.from_name} size={64} className="-ml-4 ring-4 ring-white/70" />
           </div>
-        </Done>
-      </FlowScreen>
+          <h1 className="mt-5 text-[26px] leading-[30px] font-bold">You’re meeting {first(other)}</h1>
+          <p className="mt-1 text-lg font-bold">{fmtDate(t)} · {range(t, r.duration_min)}</p>
+          <p className="text-sm text-ink-muted">Your time · {tz()}</p>
+        </div>
+        <GlassCard className="mt-6 overflow-hidden">
+          {[["What", `${r.duration_min} min call on Zora`], ["Who", `You and ${other}`], [`At ${fmtTime(t)}`, "Zora rings you both"]].map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-3 border-b border-line/70 px-4 py-3.5 text-[15px] last:border-b-0"><span className="text-ink-muted">{k}</span><span className="text-right font-medium">{v}</span></div>
+          ))}
+        </GlassCard>
+        {r.room && <Button size="lg" variant="secondary" className="mt-3 w-full" onClick={() => finish(`/meetings/${r.room}`)}>Open the meeting</Button>}
+        <Button size="lg" className="mt-3 w-full" onClick={() => ics(title, t, r.duration_min)}>Add to calendar</Button>
+      </div>
     );
   }
 
+  /* ----- I asked: waiting ----- */
+  if (mine)
+    return (
+      <div className="mx-auto max-w-[560px] lg:mx-0">
+        <MeetingTopBar onBack={back} menu={r.status === "pending" ? [{ label: "Cancel request", on: () => setConfirmCancel(true), danger: true }] : undefined} />
+        <h1 className="mt-6 text-[32px] leading-[35px] font-bold tracking-[-1px]">{title}</h1>
+        <p className="mt-1.5 flex items-center gap-2 text-[15px] text-ink-muted"><PersonAvatar name={r.to_name} size={22} /> with <b className="font-semibold text-ink">{r.to_name}</b> · {r.duration_min}m</p>
+        <GlassCard className="mt-5 p-4">
+          <div className="flex items-start justify-between gap-3">
+            <span>
+              <span className="block text-sm text-ink-muted">Sent {fmtDate(r.created_at)} · {fmtTime(r.created_at)}</span>
+              <span className="block text-lg font-bold">{r.status === "declined" ? `${first(r.to_name)} can’t make these times` : `Waiting on ${first(r.to_name)}`}</span>
+            </span>
+            <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent-text">{r.options.length} {r.options.length === 1 ? "option" : "options"}</span>
+          </div>
+          {r.about && <p className="mt-3 border-t border-line/70 pt-3 text-base leading-[22px]">{r.about}</p>}
+        </GlassCard>
+        <div className="mt-5 mb-2 flex justify-between px-0.5 text-sm text-ink-muted"><span>Times offered</span><span>{tz()}</span></div>
+        <GlassCard className="overflow-hidden">
+          {r.options.map((o) => (
+            <div key={o} className="flex min-h-[52px] items-center gap-4 border-b border-line/70 px-4 last:border-b-0">{dayCol(Date.parse(o))}<span className="text-[17px] tabular-nums">{range(Date.parse(o), r.duration_min)}</span></div>
+          ))}
+          <p className="flex items-center gap-2 border-t border-line/70 px-4 py-3 text-sm text-ink-muted"><Clock className="size-4" /> Held in your day</p>
+        </GlassCard>
+        {r.status === "pending" ? (
+          <Button size="lg" variant="secondary" className="mt-6 w-full" onClick={() => setConfirmCancel(true)}>Cancel request</Button>
+        ) : (
+          <Button size="lg" className="mt-6 w-full" onClick={() => finish(`/meet/ask?with=${r.to_contact_id ?? ""}`)}>Offer new times</Button>
+        )}
+        <Sheet open={confirmCancel} onClose={() => setConfirmCancel(false)} title="Cancel this request?">
+          <p className="mt-1 text-[15px] text-ink-muted">{first(r.to_name)}’s link will say you cancelled.</p>
+          <div className="mt-5 flex gap-2">
+            <Button size="lg" variant="secondary" className="flex-1" onClick={() => setConfirmCancel(false)}>Keep it</Button>
+            <Button size="lg" className="flex-1" disabled={busy} onClick={() => run(() => answerRequest(r.id, null), () => (toast("Request cancelled"), back()))}>Cancel request</Button>
+          </div>
+        </Sheet>
+      </div>
+    );
+
+  /* ----- someone asked me ----- */
+  const accept = () => pick && run(() => answerRequest(r.id, new Date(pick)), () => toast.success(`You’re meeting ${first(r.from_name)}`));
   return (
-    <FlowScreen
-      close
-      closeRight="Request · from your Home"
-      className="lg:max-w-[760px]"
-      backTo="/dashboard"
-      footer={
-        mine ? null : (
-          <div className="flex gap-2 lg:hidden">
-            <Button size="xl" variant="secondary" disabled={busy} onClick={() => answer(null)}>Decline</Button>
-            <Button size="xl" className="flex-1" disabled={!pick || busy} onClick={() => answer(pick)}>{pick ? `Accept ${new Date(pick).toLocaleDateString(undefined, { weekday: "short" })} ${fmtTime(pick)}` : "Pick a time"}</Button>
-          </div>
-        )
-      }
-    >
-      <div className="flex flex-col items-center text-center lg:pt-6">
-        <span className="lg:hidden"><PersonAvatar name={mine ? r.to_name : r.from_name} size={72} /></span>
-        {/* Desktop (Figma 2.6): the person sits inside two soft rings */}
-        <span className="relative hidden size-[150px] place-items-center lg:grid">
-          <span data-fx="ring" className="absolute inset-0 rounded-full border border-brand/15" />
-          <span data-fx="ring" className="absolute inset-[18px] rounded-full border border-brand/30" />
-          <PersonAvatar name={mine ? r.to_name : r.from_name} size={84} />
-        </span>
-        <h1 className="mt-4 text-[26px] font-bold tracking-[-0.6px]">{mine ? `You asked ${first(r.to_name)}` : `${first(r.from_name)} wants to meet`}</h1>
-        {r.about && <p className="mt-1.5 text-[15px] text-ink-muted">“{r.about}”</p>}
+    <div className="mx-auto max-w-[430px]">
+      <MeetingTopBar onBack={back} />
+      <div className="bg-attention mt-5 flex items-center gap-3 rounded-[22px] p-4 text-white shadow-[var(--shadow-attention)]">
+        <span className="grid size-12 place-items-center rounded-full bg-white/85 text-sm font-semibold text-accent-text">{r.from_name.slice(0, 2).toUpperCase()}</span>
+        <span><span className="block text-lg font-bold">{first(r.from_name)} wants to meet</span><span className="block text-sm text-white/90">{r.from_name} · {r.duration_min} min call</span></span>
       </div>
-      <SectionLabel className="mt-6 lg:text-center">{mine ? `Waiting for ${first(r.to_name)} to pick` : "Pick a time"} · {r.duration_min} min</SectionLabel>
-      <div className="mt-2 flex flex-col gap-2 lg:mt-4 lg:flex-row lg:justify-center lg:gap-3">
-        {r.options.map((o) => {
-          const on = pick === o;
-          return (
-            <button key={o} disabled={mine} onClick={() => setPick(o)} className={cn("flex h-[58px] items-center justify-between rounded-lg border-2 bg-surface px-4 text-left text-base font-medium lg:h-20 lg:w-[168px] lg:justify-center lg:text-center", on ? "border-brand lg:border-ink lg:bg-ink lg:text-background" : "border-transparent")}>
-              <span className="lg:hidden">{fmtDayTime(o)}</span>
-              <span className="hidden lg:block">
-                <span className={cn("block text-[13px] font-normal", on ? "text-background/70" : "text-ink-muted")}>{fmtDay(o)}</span>
-                <span className="block font-display text-[22px] font-bold tracking-[-0.4px] tabular-nums">{fmtTime(o)}</span>
-              </span>
-              {!mine && (
-                <span className={cn("grid size-6 place-items-center rounded-full lg:hidden", on ? "bg-brand text-white" : "border-2 border-line-strong")}>{on && <ZIcon name="check" className="size-3.5" />}</span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-      {/* Desktop: the answer sits right under the times, as in the Figma */}
-      {!mine && (
-        <div className="mt-7 hidden flex-col items-center gap-3 lg:flex">
-          <div className="flex gap-2.5">
-            <Button size="lg" disabled={!pick || busy} onClick={() => answer(pick)}>{pick ? `Accept ${fmtDay(pick).split(" ")[0]} ${fmtTime(pick)}` : "Pick a time"}</Button>
-            <Button size="lg" variant="secondary" disabled={busy} onClick={() => router.push("/meet/ask")}>Suggest another time</Button>
-          </div>
-          <button disabled={busy} onClick={() => answer(null)} className="h-9 px-3 text-sm text-ink-muted hover:text-ink">Decline</button>
-        </div>
+      {r.about && <GlassCard className="mt-3 p-4 text-[17px] leading-[24px]">{r.about}</GlassCard>}
+      <div className="mt-5 mb-2 flex justify-between px-0.5 text-sm text-ink-muted"><span>Pick a time</span><span>Your time · {tz()}</span></div>
+      <GlassCard className="overflow-hidden">
+        {r.status !== "pending" ? (
+          <p className="px-4 py-4 text-[15px] text-ink-muted">You said none of these work.</p>
+        ) : (
+          r.options.map((o) => {
+            const on = pick === o;
+            return (
+              <button key={o} onClick={() => setPick(o)} aria-pressed={on} className="flex min-h-[64px] w-full items-center gap-4 border-b border-line/70 px-4 text-left last:border-b-0">
+                {dayCol(Date.parse(o))}
+                <span className="flex-1 text-[17px] tabular-nums">{range(Date.parse(o), r.duration_min)}</span>
+                <span className={cn("grid size-6 place-items-center rounded-full transition-colors", on ? "bg-brand text-white" : "border-2 border-line-strong")}>{on && <Check className="size-3.5" strokeWidth={3} />}</span>
+              </button>
+            );
+          })
+        )}
+      </GlassCard>
+      {z.me?.email && <p className="mt-6 text-center text-sm text-ink-muted">Answering as {z.me.email}</p>}
+      {r.status === "pending" && (
+        <>
+          <Button size="lg" className="mt-3 w-full" disabled={!pick || busy} onClick={accept}>{pick ? `Accept ${new Date(pick).toLocaleDateString(undefined, { weekday: "short" })} ${fmtTime(pick)}` : "Pick a time"}</Button>
+          <Button size="lg" variant="secondary" className="mt-2 w-full" onClick={() => setCant(true)}>Can’t make these</Button>
+        </>
       )}
-    </FlowScreen>
+      <Sheet open={cant} onClose={() => setCant(false)} title="Can’t make these">
+        <p className="mt-1 flex items-center gap-3 py-3 text-base"><span className="grid size-6 place-items-center rounded-full bg-brand text-white"><Check className="size-3.5" strokeWidth={3} /></span> None of these times work</p>
+        <p className="pb-2 text-sm text-ink-muted">{first(r.from_name)} is told, and can offer new times.</p>
+        <Button size="lg" className="mt-3 w-full" disabled={busy} onClick={() => run(() => answerRequest(r.id, null), () => (setCant(false), toast(`${first(r.from_name)} has been told`), back()))}>Tell {first(r.from_name)}</Button>
+      </Sheet>
+    </div>
   );
 }

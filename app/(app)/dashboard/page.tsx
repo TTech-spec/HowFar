@@ -3,7 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarDays, ChevronLeft, ChevronRight, List, ListFilter, Plus, Repeat, Square, Sun } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, List, ListFilter, Plus, Repeat, Square, Sun } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { verticals } from "@/lib/verticals";
 import { useBookings } from "@/lib/data";
@@ -176,7 +176,8 @@ export default function MeetingsHome() {
   }
   const dayKeys = [...byDay.keys()].filter((k) => k !== -1).sort((a, b) => a - b);
   const nextUp = rest.find((r) => r.start !== null);
-  const nothingAtAll = !z.loading && upcoming.length === 0 && waiting.length === 0;
+  const sentWaiting = z.meet_requests.filter((r) => r.status === "pending" && r.from_id === me?.id);
+  const nothingAtAll = !z.loading && upcoming.length === 0 && waiting.length === 0 && sentWaiting.length === 0;
 
   const upcomingList = nothingAtAll ? (
     <div className="flex flex-col items-center pt-[8vh] text-center">
@@ -212,6 +213,23 @@ export default function MeetingsHome() {
           <GlassCard className="overflow-hidden">{byDay.get(k)!.map((r) => row(r))}</GlassCard>
         </section>
       ))}
+      {sentWaiting.length > 0 && (
+        <section>
+          <SectionLabel className="mb-2 px-0.5 text-sm font-medium">Waiting on a reply</SectionLabel>
+          <GlassCard className="overflow-hidden">
+            {sentWaiting.map((r) => (
+              <Link key={r.id} href={`/requests/${r.id}`} className="flex min-h-[68px] items-center gap-3 border-b border-line/70 px-4 py-3 last:border-b-0 active:bg-white/50">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-tint text-accent-text"><Clock className="size-[18px]" strokeWidth={1.75} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[17px] leading-[22px] font-medium">{r.about?.split(/[.!?]/)[0]?.slice(0, 40) || `Meeting ${first(r.to_name)}`}</span>
+                  <span className="mt-0.5 block truncate text-sm text-ink-muted">{r.to_name} · {r.options.length} {r.options.length === 1 ? "option" : "options"}</span>
+                </span>
+                <span className="shrink-0 text-sm text-ink-muted">{dur(r.duration_min)}</span>
+              </Link>
+            ))}
+          </GlassCard>
+        </section>
+      )}
       {byDay.has(-1) && (
         <section>
           <SectionLabel className="mb-2 px-0.5 text-sm font-medium">Open links · anytime</SectionLabel>
