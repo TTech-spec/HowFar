@@ -54,6 +54,7 @@ export default function MeetingsHome() {
   const [day, setDay] = React.useState<number | null>(null); // calendar view: the chosen day
   // Scrolled: a compact frosted header with the title and the Upcoming / Past switch (Figma Home · scrolled).
   const [scrolled, setScrolled] = React.useState(false);
+  const [showAllOpen, setShowAllOpen] = React.useState(false);
   React.useEffect(() => {
     const on = () => setScrolled(window.scrollY > 90);
     on();
@@ -92,6 +93,13 @@ export default function MeetingsHome() {
       .filter((b) => ["confirmed", "pending_payment"].includes(b.status) && Date.parse(b.start) > now - 1800000)
       .map((b) => ({ key: `b-${b.id}`, start: Date.parse(b.start), mins: 30, title: b.event, sub: b.name, href: `/bookings/${b.id}`, room: b.id, repeats: false, live: Date.parse(b.start) <= now })),
   ].sort((a, b) => (a.start ?? Infinity) - (b.start ?? Infinity));
+
+  // Links with no time (Meet now, link-only). Figma has no list for these, so keep it short:
+  // only ones made in the last day, at most three, the rest behind "See all".
+  const createdAt = new Map(live.map((m) => [m.room, Date.parse(m.created_at)]));
+  const allOpen = upcoming.filter((r) => r.start === null);
+  const recentOpen = allOpen.filter((r) => now - (createdAt.get(r.room ?? "") ?? 0) < 86400000);
+  const openLinks = showAllOpen ? allOpen : recentOpen.slice(0, 3);
 
   // Focus: the one meeting to act on now (live, or starting within 30 minutes). Never more than one.
   const focus = upcoming.find((r) => r.start !== null && (r.live || r.start - now <= 30 * 60000));
@@ -230,10 +238,17 @@ export default function MeetingsHome() {
           </GlassCard>
         </section>
       )}
-      {byDay.has(-1) && (
+      {allOpen.length > 0 && (
         <section>
-          <SectionLabel className="mb-2 px-0.5 text-sm font-medium">Open links · anytime</SectionLabel>
-          <GlassCard className="overflow-hidden">{byDay.get(-1)!.map((r) => row(r))}</GlassCard>
+          <div className="mb-2 flex items-center justify-between px-0.5">
+            <SectionLabel className="text-sm font-medium">Open links</SectionLabel>
+            {allOpen.length > openLinks.length && (
+              <button onClick={() => setShowAllOpen((v) => !v)} className="text-[14px] font-semibold text-accent-text">
+                {showAllOpen ? "Show less" : `See all ${allOpen.length}`}
+              </button>
+            )}
+          </div>
+          {openLinks.length > 0 && <GlassCard className="overflow-hidden">{openLinks.map((r) => row(r))}</GlassCard>}
         </section>
       )}
     </div>
