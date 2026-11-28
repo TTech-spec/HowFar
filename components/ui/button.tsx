@@ -11,13 +11,13 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90 hover:shadow-[0_8px_20px_-8px_rgba(194,81,42,0.6)] active:shadow-none",
-        dark: "bg-ink text-background hover:bg-ink/90 hover:shadow-[0_8px_20px_-10px_rgba(31,29,43,0.6)] active:shadow-none",
+        default: "bg-primary text-primary-foreground shadow-[0_6px_16px_rgba(91,92,240,0.28)] hover:bg-primary/92 active:shadow-none",
+        dark: "bg-ink text-background hover:bg-ink/90",
         accent: "bg-primary text-primary-foreground hover:bg-primary/90",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline: "border border-line-strong bg-transparent font-normal text-foreground hover:bg-surface",
-        secondary: "border border-line-strong bg-transparent font-normal text-foreground hover:bg-surface",
-        ghost: "font-medium hover:bg-muted",
+        outline: "bg-accent-soft text-accent-text hover:bg-accent-soft/80",
+        secondary: "bg-accent-soft text-accent-text hover:bg-accent-soft/80",
+        ghost: "font-medium hover:bg-accent-tint",
         link: "text-accent-text underline-offset-4 hover:underline",
         stage: "bg-white/10 text-white hover:bg-white/20 backdrop-blur",
         surface: "bg-surface text-ink hover:bg-surface/90",

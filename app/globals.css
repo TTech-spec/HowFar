@@ -13,29 +13,45 @@
 :root {
   --radius: 22px;
 
-  /* Figma tokens */
-  --bg: #f6f2ee;
+  /* Figma tokens: "Zora design system · soft glass" (docs/figma-v2).
+     Periwinkle is action. The sunset gradient is attention. Graphite is focus. Everything else is glass. */
+  --bg: #f5f3fa;
   --surface: #ffffff;
-  --surface-sunk: #ede7e0;
-  --line: #e8e2da;
-  --line-strong: #d9d1c6;
+  --surface-sunk: #eceaf5;
+  --line: #e7e4f0;
+  --line-strong: #d5d1e3;
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-edge: rgba(255, 255, 255, 0.75);
   --ink: #1f1d2b;
   --ink-muted: #67637b;
   --ink-faint: #8a8598;
   --on-color: #ffffff;
-  --brand: #c2512a;
-  --accent-text: #a5461f;
-  --accent-soft: #f6e3da;
-  --accent-tint: #f2c9b6;
-  --danger: #9e3a1b;
+  --brand: #5b5cf0;
+  --accent-text: #4546d6;
+  --accent-soft: #e6e6fe;
+  --accent-tint: rgba(91, 92, 240, 0.12);
+  --attention-from: #ff9466;
+  --attention-to: #f2709e;
+  --attention-text: #c2456f;
+  --attention-on-dark: #ffa585;
+  --attention-soft: rgba(255, 148, 102, 0.14);
+  --focus: rgba(24, 22, 46, 0.88);
+  --focus-ink-muted: rgba(255, 255, 255, 0.65);
+  --danger: #e5484d;
   --success-soft: #e3f0e8;
-  --scrim: #1f1d2b61;
+  --scrim: rgba(31, 29, 43, 0.38);
+  --glow-lilac: rgba(196, 190, 255, 0.5);
+  --glow-pink: rgba(246, 196, 222, 0.45);
+  --glow-sky: rgba(200, 228, 255, 0.55);
   --call-bg: #17151a;
   --call-raised: #221f26;
   --call-ink: #f4f0ea;
   --call-ink-muted: #b9b2bc;
-  --shadow-fab: 0 10px 24px #c2512a59;
-  --shadow-pop: 0 20px 40px #00000059;
+  --shadow-fab: 0 10px 24px rgba(91, 92, 240, 0.4);
+  --shadow-card: 0 6px 20px rgba(60, 50, 120, 0.06);
+  --shadow-focus: 0 14px 30px rgba(24, 22, 46, 0.28);
+  --shadow-attention: 0 10px 24px rgba(242, 112, 158, 0.32);
+  --shadow-pop: 0 20px 40px rgba(31, 29, 43, 0.28);
 
   --background: var(--bg);
   --foreground: var(--ink);
@@ -77,35 +93,42 @@
   --stage: var(--call-bg);
   --stage-tile: var(--call-raised);
 
-  --chart-1: #c2512a;
-  --chart-2: #f2c9b6;
+  --chart-1: #5b5cf0;
+  --chart-2: #c9c9fb;
   --chart-3: #36704f;
   --chart-4: #7c6f9a;
   --chart-5: #6a7fa0;
 }
 
 .dark {
-  --bg: #17151a;
-  --surface: #221f26;
-  --surface-sunk: #2b2830;
-  --line: #322e38;
-  --line-strong: #453f4c;
-  --ink: #f4f0ea;
-  --ink-muted: #b9b2bc;
+  --bg: #15141c;
+  --surface: #211f2b;
+  --surface-sunk: #2a2836;
+  --line: #322f40;
+  --line-strong: #454156;
+  --glass: rgba(40, 38, 54, 0.62);
+  --glass-edge: rgba(255, 255, 255, 0.08);
+  --ink: #f3f1fa;
+  --ink-muted: #b6b2c6;
   --ink-faint: #8a8598;
-  --brand: #d4633a;
-  --accent-text: #f2c9b6;
-  --accent-soft: #3a261f;
-  --danger: #d0603c;
+  --brand: #7576f5;
+  --accent-text: #a9aaff;
+  --accent-soft: #2b2b55;
+  --accent-tint: rgba(117, 118, 245, 0.2);
+  --attention-text: #ff9bbb;
+  --danger: #f0666a;
   --success-soft: #1f2e26;
   --success: #6fae8b;
   --warning: #d99a45;
   --warning-foreground: #f4e3c7;
+  --glow-lilac: rgba(91, 92, 240, 0.22);
+  --glow-pink: rgba(242, 112, 158, 0.14);
+  --glow-sky: rgba(90, 150, 230, 0.16);
 }
 
 @theme inline {
-  --font-sans: "Inter Variable", var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Manrope Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", "Inter Variable", var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
   --color-background: var(--background);
@@ -158,6 +181,16 @@
   --color-accent-text: var(--accent-text);
   --color-accent-soft: var(--accent-soft);
   --color-accent-tint: var(--accent-tint);
+  --color-glass: var(--glass);
+  --color-glass-edge: var(--glass-edge);
+  --color-attention-from: var(--attention-from);
+  --color-attention-to: var(--attention-to);
+  --color-attention-text: var(--attention-text);
+  --color-attention-on-dark: var(--attention-on-dark);
+  --color-attention-soft: var(--attention-soft);
+  --color-focus: var(--focus);
+  --color-focus-ink-muted: var(--focus-ink-muted);
+  --color-danger: var(--danger);
   --color-success-soft: var(--success-soft);
   --color-call-ink: var(--call-ink);
   --color-call-ink-muted: var(--call-ink-muted);
@@ -169,8 +202,11 @@
   --radius-2xl: 28px;
   --radius-3xl: 34px;
   --radius-sheet: 34px;
-  --shadow-fab: 0 10px 24px #c2512a59;
-  --shadow-pop: 0 20px 40px #00000059;
+  --shadow-fab: 0 10px 24px rgba(91, 92, 240, 0.4);
+  --shadow-card: 0 6px 20px rgba(60, 50, 120, 0.06);
+  --shadow-focus: 0 14px 30px rgba(24, 22, 46, 0.28);
+  --shadow-attention: 0 10px 24px rgba(242, 112, 158, 0.32);
+  --shadow-pop: 0 20px 40px rgba(31, 29, 43, 0.28);
 }
 
 @layer base {
@@ -183,9 +219,23 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  /* The soft glowing ground: three colour fields behind everything, fixed while the page scrolls. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(60% 45% at 0% 0%, var(--glow-lilac), transparent 70%),
+      radial-gradient(55% 45% at 100% 8%, var(--glow-pink), transparent 70%),
+      radial-gradient(70% 50% at 0% 62%, var(--glow-sky), transparent 72%),
+      radial-gradient(60% 45% at 100% 100%, var(--glow-pink), transparent 70%),
+      var(--bg);
+  }
   h1, h2, .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.025em;
+    letter-spacing: -0.03em;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -380,3 +430,17 @@ main a[href].rounded-lg:active { transform: scale(0.985); }
 /* Choice cards: a soft tile, terracotta outline when chosen. */
 .zora-fields [role="radio"] { border: 2px solid transparent; background: var(--bg); border-radius: 18px; box-shadow: none; }
 .zora-fields [role="radio"][data-state="checked"] { border-color: var(--brand, #c2512a); background: var(--accent-soft, #f6e3da); }
+
+
+/* ---------- Soft glass (docs/figma-v2 design system) ---------- */
+/* Frosted card: cards, list groups and toggles sitting on the glowing ground. */
+@utility glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), var(--shadow-card);
+}
+/* Attention: the sunset gradient, only for "someone wants to meet you". */
+@utility bg-attention {
+  background: linear-gradient(110deg, var(--attention-from), var(--attention-to));
+}

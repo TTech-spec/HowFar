@@ -5,7 +5,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronsUpDown, Moon, Settings, Sun, Check, LogOut, ExternalLink, Palette, Sparkles } from "lucide-react";
+import { ChevronsUpDown, Moon, Settings, Sun, Check, LogOut, ExternalLink, Palette, Sparkles, Home, List, Users, Search, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { industryToVertical, verticalOrder, verticalToIndustry, verticals, type Vertical } from "@/lib/verticals";
 import { useApp } from "@/components/providers";
@@ -36,17 +36,18 @@ type NavItem = { href: string; label: string; icon: string; also?: string[] };
 
 // The Figma tab bar: Meetings, Items, the raised Meet button, People, Groups.
 // Booking links, bookings, attendance, payments, messages and settings live under You — tap your face.
-const TAB_ROOTS = ["/dashboard", "/items", "/people", "/groups"];
+const TAB_ROOTS = ["/dashboard", "/items", "/people", "/groups", "/search"];
+type TabIcon = React.ComponentType<{ className?: string; strokeWidth?: number; fill?: string }>;
+const ICONS: Record<string, TabIcon> = { meetings: Home, items: List, people: Users, search: Search };
+// Soft glass: four places. Groups live inside People; the calendar is a view of Meetings.
 function useNav(): NavItem[] {
   const { vertical } = useApp();
   const t = verticals[vertical];
   return [
-    { href: "/dashboard", label: t.meetings, icon: "tab-meetings", also: ["/meetings", "/meet", "/requests"] },
-    { href: "/items", label: "Items", icon: "tab-items" },
-    { href: "/people", label: "People", icon: "tab-people" },
-    { href: "/groups", label: "Groups", icon: "tab-groups" },
-    // Desktop sidebar only (the phone's tab bar keeps the four places; Calendar opens from the Meetings screen).
-    { href: "/calendar", label: "Calendar", icon: "calendar" },
+    { href: "/dashboard", label: t.meetings, icon: "meetings", also: ["/meetings", "/meet", "/requests", "/calendar"] },
+    { href: "/items", label: "Items", icon: "items" },
+    { href: "/people", label: "People", icon: "people", also: ["/groups"] },
+    { href: "/search", label: "Search", icon: "search" },
   ];
 }
 
@@ -57,11 +58,12 @@ function isActive(pathname: string, item: NavItem) {
 function SideLink({ item }: { item: NavItem }) {
   const pathname = usePathname();
   const active = isActive(pathname, item);
+  const Icon = ICONS[item.icon];
   return (
-    <Link href={item.href} aria-current={active ? "page" : undefined} className={cn("relative flex h-11 items-center gap-3 rounded-sm px-3.5 text-[15px] transition-colors", active ? "font-semibold text-ink" : "font-medium text-ink-muted hover:text-ink")}>
-      {active && <motion.span layoutId="side-pill" className="absolute inset-0 rounded-sm bg-surface" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
+    <Link href={item.href} aria-current={active ? "page" : undefined} className={cn("relative flex h-12 items-center gap-3 rounded-full px-4 text-[15px] transition-colors", active ? "font-semibold text-accent-text" : "font-medium text-ink-muted hover:text-ink")}>
+      {active && <motion.span layoutId="side-pill" className="absolute inset-0 rounded-full bg-accent-soft" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
       <motion.span className="relative grid" animate={{ scale: active ? 1.08 : 1 }} transition={{ type: "spring", stiffness: 400, damping: 16 }}>
-        <ZIcon name={item.icon} className="size-5" />
+        <Icon className="size-5" strokeWidth={1.75} fill={active && item.icon === "meetings" ? "currentColor" : "none"} />
       </motion.span>
       <span className="relative">{item.label}</span>
     </Link>
@@ -176,7 +178,7 @@ function Sidebar() {
           <SideLink key={i.href} item={i} />
         ))}
       </nav>
-      <Link href="/settings" aria-current={onYou ? "page" : undefined} className={cn("mt-auto flex h-11 items-center gap-2.5 rounded-sm px-3.5", onYou && "bg-surface")}>
+      <Link href="/settings" aria-current={onYou ? "page" : undefined} className={cn("mt-auto flex h-12 items-center gap-2.5 rounded-full px-3", onYou && "bg-accent-soft")}>
         <PersonAvatar name={name} src={photo} size={32} />
         <span className="truncate text-sm font-medium">{name.split(" ")[0]}</span>
       </Link>
@@ -184,39 +186,61 @@ function Sidebar() {
   );
 }
 
-// Figma "Tab bar": bottom of every tab root. + opens the Meet sheet.
+// Soft glass "Tab bar": a floating frosted bar with four places. The active one sits on a periwinkle pill.
 function MobileTabBar() {
   const pathname = usePathname();
   const nav = useNav();
-  // The tab bar sits at the bottom of every tab root; deeper screens have a back arrow instead.
+  // The tab bar floats over every tab root; deeper screens have a back arrow instead.
   if (!TAB_ROOTS.includes(pathname)) return null;
-  const tabs = [nav[0], nav[1], null, nav[2], nav[3]];
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-background lg:hidden" aria-label="Primary">
-      <div className="mx-auto flex max-w-md items-center px-6 pt-2.5 pb-[max(env(safe-area-inset-bottom),1rem)]">
-        {tabs.map((item, idx) => {
-          if (!item)
-            return (
-              <div key={idx} className="relative h-[34px] w-[60px] shrink-0">
-                <NewActionSheet>
-                  <motion.button aria-label="Meet" whileTap={{ scale: 0.9, rotate: 90 }} whileHover={{ scale: 1.05 }} transition={{ type: "spring", stiffness: 420, damping: 18 }} className="absolute -top-[26px] left-0 grid size-[60px] place-items-center rounded-full bg-brand text-white shadow-[var(--shadow-fab)]">
-                    <ZIcon name="plus" className="size-7" />
-                  </motion.button>
-                </NewActionSheet>
-              </div>
-            );
+    <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] lg:hidden" aria-label="Primary">
+      <div className="glass pointer-events-auto mx-auto flex h-[62px] max-w-md items-center rounded-full p-1 shadow-[0_10px_30px_rgba(60,50,120,0.14)]">
+        {nav.map((item) => {
           const active = isActive(pathname, item);
+          const Icon = ICONS[item.icon];
           return (
-            <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cn("flex min-w-0 flex-1 flex-col items-center gap-1 text-xs", active ? "font-semibold text-ink" : "font-medium text-ink-muted")}>
-              <motion.span className="grid" animate={active ? { y: [0, -5, 0], scale: [1, 1.15, 1] } : { y: 0, scale: 1 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
-                <ZIcon name={item.icon} />
+            <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cn("relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px]", active ? "font-semibold text-accent-text" : "font-medium text-ink-muted")}>
+              {active && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-full bg-accent-soft" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}
+              <motion.span className="relative grid" animate={active ? { y: [0, -3, 0], scale: [1, 1.12, 1] } : { y: 0, scale: 1 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
+                <Icon className="size-[22px]" strokeWidth={1.75} fill={active && item.icon === "meetings" ? "currentColor" : "none"} />
               </motion.span>
-              <span className="max-w-full truncate">{item.label}</span>
+              <span className="relative max-w-full truncate">{item.label}</span>
             </Link>
           );
         })}
       </div>
     </nav>
+  );
+}
+
+// Soft glass "New meeting button": floating over the Meetings screen. Extended at rest, icon only while scrolling.
+function NewMeetingFab() {
+  const pathname = usePathname();
+  const [compact, setCompact] = React.useState(false);
+  React.useEffect(() => {
+    const on = () => setCompact(window.scrollY > 80);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, [pathname]);
+  if (pathname !== "/dashboard") return null;
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(max(env(safe-area-inset-bottom),1.5rem)+74px)] z-40 px-6 lg:hidden">
+      <div className="mx-auto flex max-w-md justify-end">
+        <NewActionSheet>
+          <motion.button layout aria-label="New meeting" whileTap={{ scale: 0.94 }} transition={{ type: "spring", stiffness: 420, damping: 30 }} className="pointer-events-auto flex h-14 items-center gap-2.5 rounded-full bg-brand px-5 text-[17px] font-semibold text-white shadow-[var(--shadow-fab)] ring-2 ring-white/40">
+            <Plus className="size-6" strokeWidth={2} />
+            <AnimatePresence initial={false}>
+              {!compact && (
+                <motion.span key="label" initial={{ width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={{ width: 0, opacity: 0 }} className="overflow-hidden whitespace-nowrap">
+                  New meeting
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
+        </NewActionSheet>
+      </div>
+    </div>
   );
 }
 
@@ -259,7 +283,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh border-r border-line lg:block">
+      <aside className="sticky top-0 hidden h-dvh border-r border-white/60 bg-white/30 backdrop-blur-xl lg:block">
         <Sidebar />
       </aside>
 
@@ -271,7 +295,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className={cn("mx-auto w-full max-w-[1200px] flex-1 px-6 pt-6 lg:px-12 lg:pt-9 lg:pb-24", TAB_ROOTS.includes(pathname) ? "pb-32" : "pb-6")}
+            className={cn("mx-auto w-full max-w-[1200px] flex-1 px-6 pt-6 lg:px-12 lg:pt-9 lg:pb-24", TAB_ROOTS.includes(pathname) ? "pb-44" : "pb-6")}
           >
             <ConnectionBanner />
             {ws.team && (
@@ -289,6 +313,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
       </div>
 
+      <NewMeetingFab />
       <MobileTabBar />
       <AskZora />
       <VoiceAssistant />

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
 import { Bell, Trash2 } from "lucide-react";
-import { SectionLabel, Segmented, ZIcon } from "@/components/app/zora";
+import { GlassCard, SectionLabel, Segmented, ZIcon } from "@/components/app/zora";
 import { ItemRow, dueLabel } from "@/components/app/item-row";
 import { cn } from "@/lib/utils";
 import { type Item, addItem, deleteItem, fmtDate, toggleItem, updateItem, useZora } from "@/lib/zora";
@@ -47,7 +47,7 @@ export default function ItemsPage() {
   const selMeeting = sel?.room ? z.meetings.find((m) => m.room === sel.room) : undefined;
   // On desktop a row opens in the panel on the right; the tick still works on its own.
   const pick = (i: Item) => (
-    <div key={i.id} onClick={() => setOpenId(i.id)} className={cn("lg:cursor-pointer lg:rounded-lg lg:px-3.5", sel?.id === i.id && "lg:bg-surface")}>
+    <div key={i.id} onClick={() => setOpenId(i.id)} className={cn("lg:cursor-pointer lg:rounded-lg lg:px-3.5", sel?.id === i.id && "lg:bg-accent-tint")}>
       <ItemRow item={i} wide />
     </div>
   );
@@ -65,22 +65,22 @@ export default function ItemsPage() {
       {view === "deadline" ? (
         <>
           <SectionLabel className="mt-5"><span className="lg:hidden">Yours</span><span className="hidden lg:inline">This week</span></SectionLabel>
-          <div>
+          <GlassCard className="mt-2 px-4">
             {mine.map(pick)}
-            <form onSubmit={add} className="flex h-[58px] items-center gap-3.5 border-b border-line">
+            <form onSubmit={add} className="flex h-[58px] items-center gap-3.5">
               <span className="grid size-7 place-items-center rounded-full border-2 border-dashed border-line-strong"><ZIcon name="plus-sm" className="size-3.5 text-ink-muted" /></span>
               <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add an item" className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-muted" />
             </form>
-          </div>
+          </GlassCard>
           <SectionLabel className="mt-6">Waiting on others</SectionLabel>
           {others.length === 0 && <p className="py-3 text-sm text-ink-muted">Nothing. Items you give to people in a meeting show up here.</p>}
-          <div>{others.map(pick)}</div>
+          {others.length > 0 && <GlassCard className="mt-2 px-4">{others.map(pick)}</GlassCard>}
         </>
       ) : (
         groups.map((g) => (
           <div key={g.room}>
             <SectionLabel className="mt-5">{g.room ? <Link href={`/meetings/${g.room}`}>{g.title}</Link> : g.title}</SectionLabel>
-            <div>{g.items.map(pick)}</div>
+            <GlassCard className="mt-2 px-4">{g.items.map(pick)}</GlassCard>
           </div>
         ))
       )}

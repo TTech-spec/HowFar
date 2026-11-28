@@ -9,7 +9,8 @@ export function ZIcon({ name, className }: { name: string; className?: string })
 }
 
 // Figma "Avatar": person initials, with a colour set per person until there is a photo.
-const AVATAR_COLOURS = ["#8c8a5e", "#c98b6e", "#5e8a7a", "#6a7f8a", "#9a6f7a", "#6a7fa0", "#7c6f9a", "#a07a5a", "#7a5a66", "#8a8496"];
+// Soft glass: pastel discs with ink initials.
+const AVATAR_COLOURS = ["#f9c9de", "#fdd3b8", "#c5ead3", "#c6e0f7", "#dcd6fb", "#fbe2a8", "#f6c7c7", "#cfe9e6", "#e3d2f4", "#d5e3c0"];
 export function personColour(name: string) {
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
@@ -17,10 +18,10 @@ export function personColour(name: string) {
 }
 
 export function PersonAvatar({ name, src, size = 40, ring = false, className }: { name: string; src?: string | null; size?: number; ring?: boolean; className?: string }) {
-  const font = size >= 96 ? 28 : size >= 64 ? 20 : size >= 48 ? 14 : size >= 40 ? 12 : size >= 36 ? 11 : size >= 30 ? 10 : 8;
+  const font = size >= 96 ? 30 : size >= 64 ? 22 : size >= 48 ? 16 : size >= 40 ? 14 : size >= 36 ? 12 : size >= 30 ? 11 : 9;
   return (
     <span
-      className={cn("grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold text-white", ring && "ring-2 ring-surface", className)}
+      className={cn("grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold text-[#1f1d2b]", ring && "ring-2 ring-surface", className)}
       style={{ width: size, height: size, fontSize: font, background: personColour(name) }}
     >
       {src ? <img src={src} alt="" className="size-full object-cover" /> : initials(name)}
@@ -50,10 +51,10 @@ export function SectionLabel({ children, className }: { children: React.ReactNod
 export function Segmented<T extends string>({ value, onChange, options, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; className?: string }) {
   const id = React.useId();
   return (
-    <div role="tablist" className={cn("flex rounded-full bg-surface-sunk p-1", className)}>
+    <div role="tablist" className={cn("flex rounded-full bg-accent-tint p-1", className)}>
       {options.map((o) => (
-        <button key={o.value} role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)} className={cn("relative h-10 flex-1 rounded-full text-sm transition-colors", value === o.value ? "font-semibold text-ink" : "text-ink-muted")}>
-          {value === o.value && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-surface" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+        <button key={o.value} role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)} className={cn("relative h-10 flex-1 rounded-full text-[15px] transition-colors", value === o.value ? "font-semibold text-ink" : "font-medium text-ink-muted")}>
+          {value === o.value && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-surface shadow-[0_2px_8px_rgba(60,50,120,0.12)]" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
           <span className="relative">{o.label}</span>
         </button>
       ))}
@@ -72,4 +73,13 @@ export function useIsDesktop() {
     return () => m.removeEventListener("change", on);
   }, []);
   return desktop;
+}
+
+/** Soft glass: a frosted card that groups rows on the glowing ground. */
+export function GlassCard({ className, children, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div {...props} className={cn("glass rounded-[22px]", className)}>
+      {children}
+    </div>
+  );
 }

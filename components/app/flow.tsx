@@ -36,7 +36,7 @@ export function FlowScreen({ onBack, backTo, close, closeRight, step, steps, rig
       <motion.div key={step ?? "x"} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} className="flex-1 pt-6">
         {children}
       </motion.div>
-      {footer && <div className="sticky bottom-0 -mx-1 flex flex-col gap-2 bg-background px-1 pt-3 pb-2">{footer}</div>}
+      {footer && <div className="sticky bottom-0 -mx-1 flex flex-col gap-2 px-1 pt-3 pb-2">{footer}</div>}
     </div>
     </div>
   );
@@ -75,10 +75,10 @@ export function Done({ mark, title, accent, sub, children }: { mark: React.React
   );
 }
 
-/** Figma "Chip": choice pills. Selected = ink. */
+/** Figma "Chip": filter pills. Selected = filled periwinkle; default = glass. */
 export function Chip({ selected, children, className, ...props }: React.ComponentProps<"button"> & { selected?: boolean }) {
   return (
-    <button {...props} className={cn("h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition-[background-color,color,transform] active:scale-95", selected ? "bg-ink text-background" : "bg-surface text-ink", className)}>
+    <button {...props} className={cn("h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition-[background-color,color,transform] active:scale-95", selected ? "bg-brand text-white shadow-[0_4px_12px_rgba(91,92,240,0.3)]" : "glass text-ink", className)}>
       {children}
     </button>
   );
@@ -166,7 +166,7 @@ export function TimeGrid({ day, selected, onPick, busy }: { day: Date; selected:
 
 export function SearchField({ value, onChange, placeholder, onEnter }: { value: string; onChange: (v: string) => void; placeholder: string; onEnter?: () => void }) {
   return (
-    <label className="flex h-12 items-center gap-2.5 rounded-full bg-surface px-4">
+    <label className="glass flex h-12 items-center gap-2.5 rounded-full px-4">
       <Search className="size-[18px] text-ink-muted" strokeWidth={1.75} />
       <input value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onEnter?.()} placeholder={placeholder} className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-muted" />
     </label>
