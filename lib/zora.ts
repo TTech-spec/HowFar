@@ -168,22 +168,25 @@ export async function reload() {
     return;
   }
   const supabase = getSupabase()!;
-  const { data } = await supabase.auth.getUser();
-  const user = data.user;
+  // The session is read from this browser (no network); the database still checks every row.
+  const { data } = await supabase.auth.getSession();
+  const user = data.session?.user;
   if (!user) return set({ ...empty, me: null, loading: false, demo: false });
-  const profile = (await supabase.from("profiles").select("full_name, username, avatar_url").eq("id", user.id).maybeSingle()).data as { full_name: string | null; username: string | null; avatar_url: string | null } | null;
+  // Profile, teams and every table load at the same time instead of one after another.
+  const tablesP = Promise.all(TABLES.map((t) => supabase.from(t).select("*").order("created_at", { ascending: false }).limit(500)));
+  const [profileRes, teams] = await Promise.all([supabase.from("profiles").select("full_name, username, avatar_url").eq("id", user.id).maybeSingle(), loadTeams()]);
+  const profile = profileRes.data as { full_name: string | null; username: string | null; avatar_url: string | null } | null;
   // Working in a team's workspace? Then everything is read from and saved to that owner.
   let acting: string | null = null;
   try {
     acting = localStorage.getItem("hf-acting");
   } catch {}
-  const teams = await loadTeams();
   const team = acting ? teams.find((t) => t.owner_id === acting) ?? null : null;
   const owner = team?.owner_id ?? user.id;
   const others = new Set([user.id, ...teams.map((t) => t.owner_id)].filter((id) => id !== owner));
   const email = user.email?.toLowerCase() ?? null;
   const me: Me = { id: owner, self: user.id, role: team?.role ?? "owner", name: profile?.full_name || user.email?.split("@")[0] || "You", email: user.email ?? null, username: profile?.username ?? null, avatar: profile?.avatar_url ?? null };
-  const results = await Promise.all(TABLES.map((t) => supabase.from(t).select("*").order("created_at", { ascending: false }).limit(500)));
+  const results = await tablesP;
   const next: Tables = { ...empty };
   results.forEach((r, i) => {
     const t = TABLES[i];

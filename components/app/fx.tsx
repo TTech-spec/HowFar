@@ -154,12 +154,12 @@ export function RouteFx({ routeKey }: { routeKey: string }) {
         return r.top < window.innerHeight && r.bottom > 0 && !c.parentElement?.closest(".glass, .rounded-lg.bg-surface, .rounded-xl.bg-surface") && !c.closest("nav, [role=dialog]");
       });
       cards.forEach((c) => (c.dataset.fxDone = "1"));
-      if (cards.length) gsap.from(cards.slice(0, 14), { y: 18, opacity: 0, scale: 0.98, filter: "blur(6px)", duration: 0.6, ease: "power3.out", stagger: 0.06, clearProps: "transform,opacity,filter" });
+      if (cards.length) gsap.from(cards.slice(0, 8), { y: 12, opacity: 0, scale: 0.985, duration: 0.38, ease: "power3.out", stagger: 0.035, clearProps: "transform,opacity,filter" });
       // Titles slide up out of a soft blur.
       const h = main.querySelector<HTMLElement>("h1");
       if (h && !h.dataset.fxDone) {
         h.dataset.fxDone = "1";
-        gsap.from(h, { y: 12, opacity: 0, filter: "blur(4px)", duration: 0.55, ease: "power3.out", clearProps: "transform,opacity,filter" });
+        gsap.from(h, { y: 10, opacity: 0, duration: 0.35, ease: "power3.out", clearProps: "transform,opacity,filter" });
       }
     }, 60);
     return () => window.clearTimeout(id);

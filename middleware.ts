@@ -9,6 +9,11 @@ const appRoutes = ["/dashboard", "/bookings", "/event-types", "/availability", "
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
   if (!isSupabaseConfigured) return response;
+  const path = request.nextUrl.pathname;
+  const isApp = appRoutes.some((r) => path === r || path.startsWith(r + "/"));
+  // Only pages that need to know who you are wait on Supabase. Everything else
+  // (landing, booking pages, API calls, prefetches, files) goes straight through.
+  if (!isApp && path !== "/login" && path !== "/signup") return response;
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
     cookies: {
       getAll: () => request.cookies.getAll(),
@@ -19,12 +24,10 @@ export async function middleware(request: NextRequest) {
       },
     },
   });
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const path = request.nextUrl.pathname;
-  const isApp = appRoutes.some((r) => path === r || path.startsWith(r + "/"));
+  // getClaims checks the signed session locally when the project uses signing keys,
+  // so most page loads skip a round trip to Supabase.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? { id: data.claims.sub } : null;
   if (isApp && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
@@ -41,5 +44,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp3|ico|txt|js|css|woff2?)$).*)"],
 };
