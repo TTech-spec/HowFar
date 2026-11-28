@@ -150,7 +150,7 @@ function NewMeeting() {
               <QrCode className="size-[18px]" strokeWidth={1.75} /> {qr ? "Hide QR" : "Show QR"}
             </button>
           </div>
-          <Primary variant="dark" onClick={() => finish(`/meetings/${made.room}`)}>
+          <Primary variant="default" onClick={() => finish(`/meetings/${made.room}`)}>
             Done
           </Primary>
         </>
@@ -194,7 +194,7 @@ function NewMeeting() {
             <p className="mt-6 text-[13px] font-semibold text-ink-muted">On</p>
             <div className="mt-2 flex justify-between gap-1.5">
               {WEEKDAYS.map((d, i) => (
-                <button key={d} aria-pressed={i === dow} onClick={() => setDow(i)} className={cn("h-11 flex-1 rounded-sm text-sm font-medium", i === dow ? "bg-ink text-background" : "bg-surface")}>{d}</button>
+                <button key={d} aria-pressed={i === dow} onClick={() => setDow(i)} className={cn("h-11 flex-1 rounded-sm text-sm font-medium", i === dow ? "bg-brand text-white" : "bg-surface")}>{d}</button>
               ))}
             </div>
           </>
@@ -553,7 +553,7 @@ function DesktopNewMeeting() {
             {days.map((d) => {
               const sel = d.getTime() === day.getTime();
               return (
-                <button key={d.getTime()} onClick={() => (setDay(d), setWhen(null))} aria-pressed={sel} className={cn("flex h-16 w-[52px] flex-col items-center justify-center rounded-sm", sel ? "bg-ink text-background" : "bg-background")}>
+                <button key={d.getTime()} onClick={() => (setDay(d), setWhen(null))} aria-pressed={sel} className={cn("flex h-16 w-[52px] flex-col items-center justify-center rounded-sm", sel ? "bg-brand text-white" : "bg-background")}>
                   <span className={cn("text-xs", sel ? "text-background/75" : "text-ink-muted")}>{d.toLocaleDateString(undefined, { weekday: "short" })}</span>
                   <span className="text-[17px] font-semibold tabular-nums">{d.getDate()}</span>
                 </button>
@@ -562,7 +562,7 @@ function DesktopNewMeeting() {
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {slots.map((d) => (
-              <button key={d.getTime()} onClick={() => setWhen(d)} aria-pressed={when?.getTime() === d.getTime()} className={cn("h-11 rounded-full border px-[18px] text-[15px] font-medium tabular-nums", when?.getTime() === d.getTime() ? "border-ink bg-ink text-background" : "border-line-strong")}>{fmtTime(d)}</button>
+              <button key={d.getTime()} onClick={() => setWhen(d)} aria-pressed={when?.getTime() === d.getTime()} className={cn("h-11 rounded-full border px-[18px] text-[15px] font-medium tabular-nums", when?.getTime() === d.getTime() ? "border-ink bg-brand text-white" : "border-line-strong")}>{fmtTime(d)}</button>
             ))}
             {slots.length === 0 && <span className="text-sm text-ink-muted">No free times left that day.</span>}
             <button onClick={() => (picked.length === 1 ? router.push(`/meet/ask?with=${picked[0].id}`) : toast("Options work with one person"))} className="ml-auto text-sm font-semibold text-accent-text">Give options instead</button>
@@ -570,7 +570,7 @@ function DesktopNewMeeting() {
           <div className="mt-3 flex items-center gap-2 text-sm text-ink-muted">
             Repeats
             {REPEATS.map((r) => (
-              <button key={r.value} onClick={() => setRepeats(r.value)} aria-pressed={repeats === r.value} className={cn("h-8 rounded-full px-3 text-[13px]", repeats === r.value ? "bg-ink font-semibold text-background" : "bg-background text-ink")}>{r.label}</button>
+              <button key={r.value} onClick={() => setRepeats(r.value)} aria-pressed={repeats === r.value} className={cn("h-8 rounded-full px-3 text-[13px]", repeats === r.value ? "bg-brand font-semibold text-white" : "bg-background text-ink")}>{r.label}</button>
             ))}
           </div>
         </div>

@@ -51,7 +51,7 @@ export function NotificationList({ n, onNavigate, cards = false }: { n: Hook; on
             key={f}
             onClick={() => setFilter(f)}
             aria-pressed={filter === f}
-            className={cn("h-10 rounded-full px-4 text-sm font-semibold", filter === f ? "bg-ink text-background" : "bg-surface text-ink")}
+            className={cn("h-10 rounded-full px-4 text-sm font-semibold", filter === f ? "bg-brand text-white" : "bg-surface text-ink")}
           >
             {f === "all" ? "All" : `Unread${n.unread ? ` · ${n.unread}` : ""}`}
           </button>

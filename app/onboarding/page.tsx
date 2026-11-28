@@ -63,7 +63,7 @@ function CountryPicker({ value, onPick }: { value: string; onPick: (c: Country) 
               </span>
               <span className="flex shrink-0 items-center gap-2">
                 <span className="text-xs font-semibold text-muted-foreground">{c.currency}</span>
-                <span className={cn("grid size-6 place-items-center rounded-full border-2 transition-colors", on ? "border-foreground bg-foreground text-background" : "border-border")}>
+                <span className={cn("grid size-6 place-items-center rounded-full border-2 transition-colors", on ? "border-brand bg-brand text-white" : "border-border")}>
                   {on && <Check className="size-3.5" strokeWidth={3} />}
                 </span>
               </span>
@@ -154,7 +154,7 @@ function Box({ label, children, error, active }: { label: string; children: Reac
       <AnimatePresence>
         {error && (
           <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="pt-1.5 pl-1">
-            <span className="inline-flex items-center gap-1.5 rounded-[12px_12px_12px_3px] bg-[#1f1d2b] px-2.5 py-1 text-[13px] font-semibold text-[#f6f2ee] dark:bg-[#f6f2ee] dark:text-[#1f1d2b]"><span aria-hidden className="size-1.5 rounded-full bg-[#ef5b4c]" />{error}</span>
+            <span className="inline-flex items-center gap-1.5 rounded-[12px_12px_12px_3px] bg-[#1f1d2b] px-2.5 py-1 text-[13px] font-semibold text-[#f5f3fa] dark:bg-[#f5f3fa] dark:text-[#1f1d2b]"><span aria-hidden className="size-1.5 rounded-full bg-[#ef5b4c]" />{error}</span>
           </motion.p>
         )}
       </AnimatePresence>
@@ -312,7 +312,7 @@ export default function OnboardingPage() {
         <div aria-label={`Step ${step + 1} of 4`} className="grid grid-cols-4 gap-2">
           {[0, 1, 2, 3].map((i) => (
             <span key={i} className="h-1.5 overflow-hidden rounded-full bg-border">
-              <motion.span className="block h-full rounded-full bg-foreground" animate={{ width: done || i <= step ? "100%" : "0%" }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} />
+              <motion.span className="block h-full rounded-full bg-brand" animate={{ width: done || i <= step ? "100%" : "0%" }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} />
             </span>
           ))}
         </div>
@@ -372,7 +372,7 @@ export default function OnboardingPage() {
                       >
                         {photo ? <img src={photo} alt="" className="size-full rounded-full object-cover" /> : firstName !== "there" ? firstName.slice(0, 1).toUpperCase() : <Camera className="size-8" />}
                         {uploading && <span className="absolute inset-0 grid place-items-center rounded-full bg-black/40"><Loader2 className="size-7 animate-spin text-white" /></span>}
-                        <span className="absolute -right-1 -bottom-1 grid size-9 place-items-center rounded-full border-[3px] border-background bg-foreground text-background">
+                        <span className="absolute -right-1 -bottom-1 grid size-9 place-items-center rounded-full border-[3px] border-background bg-brand text-white">
                           <Camera className="size-4" />
                         </span>
                       </motion.button>
@@ -446,7 +446,7 @@ export default function OnboardingPage() {
                                   <span className="block pr-6 text-[16px] leading-tight font-bold md:text-[18px]">{o.label}</span>
                                   <span className={cn("mt-0.5 block text-[13px]", on ? "text-[#1f1d2b]/70" : "text-muted-foreground")}>{o.hint}</span>
                                   {on && (
-                                    <motion.span layoutId={`tick-${g.field}`} className="absolute top-2.5 right-2.5 grid size-5 place-items-center rounded-full bg-foreground text-background">
+                                    <motion.span layoutId={`tick-${g.field}`} className="absolute top-2.5 right-2.5 grid size-5 place-items-center rounded-full bg-brand text-white">
                                       <Check className="size-3" strokeWidth={3} />
                                     </motion.span>
                                   )}
@@ -593,7 +593,7 @@ function OnboardingAside({ step, done, firstName, values }: { step: number; done
           {stepTitles.map((s, i) => {
             const state = done || i < step ? "done" : i === step ? "now" : "next";
             return (
-              <li key={s.t} className={cn("flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors", state === "now" && "bg-[#f6f2ee] ring-[1.5px] ring-[#1f1d2b]")}>
+              <li key={s.t} className={cn("flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors", state === "now" && "bg-[#f5f3fa] ring-[1.5px] ring-[#1f1d2b]")}>
                 <span className={cn("grid size-8 shrink-0 place-items-center rounded-full border border-[#1f1d2b] text-sm font-bold", state === "done" ? "bg-[#1f1d2b] text-[#f2c9b6]" : state === "now" ? "bg-[#f2c9b6]" : "bg-transparent opacity-50")}>
                   {state === "done" ? <Check className="size-4" strokeWidth={3} /> : i + 1}
                 </span>
@@ -606,7 +606,7 @@ function OnboardingAside({ step, done, firstName, values }: { step: number; done
           })}
         </ol>
       </div>
-      <motion.div layout className="relative rounded-[1.5rem] border border-[#1f1d2b] bg-[#f6f2ee] p-5">
+      <motion.div layout className="relative rounded-[1.5rem] border border-[#1f1d2b] bg-[#f5f3fa] p-5">
         <p className="text-[11px] font-bold tracking-[0.14em] text-[#1f1d2b]/55 uppercase">Your booking page</p>
         <div className="mt-3 flex items-center gap-3">
           <span className="grid size-12 shrink-0 place-items-center rounded-full border border-[#1f1d2b] bg-[#f2c9b6] text-lg font-bold">{firstName && firstName !== "there" ? name.slice(0, 1).toUpperCase() : "?"}</span>
@@ -616,7 +616,7 @@ function OnboardingAside({ step, done, firstName, values }: { step: number; done
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-1.5 text-[12.5px] font-bold">
-          {industry && <span className="rounded-full bg-[#1f1d2b] px-2.5 py-1 text-[#f6f2ee]">{industry}</span>}
+          {industry && <span className="rounded-full bg-[#1f1d2b] px-2.5 py-1 text-[#f5f3fa]">{industry}</span>}
           {size && <span className="rounded-full border border-[#1f1d2b] px-2.5 py-0.5">{size}</span>}
           {country && (
             <span className="rounded-full border border-[#1f1d2b] px-2.5 py-0.5">
@@ -625,7 +625,7 @@ function OnboardingAside({ step, done, firstName, values }: { step: number; done
           )}
           {!industry && !size && !country && <span className="text-[#1f1d2b]/55">Fills in as you go</span>}
         </div>
-        <div className="mt-4 flex items-center justify-between rounded-xl bg-[#1f1d2b] px-4 py-2.5 text-sm font-bold text-[#f6f2ee]">
+        <div className="mt-4 flex items-center justify-between rounded-xl bg-[#1f1d2b] px-4 py-2.5 text-sm font-bold text-[#f5f3fa]">
           Book a time <span aria-hidden>→</span>
         </div>
       </motion.div>

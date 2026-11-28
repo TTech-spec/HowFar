@@ -93,14 +93,14 @@ export function InstallAppButton({
         createPortal(
           <AnimatePresence>
             {installed && (
-              <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] grid place-items-center bg-[#f6f2ee] p-6 text-center text-[#1f1d2b]">
+              <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] grid place-items-center bg-[#f5f3fa] p-6 text-center text-[#1f1d2b]">
                 <div className="flex max-w-xs flex-col items-center gap-3">
                   <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="grid size-20 place-items-center rounded-full bg-[#f2c9b6]">
                     <Check className="size-9" strokeWidth={3} />
                   </motion.span>
                   <h2 className="text-2xl font-bold tracking-tight">Zora is on your phone</h2>
                   <p className="text-[15px] text-[#1f1d2b]/65">Open it from your home screen any time.</p>
-                  <a href={fallbackHref ?? "/dashboard"} className="mt-2 w-full rounded-full bg-[#1f1d2b] py-3.5 font-bold text-[#f6f2ee]">
+                  <a href={fallbackHref ?? "/dashboard"} className="mt-2 w-full rounded-full bg-[#1f1d2b] py-3.5 font-bold text-[#f5f3fa]">
                     Open Zora
                   </a>
                   <button onClick={() => setInstalled(false)} className="text-sm font-bold text-[#1f1d2b]/60">
@@ -186,7 +186,7 @@ export function InstallAppButton({
                     </p>
                   )}
                   {fallbackHref && (
-                    <a href={fallbackHref} className="mt-5 block rounded-full bg-[#1f1d2b] py-3 text-center text-[15px] font-bold text-[#f6f2ee]">
+                    <a href={fallbackHref} className="mt-5 block rounded-full bg-[#1f1d2b] py-3 text-center text-[15px] font-bold text-[#f5f3fa]">
                       Continue in the browser
                     </a>
                   )}

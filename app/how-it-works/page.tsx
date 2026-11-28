@@ -66,7 +66,7 @@ function NotifyPhone({ notes, screen }: { notes: Note[]; screen: Screen }) {
   const shown = notes.slice(0, Math.min(count, notes.length));
   return (
     <div ref={ref} className="h-[440px] w-[260px] rounded-[2.6rem] bg-[#1f1d2b] p-2.5 shadow-2xl">
-      <div className="relative flex h-full flex-col justify-end gap-2.5 overflow-hidden rounded-[2.1rem] bg-[#f6f2ee] p-3.5">
+      <div className="relative flex h-full flex-col justify-end gap-2.5 overflow-hidden rounded-[2.1rem] bg-[#f5f3fa] p-3.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={screen.src} alt="" aria-hidden className="absolute inset-0 size-full object-cover" style={{ objectPosition: screen.pos, transform: screen.zoom ? `scale(${screen.zoom})` : undefined, transformOrigin: screen.pos }} loading="lazy" />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent from-35% to-black/45" />

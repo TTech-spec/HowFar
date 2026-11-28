@@ -81,7 +81,7 @@ export function ProfileCard() {
         <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} aria-label="Change profile photo" className="relative grid size-[72px] shrink-0 place-items-center rounded-full bg-[#8a8496] text-[23px] font-semibold text-white transition-transform active:scale-95">
           {photo ? <img src={photo} alt="" className="size-full rounded-full object-cover" /> : (v.full_name || "?").slice(0, 1).toUpperCase()}
           {uploading && <span className="absolute inset-0 grid place-items-center rounded-full bg-black/40"><Loader2 className="size-6 animate-spin text-white" /></span>}
-          <span className="absolute -right-1 -bottom-1 grid size-7 place-items-center rounded-full bg-ink text-background ring-2 ring-background"><Camera className="size-3.5" /></span>
+          <span className="absolute -right-1 -bottom-1 grid size-7 place-items-center rounded-full bg-brand text-white ring-2 ring-background"><Camera className="size-3.5" /></span>
         </button>
         <div>
           <p className="text-base font-medium">Profile photo</p>

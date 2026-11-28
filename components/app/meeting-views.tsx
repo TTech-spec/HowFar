@@ -435,7 +435,7 @@ export function PastMeetingView(p: {
                         <ul className="space-y-1.5 pl-1">
                           {m.decisions.map((d, i) => (
                             <li key={i} className="flex gap-2.5 text-[15px] leading-[21px]">
-                              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-ink" />
+                              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-brand" />
                               <span className="flex-1"><Hit text={d} q={q} /></span>
                               <button aria-label="Remove" onClick={() => updateMeeting(m.room, { decisions: m.decisions.filter((_, k) => k !== i) })} className="text-ink-faint"><X className="size-4" /></button>
                             </li>

@@ -17,7 +17,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Logo } from "@/components/logo";
 import { getSupabase } from "@/lib/supabase/client";
 
-const CREAM = "#f6f2ee";
+const CREAM = "#f5f3fa";
 const INK = "#1f1d2b";
 const YELLOW = "#f2c9b6";
 
@@ -186,7 +186,7 @@ export default function Landing() {
               <Link
                 href="/login?next=/meetings"
                 tabIndex={secondIn > 0.5 ? 0 : -1}
-                className="group relative grid h-[68px] place-items-center rounded-[34px_34px_34px_8px] bg-[#1f1d2b] px-10 text-[21px] font-bold tracking-[-0.01em] text-[#f6f2ee] transition-transform duration-200 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98] sm:h-[80px] sm:min-w-[300px] sm:text-[24px]"
+                className="group relative grid h-[68px] place-items-center rounded-[34px_34px_34px_8px] bg-[#1f1d2b] px-10 text-[21px] font-bold tracking-[-0.01em] text-[#f5f3fa] transition-transform duration-200 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98] sm:h-[80px] sm:min-w-[300px] sm:text-[24px]"
               >
                 Let’s meet
                 <svg aria-hidden viewBox="0 0 20 16" className="absolute -bottom-[11px] left-0 h-4 w-5 fill-[#1f1d2b]">
@@ -196,11 +196,11 @@ export default function Landing() {
               <Link
                 href="/login?next=/event-types"
                 tabIndex={secondIn > 0.5 ? 0 : -1}
-                className="group relative grid h-[68px] place-items-center rounded-[34px_34px_8px_34px] border-2 border-[#1f1d2b] bg-[#f6f2ee] px-10 text-[21px] font-bold tracking-[-0.01em] text-[#1f1d2b] transition-transform duration-200 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98] sm:h-[80px] sm:min-w-[300px] sm:text-[24px]"
+                className="group relative grid h-[68px] place-items-center rounded-[34px_34px_8px_34px] border-2 border-[#1f1d2b] bg-[#f5f3fa] px-10 text-[21px] font-bold tracking-[-0.01em] text-[#1f1d2b] transition-transform duration-200 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98] sm:h-[80px] sm:min-w-[300px] sm:text-[24px]"
               >
                 Book me
                 <svg aria-hidden viewBox="0 0 20 16" className="absolute -right-[2px] -bottom-[12px] h-4 w-5">
-                  <path d="M19 -3H6c2 7 7 13 13 17Z" fill="#f6f2ee" />
+                  <path d="M19 -3H6c2 7 7 13 13 17Z" fill="#f5f3fa" />
                   <path d="M6 -1c2 7 7 13 13 17V-1" fill="none" stroke="#1f1d2b" strokeWidth="2" strokeLinejoin="round" />
                 </svg>
               </Link>

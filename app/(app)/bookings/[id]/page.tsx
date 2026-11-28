@@ -48,7 +48,7 @@ export default function BookingPage() {
           </>
         ) : past ? (
           <>
-            <Primary variant="dark" onClick={() => router.push("/bookings")}>Done</Primary>
+            <Primary variant="default" onClick={() => router.push("/bookings")}>Done</Primary>
             {b.status !== "no_show" && <Secondary onClick={() => save("no_show", "Marked as missed")}>They didn’t come</Secondary>}
           </>
         ) : (

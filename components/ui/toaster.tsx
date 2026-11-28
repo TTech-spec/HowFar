@@ -54,7 +54,7 @@ export function Toaster() {
           </span>
         ),
         info: (
-          <span className={`${dot} bg-[#f6f2ee] text-[#1f1d2b]`}>
+          <span className={`${dot} bg-[#f5f3fa] text-[#1f1d2b]`}>
             <Info className="size-3.5" strokeWidth={2.8} />
           </span>
         ),
@@ -64,15 +64,15 @@ export function Toaster() {
         unstyled: true,
         classNames: {
           toast:
-            "pointer-events-auto !right-0 !left-0 mx-auto flex !w-fit max-w-[min(calc(100vw-24px),440px)] [&:not(:has([data-icon]))]:pl-5 items-center gap-2.5 rounded-full bg-[#1f1d2b] py-2 pr-5 pl-2 text-[#f6f2ee] dark:bg-[#f6f2ee] dark:text-[#1f1d2b] [&_[data-icon]]:order-first [&_[data-content]]:order-2 [&_[data-button]]:order-3 [&_.sonner-loader]:!static [&_.sonner-loader]:![transform:none] [&_.sonner-loader]:!inset-auto [&_.sonner-loader]:!m-0",
+            "pointer-events-auto !right-0 !left-0 mx-auto flex !w-fit max-w-[min(calc(100vw-24px),440px)] [&:not(:has([data-icon]))]:pl-5 items-center gap-2.5 rounded-full bg-[#1f1d2b] py-2 pr-5 pl-2 text-[#f5f3fa] dark:bg-[#f5f3fa] dark:text-[#1f1d2b] [&_[data-icon]]:order-first [&_[data-content]]:order-2 [&_[data-button]]:order-3 [&_.sonner-loader]:!static [&_.sonner-loader]:![transform:none] [&_.sonner-loader]:!inset-auto [&_.sonner-loader]:!m-0",
           title: "text-[15px] leading-tight font-bold",
           error:
-            "!bg-white !text-[#1f1d2b] border border-[#1f1d2b] !rounded-[22px_22px_22px_6px] !py-3 !pr-4 !pl-3 !items-start !max-w-[min(calc(100vw-24px),400px)] [&_[data-description]]:!text-[#1f1d2b]/65 [&_[data-button]]:!rounded-full [&_[data-button]]:!bg-[#f2c9b6] [&_[data-button]]:!px-3 [&_[data-button]]:!py-1.5 [&_[data-button]]:!text-[#1f1d2b] [&_[data-button]]:!self-center dark:!bg-[#24221c] dark:!text-[#f6f2ee] dark:border-[#f6f2ee]/60",
-          description: "mt-0.5 line-clamp-2 text-[13px] leading-snug text-[#f6f2ee]/65 dark:text-[#1f1d2b]/65",
+            "!bg-white !text-[#1f1d2b] border border-[#1f1d2b] !rounded-[22px_22px_22px_6px] !py-3 !pr-4 !pl-3 !items-start !max-w-[min(calc(100vw-24px),400px)] [&_[data-description]]:!text-[#1f1d2b]/65 [&_[data-button]]:!rounded-full [&_[data-button]]:!bg-[#f2c9b6] [&_[data-button]]:!px-3 [&_[data-button]]:!py-1.5 [&_[data-button]]:!text-[#1f1d2b] [&_[data-button]]:!self-center dark:!bg-[#24221c] dark:!text-[#f5f3fa] dark:border-[#f5f3fa]/60",
+          description: "mt-0.5 line-clamp-2 text-[13px] leading-snug text-[#f5f3fa]/65 dark:text-[#1f1d2b]/65",
           content: "min-w-0 py-0.5",
           icon: "relative m-0 size-[26px] shrink-0",
           actionButton: "!ml-1 !h-auto !shrink-0 !whitespace-nowrap !rounded-full !bg-transparent !p-0 !text-[14px] !font-bold !text-[#f2c9b6]",
-          cancelButton: "!ml-1 !h-auto !shrink-0 !whitespace-nowrap !rounded-full !bg-transparent !p-0 !text-[14px] !font-bold !text-[#f6f2ee]/70",
+          cancelButton: "!ml-1 !h-auto !shrink-0 !whitespace-nowrap !rounded-full !bg-transparent !p-0 !text-[14px] !font-bold !text-[#f5f3fa]/70",
         },
       }}
     />

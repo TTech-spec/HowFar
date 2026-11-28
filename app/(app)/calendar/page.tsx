@@ -305,7 +305,7 @@ export default function CalendarPage() {
                 key={v}
                 onClick={() => setShow(v)}
                 aria-pressed={show === v}
-                className={cn("flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-[background-color,color,transform] active:scale-95", show === v ? "bg-ink text-background" : "bg-surface text-ink-muted hover:text-ink")}
+                className={cn("flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-[background-color,color,transform] active:scale-95", show === v ? "bg-brand text-white" : "bg-surface text-ink-muted hover:text-ink")}
               >
                 {dot && <span className={cn("size-2 rounded-full", dot)} />}
                 {label}

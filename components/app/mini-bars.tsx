@@ -25,7 +25,7 @@ export function MiniBars({
             initial={{ height: 0 }}
             animate={{ height: `${(v / max) * 100}%` }}
             transition={{ duration: 0.6, delay: i * 0.03, ease: [0.22, 1, 0.36, 1] }}
-            className={cn("w-full rounded-t-md rounded-b-sm", highlightLast && i === data.length - 1 ? "bg-foreground" : barClassName)}
+            className={cn("w-full rounded-t-md rounded-b-sm", highlightLast && i === data.length - 1 ? "bg-brand" : barClassName)}
           />
           {labels && <span className="text-[10px] text-muted-foreground">{labels[i]}</span>}
         </div>

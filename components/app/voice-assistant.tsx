@@ -275,7 +275,7 @@ export function VoiceAssistant() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 120, opacity: 0 }}
             transition={{ type: "spring", stiffness: 320, damping: 30 }}
-            className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+84px)] z-[61] mx-auto flex max-w-md flex-col gap-3 rounded-[1.6rem] bg-[#1f1d2b] p-4 text-[#f6f2ee] shadow-2xl lg:right-6 lg:bottom-24 lg:left-auto lg:mx-0 lg:w-[400px]"
+            className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+84px)] z-[61] mx-auto flex max-w-md flex-col gap-3 rounded-[1.6rem] bg-[#1f1d2b] p-4 text-[#f5f3fa] shadow-2xl lg:right-6 lg:bottom-24 lg:left-auto lg:mx-0 lg:w-[400px]"
           >
             <div className="flex items-start gap-3">
               <Orb phase={phase} />
@@ -283,11 +283,11 @@ export function VoiceAssistant() {
                 {phase === "offer" ? (
                   <>
                     <p className="text-[16px] font-bold">Hi {first} 👋</p>
-                    <p className="text-[13.5px] text-[#f6f2ee]/75">Want your assistant to help you today?</p>
+                    <p className="text-[13.5px] text-[#f5f3fa]/75">Want your assistant to help you today?</p>
                   </>
                 ) : (
                   <>
-                    <p className="text-[12px] font-bold text-[#f6f2ee]/60">{phase === "speaking" ? "Speaking…" : phase === "listening" ? "Listening…" : phase === "thinking" ? "Thinking…" : "Your assistant"}</p>
+                    <p className="text-[12px] font-bold text-[#f5f3fa]/60">{phase === "speaking" ? "Speaking…" : phase === "listening" ? "Listening…" : phase === "thinking" ? "Thinking…" : "Your assistant"}</p>
                     <AnimatePresence mode="wait">
                       <motion.p key={phase === "listening" || phase === "thinking" ? "h" + heard : "s" + said} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="text-[15px] leading-snug font-semibold">
                         {phase === "listening" ? heard || "Go ahead, I’m listening…" : phase === "thinking" ? `“${heard}”` : said}
@@ -315,11 +315,11 @@ export function VoiceAssistant() {
               </div>
             ) : (
               <>
-                {hint && phase === "idle" && <p className="-mt-1 text-[12.5px] text-[#f6f2ee]/60">{hint}</p>}
+                {hint && phase === "idle" && <p className="-mt-1 text-[12.5px] text-[#f5f3fa]/60">{hint}</p>}
                 {phase === "idle" && (
                   <div className="flex flex-wrap gap-1.5">
                     {chips.map((c) => (
-                      <button key={c.label} onClick={() => { handsFree.current = canListen; ask(c.q); }} className="rounded-full border border-[#f6f2ee]/25 px-3 py-1.5 text-[12.5px] font-bold">
+                      <button key={c.label} onClick={() => { handsFree.current = canListen; ask(c.q); }} className="rounded-full border border-[#f5f3fa]/25 px-3 py-1.5 text-[12.5px] font-bold">
                         {c.label}
                       </button>
                     ))}
@@ -336,7 +336,7 @@ export function VoiceAssistant() {
                   }}
                   className="flex items-center gap-2"
                 >
-                  <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={canListen ? "Or type here…" : "Type what you need…"} className="h-11 min-w-0 flex-1 rounded-full bg-white/10 px-4 text-sm outline-none placeholder:text-[#f6f2ee]/45" />
+                  <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={canListen ? "Or type here…" : "Type what you need…"} className="h-11 min-w-0 flex-1 rounded-full bg-white/10 px-4 text-sm outline-none placeholder:text-[#f5f3fa]/45" />
                   {typed.trim() || !canListen ? (
                     <button type="submit" aria-label="Send" className="grid size-11 place-items-center rounded-full bg-[#f2c9b6] text-[#1f1d2b]"><Send className="size-4" /></button>
                   ) : (
@@ -409,7 +409,7 @@ export function VoiceOfferSwitch() {
           setVoiceOfferEnabled(!on);
           setOn(!on);
         }}
-        className={cn("relative h-6 w-10 shrink-0 rounded-full transition-colors", on ? "bg-foreground" : "bg-border")}
+        className={cn("relative h-6 w-10 shrink-0 rounded-full transition-colors", on ? "bg-brand" : "bg-border")}
       >
         <span className={cn("absolute top-[3px] size-[18px] rounded-full transition-all", on ? "left-[19px] bg-accent" : "left-[3px] bg-white")} />
       </button>

@@ -305,7 +305,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span>
                   You’re working in <b>{ws.team.owner_name || "a team"}</b>’s workspace as a <b className="capitalize">{ws.team.role}</b>.
                 </span>
-                <button onClick={() => switchWorkspace(null)} className="ml-auto rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-background">
+                <button onClick={() => switchWorkspace(null)} className="ml-auto rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-white">
                   Back to mine
                 </button>
               </div>

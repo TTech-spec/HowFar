@@ -73,7 +73,7 @@ export default function NewGroup() {
                 <button key={c.id} onClick={() => toggle(c.id)} aria-pressed={on} className="flex w-full items-center gap-3 border-b border-line py-3 text-left last:border-b-0">
                   <PersonAvatar name={c.name} size={40} />
                   <span className="min-w-0 flex-1"><span className="block truncate text-base font-medium">{c.name}</span><span className="block truncate text-[13px] text-ink-muted">{contactLine(c) ?? "No details yet"}</span></span>
-                  <span className={on ? "grid size-6 place-items-center rounded-full bg-ink text-background" : "size-6 rounded-full border-2 border-line-strong"}>{on && <ZIcon name="check" className="size-3.5" />}</span>
+                  <span className={on ? "grid size-6 place-items-center rounded-full bg-brand text-white" : "size-6 rounded-full border-2 border-line-strong"}>{on && <ZIcon name="check" className="size-3.5" />}</span>
                 </button>
               );
             })}

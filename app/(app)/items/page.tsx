@@ -117,7 +117,7 @@ export default function ItemsPage() {
             </div>
           )}
           <div className="mt-auto flex gap-2 pt-6">
-            <button onClick={() => toggleItem(sel)} className="h-14 rounded-full bg-ink px-5 text-base font-medium text-background transition-transform active:scale-95">{sel.done_at ? "Mark not done" : "Mark done"}</button>
+            <button onClick={() => toggleItem(sel)} className="h-14 rounded-full bg-brand px-5 text-base font-medium text-white transition-transform active:scale-95">{sel.done_at ? "Mark not done" : "Mark done"}</button>
             {!sel.done_at && (
               <button onClick={() => remind(sel)} aria-pressed={!!sel.remind_on} className="flex h-14 items-center gap-2 rounded-full border border-line-strong px-5 text-[15px] transition-transform active:scale-95">
                 <Bell className="size-[18px]" strokeWidth={1.75} /> {sel.remind_on ? "Reminder set" : "Remind me"}

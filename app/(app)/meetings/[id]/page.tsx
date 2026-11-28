@@ -161,7 +161,7 @@ function MeetingPageInner() {
     );
   if (mode === "moved")
     return (
-      <FlowScreen close onBack={() => setMode("page")} footer={<Primary variant="dark" onClick={() => setMode("page")}>Done</Primary>}>
+      <FlowScreen close onBack={() => setMode("page")} footer={<Primary variant="default" onClick={() => setMode("page")}>Done</Primary>}>
         <Done mark={<Rings><RefreshCw className="size-9" strokeWidth={2} /></Rings>} title={`Moved to ${slot ? slot.toLocaleDateString(undefined, { weekday: "long" }) : "a new time"}`} accent={slot ? `${fmtDate(slot)} · ${fmtTime(slot)}` : undefined} sub={invites.length ? `All ${invites.length} see the new time on their Meetings screen.` : undefined} />
       </FlowScreen>
     );
@@ -265,7 +265,7 @@ function MeetingPageInner() {
       <p className="text-[15px] font-semibold">Write the recap for me</p>
       <p className="mt-0.5 text-[13px] leading-snug text-ink-muted">{notes ? "Uses the notes Zora kept during this call, on this device." : "Paste or type what happened, and the decisions and items are pulled out."}</p>
       {!notes && <textarea value={paste} onChange={(e) => setPaste(e.target.value)} rows={3} placeholder="We agreed on two tiers. Tolu will send the mobile logo by Friday…" className="mt-3 w-full resize-none rounded-md bg-surface p-3 text-[15px] outline-none placeholder:text-ink-muted" />}
-      <Button className="mt-3" variant="dark" disabled={writing || (!notes && paste.trim().length < 10)} onClick={() => writeRecap(notes || paste)}>{writing ? "Writing…" : "Write it"}</Button>
+      <Button className="mt-3" variant="default" disabled={writing || (!notes && paste.trim().length < 10)} onClick={() => writeRecap(notes || paste)}>{writing ? "Writing…" : "Write it"}</Button>
     </div>
   );
 

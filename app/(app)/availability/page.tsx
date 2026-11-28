@@ -88,7 +88,7 @@ export default function AvailabilityPage() {
       <SectionLabel className="mt-5">Timezone</SectionLabel>
       <div className="mt-2 flex flex-wrap gap-2">
         {zones.map((z) => (
-          <button key={z} onClick={() => setTimezone(z)} aria-pressed={timezone === z} className={timezone === z ? "h-10 rounded-full bg-ink px-4 text-sm font-semibold text-background" : "h-10 rounded-full bg-surface px-4 text-sm font-semibold"}>
+          <button key={z} onClick={() => setTimezone(z)} aria-pressed={timezone === z} className={timezone === z ? "h-10 rounded-full bg-brand px-4 text-sm font-semibold text-white" : "h-10 rounded-full bg-surface px-4 text-sm font-semibold"}>
             {z.split("/")[1].replace(/_/g, " ")}
           </button>
         ))}

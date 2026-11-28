@@ -153,7 +153,7 @@ function UpNext({ bookings, delay }: { bookings: BookingRow[]; delay?: number })
     <Panel title="Up next" delay={delay} badge={<Link href="/bookings" className="text-xs font-bold text-muted-foreground hover:text-foreground">All</Link>}>
       <List items={next} empty="Nothing booked yet. Share your link to get your first booking." render={(b) => (
         <>
-          <span className="size-2 shrink-0 rounded-full bg-foreground" />
+          <span className="size-2 shrink-0 rounded-full bg-brand" />
           <span className="min-w-0 flex-1 truncate">{b.event} · {b.name}</span>
           <span className="shrink-0 text-xs text-muted-foreground">{fmtDay(b.start)}</span>
         </>
@@ -269,9 +269,9 @@ function HrBoard({ bookings, scorecards, onScored, hostId, approve }: { bookings
         <Panel title="Needs approval" delay={0.1}>
           <List items={h.needsApproval.slice(0, 4)} empty="Nothing waiting. New requests show up here." render={(b) => (
             <>
-              <span className="size-2 shrink-0 rounded-full bg-foreground" />
+              <span className="size-2 shrink-0 rounded-full bg-brand" />
               <span className="min-w-0 flex-1 truncate">{b.name} · {fmtDay(b.start)}</span>
-              <motion.button whileTap={{ scale: 0.94 }} onClick={() => approve(b)} className="flex shrink-0 items-center gap-1 rounded-full bg-foreground px-3 py-1 text-xs font-bold text-background">
+              <motion.button whileTap={{ scale: 0.94 }} onClick={() => approve(b)} className="flex shrink-0 items-center gap-1 rounded-full bg-brand px-3 py-1 text-xs font-bold text-white">
                 <Check className="size-3.5" /> Approve
               </motion.button>
             </>
@@ -298,7 +298,7 @@ function HrBoard({ bookings, scorecards, onScored, hostId, approve }: { bookings
               <span className="w-28 min-w-0 shrink-0 truncate">{s.candidate_name}</span>
               <span className="flex gap-0.5" aria-label={`${scoreAvg(s).toFixed(1)} out of 5`}>
                 {[1, 2, 3, 4, 5].map((i) => (
-                  <motion.i key={i} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.2 + i * 0.05 }} className={cn("h-2 w-4 origin-left rounded", i <= Math.round(scoreAvg(s)) ? "bg-foreground" : "bg-muted")} />
+                  <motion.i key={i} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.2 + i * 0.05 }} className={cn("h-2 w-4 origin-left rounded", i <= Math.round(scoreAvg(s)) ? "bg-brand" : "bg-muted")} />
                 ))}
               </span>
               <b className="tabular-nums">{scoreAvg(s).toFixed(1)}</b>
@@ -374,13 +374,13 @@ function ScoreDialog({ booking, hostId, onClose, onSaved }: { booking: BookingRo
           ))}
           <div className="grid grid-cols-3 gap-2 pt-1">
             {(["hire", "maybe", "no"] as const).map((d) => (
-              <button key={d} onClick={() => setDecision(d)} aria-pressed={decision === d} className={cn("rounded-full border py-2 text-sm font-bold capitalize", decision === d ? "border-foreground bg-foreground text-background" : "border-border")}>
+              <button key={d} onClick={() => setDecision(d)} aria-pressed={decision === d} className={cn("rounded-full border py-2 text-sm font-bold capitalize", decision === d ? "border-brand bg-brand text-white" : "border-border")}>
                 {d}
               </button>
             ))}
           </div>
           <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" aria-label="Note" rows={2} className="rounded-xl border bg-background px-3 py-2 text-base md:text-sm" />
-          <button onClick={save} disabled={!ready || saving} className="h-11 rounded-full bg-foreground font-bold text-background disabled:opacity-40">
+          <button onClick={save} disabled={!ready || saving} className="h-11 rounded-full bg-brand font-bold text-white disabled:opacity-40">
             {saving ? "Saving…" : "Save scorecard"}
           </button>
         </div>
@@ -401,8 +401,8 @@ function MusicianBoard({ bookings, hostId }: { bookings: BookingRow[]; hostId: s
         { label: "Regulars (3+ lessons)", value: m.regulars },
       ]} />
       <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
-        <Panel title="Listening room" delay={0.1} className="bg-[#1f1d2b] text-[#f6f2ee]">
-          <p className="text-sm text-[#f6f2ee]/70">Open a room and play music for everyone: fans, students, your band or choir.</p>
+        <Panel title="Listening room" delay={0.1} className="bg-[#1f1d2b] text-[#f5f3fa]">
+          <p className="text-sm text-[#f5f3fa]/70">Open a room and play music for everyone: fans, students, your band or choir.</p>
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.97 }}

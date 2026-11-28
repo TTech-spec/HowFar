@@ -207,7 +207,7 @@ export default function BookingFlowPage() {
         <div>
           <h1 className="text-[32px] font-bold tracking-[-0.9px]">This booking link doesn’t exist</h1>
           <p className="mt-2 text-ink-muted">Check the link with the person who shared it.</p>
-          <Button asChild variant="dark" size="lg" className="mt-6">
+          <Button asChild variant="default" size="lg" className="mt-6">
             <Link href="/">Go to Zora</Link>
           </Button>
         </div>
@@ -242,7 +242,7 @@ export default function BookingFlowPage() {
                   const free = slotsFor(d).length > 0;
                   const sel = date?.getTime() === d.getTime();
                   return (
-                    <button key={d.getTime()} disabled={!free} onClick={() => (setDate(d), setTime(null))} aria-pressed={sel} className={cn("flex h-[62px] w-11 flex-col items-center justify-center rounded-md", sel ? "bg-ink text-background" : free ? "text-ink" : "text-ink-faint/60")}>
+                    <button key={d.getTime()} disabled={!free} onClick={() => (setDate(d), setTime(null))} aria-pressed={sel} className={cn("flex h-[62px] w-11 flex-col items-center justify-center rounded-md", sel ? "bg-brand text-white" : free ? "text-ink" : "text-ink-faint/60")}>
                       <span className={cn("text-[11px] uppercase", sel ? "text-background/70" : "text-ink-muted", !free && !sel && "text-ink-faint/60")}>{d.toLocaleDateString("en-GB", { weekday: "narrow" })}</span>
                       <span className="text-lg leading-tight font-semibold tabular-nums">{d.getDate()}</span>
                     </button>
@@ -370,7 +370,7 @@ export default function BookingFlowPage() {
                   <CalendarPlus /> Add to my calendar
                 </Button>
                 {bookingId && (
-                  <Button asChild size="xl" variant="dark" className="w-full">
+                  <Button asChild size="xl" variant="default" className="w-full">
                     <Link href={`/room/${bookingId}`}>Join at {hhmm(time)}</Link>
                   </Button>
                 )}

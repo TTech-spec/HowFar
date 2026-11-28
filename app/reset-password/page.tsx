@@ -42,7 +42,7 @@ export default function ResetPasswordPage() {
           <FriendlyFace size={56} />
           <h1 className="text-[28px] font-bold tracking-[-0.02em]">This link has expired</h1>
           <p className="text-[15px] text-[#67637b]">Reset links work once and only for a short time. Ask for a new one.</p>
-          <Link href="/forgot-password" className="mt-2 w-full rounded-full bg-[#1f1d2b] py-4 text-center text-[17px] font-bold text-[#f6f2ee]">
+          <Link href="/forgot-password" className="mt-2 w-full rounded-full bg-[#1f1d2b] py-4 text-center text-[17px] font-bold text-[#f5f3fa]">
             Send a new link
           </Link>
         </div>

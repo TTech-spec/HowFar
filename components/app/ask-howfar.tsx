@@ -108,7 +108,7 @@ export function AskZora() {
               )}
               {msgs.map((m, i) =>
                 m.role === "user" ? (
-                  <motion.p key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="ml-auto max-w-[85%] rounded-lg rounded-br-sm bg-ink px-4 py-2.5 text-[15px] leading-snug text-background">{m.text}</motion.p>
+                  <motion.p key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="ml-auto max-w-[85%] rounded-lg rounded-br-sm bg-brand px-4 py-2.5 text-[15px] leading-snug text-white">{m.text}</motion.p>
                 ) : (
                   <motion.div key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex gap-3 rounded-lg bg-surface p-4 text-[15px] leading-snug whitespace-pre-wrap">
                     <Spark />
@@ -128,9 +128,9 @@ export function AskZora() {
             <form onSubmit={(e) => (e.preventDefault(), ask(draft))} className="flex h-14 shrink-0 items-center gap-2 rounded-full bg-surface pr-2 pl-5">
               <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={listening ? "Listening…" : "Ask anything"} aria-label="Your question" className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-muted" />
               {draft.trim() ? (
-                <button type="submit" aria-label="Ask" className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-background"><Send className="size-4" /></button>
+                <button type="submit" aria-label="Ask" className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-white"><Send className="size-4" /></button>
               ) : (
-                <button type="button" onClick={dictate} aria-label="Speak your question" aria-pressed={listening} className={cn("grid size-10 shrink-0 place-items-center rounded-full bg-ink text-background", listening && "animate-pulse bg-brand")}><Mic className="size-4" /></button>
+                <button type="button" onClick={dictate} aria-label="Speak your question" aria-pressed={listening} className={cn("grid size-10 shrink-0 place-items-center rounded-full bg-brand text-white", listening && "animate-pulse bg-brand")}><Mic className="size-4" /></button>
               )}
             </form>
           </motion.section>
