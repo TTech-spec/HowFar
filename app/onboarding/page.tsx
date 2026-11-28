@@ -580,7 +580,7 @@ function OnboardingAside({ step, done, firstName, values }: { step: number; done
   const size = roleGroups[0].options.find((o) => o.v === values.business_size)?.label;
   const name = firstName && firstName !== "there" ? firstName : "Your name";
   return (
-    <aside className="sticky top-0 hidden h-dvh flex-col justify-between overflow-hidden bg-[#f2c9b6] p-10 text-[#1f1d2b] lg:flex">
+    <aside className="sticky top-0 hidden h-dvh flex-col justify-between overflow-hidden bg-[#e6e6fe] p-10 text-[#1f1d2b] lg:flex">
       <div className="pointer-events-none absolute -right-24 -bottom-24 size-80 rounded-full border border-[#1f1d2b]/15" aria-hidden />
       <div className="pointer-events-none absolute -right-10 -bottom-10 size-48 rounded-full border border-[#1f1d2b]/15" aria-hidden />
       <Logo />
@@ -594,7 +594,7 @@ function OnboardingAside({ step, done, firstName, values }: { step: number; done
             const state = done || i < step ? "done" : i === step ? "now" : "next";
             return (
               <li key={s.t} className={cn("flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors", state === "now" && "bg-[#f5f3fa] ring-[1.5px] ring-[#1f1d2b]")}>
-                <span className={cn("grid size-8 shrink-0 place-items-center rounded-full border border-[#1f1d2b] text-sm font-bold", state === "done" ? "bg-[#1f1d2b] text-[#f2c9b6]" : state === "now" ? "bg-[#f2c9b6]" : "bg-transparent opacity-50")}>
+                <span className={cn("grid size-8 shrink-0 place-items-center rounded-full border border-[#1f1d2b] text-sm font-bold", state === "done" ? "bg-[#1f1d2b] text-[#5b5cf0]" : state === "now" ? "bg-[#e6e6fe]" : "bg-transparent opacity-50")}>
                   {state === "done" ? <Check className="size-4" strokeWidth={3} /> : i + 1}
                 </span>
                 <span className={cn(state === "next" && "opacity-50")}>
@@ -609,7 +609,7 @@ function OnboardingAside({ step, done, firstName, values }: { step: number; done
       <motion.div layout className="relative rounded-[1.5rem] border border-[#1f1d2b] bg-[#f5f3fa] p-5">
         <p className="text-[11px] font-bold tracking-[0.14em] text-[#1f1d2b]/55 uppercase">Your booking page</p>
         <div className="mt-3 flex items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full border border-[#1f1d2b] bg-[#f2c9b6] text-lg font-bold">{firstName && firstName !== "there" ? name.slice(0, 1).toUpperCase() : "?"}</span>
+          <span className="grid size-12 shrink-0 place-items-center rounded-full border border-[#1f1d2b] bg-[#e6e6fe] text-lg font-bold">{firstName && firstName !== "there" ? name.slice(0, 1).toUpperCase() : "?"}</span>
           <div className="min-w-0">
             <p className="truncate text-lg leading-tight font-bold">{name}</p>
             <p className="truncate text-sm text-[#1f1d2b]/65">zora.app/{values.username || "your-link"}</p>

@@ -95,7 +95,7 @@ export function InstallAppButton({
             {installed && (
               <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] grid place-items-center bg-[#f5f3fa] p-6 text-center text-[#1f1d2b]">
                 <div className="flex max-w-xs flex-col items-center gap-3">
-                  <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="grid size-20 place-items-center rounded-full bg-[#f2c9b6]">
+                  <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="grid size-20 place-items-center rounded-full bg-[#e6e6fe]">
                     <Check className="size-9" strokeWidth={3} />
                   </motion.span>
                   <h2 className="text-2xl font-bold tracking-tight">Zora is on your phone</h2>
@@ -119,7 +119,7 @@ export function InstallAppButton({
               >
                 {ios && (
                   // Points at Safari's Share button at the bottom of the screen.
-                  <motion.span aria-hidden animate={{ y: [0, 10, 0] }} transition={{ repeat: Infinity, duration: 1.1, ease: "easeInOut" }} className="pointer-events-none fixed bottom-1 left-1/2 z-[101] -translate-x-1/2 text-[#f2c9b6] drop-shadow">
+                  <motion.span aria-hidden animate={{ y: [0, 10, 0] }} transition={{ repeat: Infinity, duration: 1.1, ease: "easeInOut" }} className="pointer-events-none fixed bottom-1 left-1/2 z-[101] -translate-x-1/2 text-[#5b5cf0] drop-shadow">
                     <ArrowDown className="size-8" strokeWidth={3} />
                   </motion.span>
                 )}

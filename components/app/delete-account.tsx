@@ -12,7 +12,7 @@ export function DeleteAccount() {
   const [open, setOpen] = React.useState(false);
   const [typed, setTyped] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-  if (!user) return null;
+  if (!user) return <p className="glass rounded-[22px] p-5 text-[15px] text-ink-muted">Log in to see this.</p>;
 
   async function del() {
     setBusy(true);

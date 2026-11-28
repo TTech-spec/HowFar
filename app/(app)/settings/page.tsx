@@ -71,7 +71,7 @@ export default function YouPage() {
 
   return (
     <div className="mx-auto max-w-2xl lg:mx-0">
-      <button onClick={back} aria-label="Back" className="-ml-2.5 grid size-11 place-items-center lg:hidden">
+      <button onClick={back} aria-label="Back" className="glass grid size-11 place-items-center rounded-full text-ink transition-transform active:scale-90 lg:hidden">
         <ZIcon name="back" />
       </button>
       <div className="pt-3 lg:pt-0">

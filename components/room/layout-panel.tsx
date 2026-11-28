@@ -57,12 +57,12 @@ export function LayoutPanel({ prefs, set, saveDefault, inCall = true, phone = fa
                 whileTap={{ scale: 0.94 }}
                 whileHover={{ y: -2 }}
                 onClick={() => set({ layout: l.id })}
-                className={cn("relative flex flex-col gap-1.5 rounded-[14px] border-2 p-1.5 text-center text-xs font-medium transition-colors", on ? "border-brand bg-[#f6e3da]" : "border-transparent bg-[#f5f3fa]")}
+                className={cn("relative flex flex-col gap-1.5 rounded-[14px] border-2 p-1.5 text-center text-xs font-medium transition-colors", on ? "border-brand bg-[#e6e6fe]" : "border-transparent bg-[#f5f3fa]")}
               >
                 <LayoutPic id={l.id} on={on} />
                 {phone && l.id === "auto" ? "Grid" : l.label}
                 {on && (
-                  <motion.span layoutId="layout-tick" className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-[#1f1d2b] text-[#f5f3fa]">
+                  <motion.span layoutId="layout-tick" className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-[#5b5cf0] text-white">
                     <Check className="size-3" strokeWidth={3} />
                   </motion.span>
                 )}
@@ -75,11 +75,11 @@ export function LayoutPanel({ prefs, set, saveDefault, inCall = true, phone = fa
       {!phone && (
         <motion.div variants={item} className="flex items-center justify-between gap-3 text-sm">
           Tiles on screen
-          <div className="flex rounded-full bg-[#ede7e0] p-0.5 text-xs font-semibold">
+          <div className="flex rounded-full bg-[#eceaf5] p-0.5 text-xs font-semibold">
             {([4, 9, 16] as const).map((n) => (
               <button key={n} type="button" onClick={() => set({ tiles: n })} aria-pressed={prefs.tiles === n} className="relative rounded-full px-3 py-1">
-                {prefs.tiles === n && <motion.span layoutId="tiles-pill" className="absolute inset-0 rounded-full bg-[#1f1d2b]" transition={{ type: "spring", stiffness: 500, damping: 34 }} />}
-                <span className={cn("relative", prefs.tiles === n && "text-[#f5f3fa]")}>{n}</span>
+                {prefs.tiles === n && <motion.span layoutId="tiles-pill" className="absolute inset-0 rounded-full bg-[#5b5cf0]" transition={{ type: "spring", stiffness: 500, damping: 34 }} />}
+                <span className={cn("relative", prefs.tiles === n && "text-white")}>{n}</span>
               </button>
             ))}
           </div>
@@ -93,8 +93,8 @@ export function LayoutPanel({ prefs, set, saveDefault, inCall = true, phone = fa
             const th = THEMES[t];
             const on = prefs.theme === t;
             return (
-              <motion.button key={t} type="button" role="radio" aria-checked={on} whileTap={{ scale: 0.94 }} onClick={() => set({ theme: t })} className={cn("flex flex-col gap-1 rounded-[14px] border-2 p-1.5 text-[11.5px] font-medium", on ? "border-brand bg-[#f6e3da]" : "border-transparent bg-[#f5f3fa]")}>
-                <span className="grid h-8 grid-cols-2 gap-0.5 rounded-lg p-1" style={{ background: th.stage }}>
+              <motion.button key={t} type="button" role="radio" aria-checked={on} whileTap={{ scale: 0.94 }} onClick={() => set({ theme: t })} className={cn("flex flex-col gap-1 rounded-[14px] border-2 p-1.5 text-[11.5px] font-medium", on ? "border-brand bg-[#e6e6fe]" : "border-transparent bg-[#f5f3fa]")}>
+                <span className="grid h-8 grid-cols-2 gap-0.5 rounded-lg p-1" style={{ background: th.stage === "transparent" ? "linear-gradient(135deg,#dcd9ff,#f5f3fa 55%,#ffd9e8)" : th.stage }}>
                   <i className="block rounded-[3px]" style={{ background: th.tile }} />
                   <i className="block rounded-[3px]" style={{ background: th.tile, boxShadow: `inset 0 0 0 2px ${prefs.accent}` }} />
                 </span>

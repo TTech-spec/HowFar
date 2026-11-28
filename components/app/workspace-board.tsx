@@ -111,7 +111,7 @@ function Bar({ label, value, max, suffix = "" }: { label: string; value: number;
         </span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-muted">
-        <motion.div className="h-full rounded-full bg-[#f2c9b6]" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, ease, delay: 0.2 }} />
+        <motion.div className="h-full rounded-full bg-[#e6e6fe]" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, ease, delay: 0.2 }} />
       </div>
     </div>
   );
@@ -214,7 +214,7 @@ function CoachBoard({ bookings }: { bookings: BookingRow[] }) {
         <Panel title="Haven’t booked in a while" delay={0.1}>
           <List items={c.lapsed} empty="Everyone has been in touch in the last 4 weeks." render={(x) => (
             <>
-              <span className="size-2 shrink-0 rounded-full bg-[#f2c9b6] ring-1 ring-foreground" />
+              <span className="size-2 shrink-0 rounded-full bg-[#e6e6fe] ring-1 ring-foreground" />
               <span className="min-w-0 flex-1 truncate">{x.name}</span>
               <span className="shrink-0 text-xs text-muted-foreground">{x.weeks} weeks</span>
               <MessageLink />
@@ -283,7 +283,7 @@ function HrBoard({ bookings, scorecards, onScored, hostId, approve }: { bookings
           <Bar label="No-show" value={h.pipeline.noShow} max={max} />
         </Panel>
       </div>
-      <Panel title="Scorecards" delay={0.22} badge={h.toScore.length ? <span className="rounded-full bg-[#f2c9b6] px-2.5 py-0.5 text-xs font-bold text-[#1f1d2b]">{h.toScore.length} to fill in</span> : undefined}>
+      <Panel title="Scorecards" delay={0.22} badge={h.toScore.length ? <span className="rounded-full bg-[#e6e6fe] px-2.5 py-0.5 text-xs font-bold text-[#1f1d2b]">{h.toScore.length} to fill in</span> : undefined}>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <List items={h.toScore.slice(0, 4)} empty="All interviews are scored." render={(b) => (
             <>
@@ -364,7 +364,7 @@ function ScoreDialog({ booking, hostId, onClose, onSaved }: { booking: BookingRo
                     aria-checked={v[a.key] === n}
                     aria-label={`${a.label} ${n} of 5`}
                     onClick={() => setV((x) => ({ ...x, [a.key]: n }))}
-                    className={cn("grid size-8 place-items-center rounded-lg transition-colors", n <= v[a.key] ? "bg-[#f2c9b6] text-[#1f1d2b]" : "bg-muted text-muted-foreground")}
+                    className={cn("grid size-8 place-items-center rounded-lg transition-colors", n <= v[a.key] ? "bg-[#e6e6fe] text-[#1f1d2b]" : "bg-muted text-muted-foreground")}
                   >
                     <Star className="size-4" fill={n <= v[a.key] ? "currentColor" : "none"} />
                   </motion.button>
@@ -417,7 +417,7 @@ function MusicianBoard({ bookings, hostId }: { bookings: BookingRow[]; hostId: s
                 setGoing(false);
               }
             }}
-            className="flex w-fit items-center gap-2 rounded-full bg-[#f2c9b6] px-4 py-2 text-sm font-bold text-[#1f1d2b]"
+            className="flex w-fit items-center gap-2 rounded-full bg-[#5b5cf0] px-4 py-2 text-sm font-bold text-white"
           >
             <Music2 className={cn("size-4", going && "animate-spin")} /> {going ? "Opening…" : "Go live with music"}
           </motion.button>
@@ -471,7 +471,7 @@ function ChurchBoard({ meetings, attendance }: { meetings: ReturnType<typeof use
         <Panel title="Check in on" delay={0.1}>
           <List items={c.away} empty={c.lastService ? "Everyone has been around recently." : "Hold a service on Zora and we’ll tell you who to check on."} render={(x) => (
             <>
-              <span className="size-2 shrink-0 rounded-full bg-[#f2c9b6] ring-1 ring-foreground" />
+              <span className="size-2 shrink-0 rounded-full bg-[#e6e6fe] ring-1 ring-foreground" />
               <span className="min-w-0 flex-1 truncate">{x.name}</span>
               <span className="shrink-0 text-xs text-muted-foreground">{x.weeks} weeks</span>
               <MessageLink />

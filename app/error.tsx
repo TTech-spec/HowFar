@@ -11,7 +11,7 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
         <h1 className="text-3xl font-bold tracking-tight">Omo, something broke</h1>
         <p className="text-muted-foreground">It’s not you. Try again, and if it keeps happening, go back home.</p>
         <div className="mt-2 flex gap-2">
-          <button onClick={reset} className="rounded-full bg-[#f2c9b6] px-6 py-3 font-bold text-[#1f1d2b]">
+          <button onClick={reset} className="rounded-full bg-[#5b5cf0] px-6 py-3 font-bold text-white">
             Try again
           </button>
           <Link href="/" className="rounded-full border border-foreground px-6 py-3 font-bold">

@@ -39,11 +39,14 @@ export function ReminderSettings() {
       <p className="text-[15px] leading-snug text-ink-muted">Zora reminds people for you, so nobody forgets.</p>
 
       <SectionLabel className="mt-6">When</SectionLabel>
+      <div className="glass rounded-[22px] px-4 [&>*:last-child]:border-b-0">
       <SwitchRow label="1 day before" on={prefs.day} onChange={(v) => save({ ...prefs, day: v })} />
       <SwitchRow label="1 hour before" on={prefs.hour} onChange={(v) => save({ ...prefs, hour: v })} />
       <SwitchRow label="10 minutes before" hint="Also rings in the app when it’s time." on={prefs.ten} onChange={(v) => save({ ...prefs, ten: v })} />
+      </div>
 
       <SectionLabel className="mt-6">How</SectionLabel>
+      <div className="glass rounded-[22px] px-4 [&>*:last-child]:border-b-0">
       <SwitchRow label="Email" hint="With a calendar invite, so their phone reminds them too." on={prefs.email} onChange={(v) => save({ ...prefs, email: v })} />
       <div className="flex min-h-[60px] items-center gap-4 border-b border-line py-3">
         <span className="min-w-0 flex-1">
@@ -62,6 +65,7 @@ export function ReminderSettings() {
             {tg.connected ? "Reconnect" : "Connect"}
           </a>
         )}
+      </div>
       </div>
     </section>
   );

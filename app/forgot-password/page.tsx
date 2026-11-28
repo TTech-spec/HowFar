@@ -29,7 +29,7 @@ export default function ForgotPasswordPage() {
     <AuthScene scene="gold" pill={{ href: "/login", label: "Log in", prompt: "Remembered it?" }} photoLabel="PHOTO: coach on a call, golden hour" panelTitle="Locked out? No wahala." panelText="We’ll email you a link to set a new password.">
       {sentTo ? (
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center gap-3 text-center">
-          <span className="grid size-16 place-items-center rounded-full bg-[#f2c9b6]">
+          <span className="grid size-16 place-items-center rounded-full bg-[#e6e6fe]">
             <MailCheck className="size-7" />
           </span>
           <h1 className="text-[28px] font-bold tracking-[-0.02em]">Check your email</h1>

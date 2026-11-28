@@ -8,7 +8,7 @@ export default function NotFound() {
         <FriendlyFace size={64} />
         <h1 className="text-3xl font-bold tracking-tight">We can’t find this page</h1>
         <p className="text-muted-foreground">The link may be wrong or old. Check it, or start from home.</p>
-        <Link href="/" className="mt-2 rounded-full bg-[#f2c9b6] px-6 py-3 font-bold text-[#1f1d2b]">
+        <Link href="/" className="mt-2 rounded-full bg-[#5b5cf0] px-6 py-3 font-bold text-white">
           Go home
         </Link>
       </div>

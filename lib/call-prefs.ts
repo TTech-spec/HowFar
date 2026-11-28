@@ -19,7 +19,7 @@ export type CallPrefs = {
   noise: boolean;
 };
 
-export const DEFAULT_CALL_PREFS: CallPrefs = { layout: "auto", tiles: 16, selfView: true, hideNoVideo: false, mirror: true, theme: "glass", accent: "#f2c9b6", joinCam: true, joinMic: true, saver: false, noise: true };
+export const DEFAULT_CALL_PREFS: CallPrefs = { layout: "auto", tiles: 16, selfView: true, hideNoVideo: false, mirror: true, theme: "glass", accent: "#5b5cf0", joinCam: true, joinMic: true, saver: false, noise: true };
 
 export const THEMES: Record<CallTheme, { label: string; stage: string; tile: string; light?: boolean }> = {
   glass: { label: "Glass", stage: "transparent", tile: "rgba(255,255,255,0.62)", light: true },
@@ -28,13 +28,13 @@ export const THEMES: Record<CallTheme, { label: string; stage: string; tile: str
   ocean: { label: "Dusk", stage: "#1a2328", tile: "#28363d" },
   forest: { label: "Olive", stage: "#1c1f17", tile: "#2c3124" },
 };
-/** Soft, earthy highlights that sit with Zora's cream, ink and yellow. */
+/** Highlights from the soft glass palette. */
 export const ACCENTS = [
-  { label: "Yellow", value: "#f2c9b6" },
-  { label: "Sand", value: "#e6cf9a" },
-  { label: "Sage", value: "#a8b89a" },
-  { label: "Clay", value: "#c99a76" },
-  { label: "Mist", value: "#a9b6bd" },
+  { label: "Indigo", value: "#5b5cf0" },
+  { label: "Lilac", value: "#a5a6f6" },
+  { label: "Coral", value: "#ff9466" },
+  { label: "Rose", value: "#f2709e" },
+  { label: "Mint", value: "#36704f" },
 ];
 
 const KEY = "hf-call-prefs";

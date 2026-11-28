@@ -311,7 +311,7 @@ export function VoiceAssistant() {
             {phase === "offer" ? (
               <div className="flex gap-2">
                 <button onClick={close} className="flex-1 rounded-full bg-white/10 py-3 text-sm font-bold">Not now</button>
-                <motion.button whileTap={{ scale: 0.96 }} onClick={accept} className="flex-1 rounded-full bg-[#f2c9b6] py-3 text-sm font-bold text-[#1f1d2b]">Yes, talk to me</motion.button>
+                <motion.button whileTap={{ scale: 0.96 }} onClick={accept} className="flex-1 rounded-full bg-[#5b5cf0] py-3 text-sm font-bold text-white">Yes, talk to me</motion.button>
               </div>
             ) : (
               <>
@@ -324,7 +324,7 @@ export function VoiceAssistant() {
                       </button>
                     ))}
                     {wa && (
-                      <a href={wa} target="_blank" rel="noreferrer" className="rounded-full bg-[#a8b89a] px-3 py-1.5 text-[12.5px] font-bold text-[#1f1d2b]">Send on WhatsApp</a>
+                      <a href={wa} target="_blank" rel="noreferrer" className="rounded-full bg-[#36704f] px-3 py-1.5 text-[12.5px] font-bold text-[#1f1d2b]">Send on WhatsApp</a>
                     )}
                   </div>
                 )}
@@ -338,7 +338,7 @@ export function VoiceAssistant() {
                 >
                   <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={canListen ? "Or type here…" : "Type what you need…"} className="h-11 min-w-0 flex-1 rounded-full bg-white/10 px-4 text-sm outline-none placeholder:text-[#f5f3fa]/45" />
                   {typed.trim() || !canListen ? (
-                    <button type="submit" aria-label="Send" className="grid size-11 place-items-center rounded-full bg-[#f2c9b6] text-[#1f1d2b]"><Send className="size-4" /></button>
+                    <button type="submit" aria-label="Send" className="grid size-11 place-items-center rounded-full bg-[#5b5cf0] text-white"><Send className="size-4" /></button>
                   ) : (
                     <motion.button
                       type="button"
@@ -355,7 +355,7 @@ export function VoiceAssistant() {
                       }}
                       animate={phase === "listening" ? { boxShadow: ["0 0 0 0 rgba(247,210,30,.5)", "0 0 0 10px rgba(247,210,30,0)"] } : {}}
                       transition={{ repeat: Infinity, duration: 1.2 }}
-                      className="grid size-11 place-items-center rounded-full bg-[#f2c9b6] text-[#1f1d2b]"
+                      className="grid size-11 place-items-center rounded-full bg-[#5b5cf0] text-white"
                     >
                       {phase === "listening" ? <MicOff className="size-4" /> : <Mic className="size-4" />}
                     </motion.button>

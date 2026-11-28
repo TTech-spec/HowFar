@@ -30,11 +30,11 @@ export default function SettingsSection() {
   }, [section, router]);
   return (
     <div className="mx-auto max-w-2xl lg:mx-0">
-      <button onClick={back} aria-label="Back" className="-ml-2.5 grid size-11 place-items-center">
+      <button onClick={back} aria-label="Back" className="glass grid size-11 place-items-center rounded-full text-ink transition-transform active:scale-95">
         <ZIcon name="back" />
       </button>
       <p className="mt-4 text-sm text-ink-muted">{s?.sub ?? "Settings"}</p>
-      <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{s?.title ?? "Not found"}</h1>
+      <h1 className="mt-1 text-[32px] leading-[35px] font-bold tracking-[-0.8px]">{s?.title ?? "Not found"}</h1>
       <div className="settings-body mt-5">{s?.body}</div>
     </div>
   );

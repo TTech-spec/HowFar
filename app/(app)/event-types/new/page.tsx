@@ -164,7 +164,7 @@ export default function NewEventTypePage() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="zora-fields mx-auto max-w-2xl lg:mx-0">
-        <button type="button" onClick={back} aria-label="Back" className="-ml-2.5 grid size-11 place-items-center">
+        <button type="button" onClick={back} aria-label="Back" className="glass grid size-11 place-items-center rounded-full text-ink transition-transform active:scale-90">
           <ZIcon name="back" />
         </button>
         <p className="mt-4 text-sm text-ink-muted">A link people can book</p>

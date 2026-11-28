@@ -38,7 +38,8 @@ export function ProfileCard() {
   React.useEffect(() => {
     if (profile) setV({ full_name: profile.full_name ?? "", username: profile.username ?? "", timezone: profile.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, headline: profile.headline ?? "", bio: profile.bio ?? "", languages: profile.languages ?? "", website: profile.website ?? "" });
   }, [profile]);
-  if (loading || !user) return null;
+  if (loading) return null;
+  if (!user) return <p className="glass rounded-[22px] p-5 text-[15px] text-ink-muted">Log in to edit your profile.</p>;
 
   const zones = (() => {
     try {
