@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { type AgendaTopic, type Contact, type Meeting, type Repeats, createMeeting, ensureContact, first, fmtDayTime, fmtTime, useZora } from "@/lib/zora";
 import { meetingUrl } from "@/lib/meetings";
 import { useBack, useFinish } from "@/lib/nav";
+import { SoftNewMeeting } from "@/components/app/new-meeting-flow";
 
 const REPEATS: { value: Repeats; label: string; hint?: string }[] = [
   { value: "never", label: "Just once" },
@@ -585,7 +586,9 @@ function DesktopNewMeeting() {
 
 function Switcher() {
   const desktop = useIsDesktop();
-  return desktop ? <DesktopNewMeeting /> : <NewMeeting />;
+  // Soft glass Flow 1 on every screen size.
+  void desktop;
+  return <SoftNewMeeting />;
 }
 
 /** ?day=2026-11-28 from the calendar: start on that day (never one that has passed). */

@@ -5,21 +5,21 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useApp } from "@/components/providers";
-import { useSession } from "@/lib/data";
 import { useMeetings, startInstantMeeting } from "@/lib/meetings";
 import { verticals } from "@/lib/verticals";
-import { ZIcon } from "@/components/app/zora";
+import { CalendarDays, ChevronRight, UserPlus, Video } from "lucide-react";
 
-const rowClass = "flex h-[76px] w-full items-center gap-4 rounded-lg bg-surface px-4 text-left transition-colors hover:bg-surface/70";
-
-function Row({ icon, label, primary }: { icon: string; label: string; primary?: boolean }) {
+// Soft glass "New meeting" sheet (Flow 1, screen 1): three ways to meet.
+function Row({ icon: Icon, label, sub, on, first: isFirst, delay }: { icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; label: string; sub: string; on: () => void; first?: boolean; delay: number }) {
   return (
-    <>
-      <span className={`grid size-12 shrink-0 place-items-center rounded-full ${primary ? "bg-brand text-white" : "bg-surface-sunk text-ink"}`}>
-        <ZIcon name={icon} className="size-[22px]" />
+    <motion.button initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay, type: "spring", stiffness: 420, damping: 32 }} whileTap={{ scale: 0.98 }} onClick={on} className={`flex min-h-[64px] w-full items-center gap-3.5 rounded-[18px] px-3 py-2.5 text-left ${isFirst ? "bg-accent-tint" : ""}`}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-accent-tint text-accent-text"><Icon className="size-5" strokeWidth={1.75} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] font-medium">{label}</span>
+        <span className="block text-sm text-ink-muted">{sub}</span>
       </span>
-      <span className="font-display text-lg font-bold">{label}</span>
-    </>
+      <ChevronRight className="size-[18px] text-ink-muted" />
+    </motion.button>
   );
 }
 
@@ -29,7 +29,6 @@ export function NewActionSheet({ children }: { children: React.ReactNode }) {
   const t = verticals[vertical];
   const [open, setOpen] = React.useState(false);
   const router = useRouter();
-  const { profile } = useSession();
   const { userId } = useMeetings();
 
   async function instant() {
@@ -42,12 +41,6 @@ export function NewActionSheet({ children }: { children: React.ReactNode }) {
       toast.error("Couldn’t start the room", { description: (err as Error).message });
     }
   }
-  function shareBookingLink() {
-    setOpen(false);
-    if (!profile?.username) return void router.push("/settings");
-    navigator.clipboard.writeText(`${window.location.origin}/book/${profile.username}`).then(() => toast.success("Booking link copied"));
-    router.push("/event-types");
-  }
   function go(href: string) {
     setOpen(false);
     router.push(href);
@@ -56,20 +49,12 @@ export function NewActionSheet({ children }: { children: React.ReactNode }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent showClose={false} className="mx-2 mb-2 w-auto gap-2 rounded-[34px] bg-background px-5 pt-3 pb-6 sm:mx-0 sm:mb-0 sm:w-full sm:max-w-[420px] sm:pt-6">
-        <DialogTitle className="sr-only">Meet</DialogTitle>
-        <motion.button initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04, type: "spring", stiffness: 420, damping: 30 }} whileTap={{ scale: 0.97 }} className={rowClass} onClick={() => go("/meet/new")}>
-          <Row icon="video" label={`New ${t.meeting.toLowerCase()}`} primary />
-        </motion.button>
-        <motion.button initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.10, type: "spring", stiffness: 420, damping: 30 }} whileTap={{ scale: 0.97 }} className={rowClass} onClick={() => go("/meet/ask")}>
-          <Row icon="person" label="Ask someone to meet" />
-        </motion.button>
-        <motion.button initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16, type: "spring", stiffness: 420, damping: 30 }} whileTap={{ scale: 0.97 }} className={rowClass} onClick={instant}>
-          <Row icon="link" label="Meet now with a link" />
-        </motion.button>
-        <motion.button initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22, type: "spring", stiffness: 420, damping: 30 }} whileTap={{ scale: 0.97 }} className={rowClass} onClick={shareBookingLink}>
-          <Row icon="calendar" label="Share your booking link" />
-        </motion.button>
+      <DialogContent showClose={false} className="mx-0 mb-0 w-full gap-0 rounded-t-[34px] rounded-b-none border-0 bg-white px-4 pt-3 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:max-w-[430px] sm:rounded-[34px]">
+        <span className="mx-auto mb-4 block h-[5px] w-10 rounded-full bg-line-strong" />
+        <DialogTitle className="mb-3 px-2 text-lg font-bold">New {t.meeting.toLowerCase()}</DialogTitle>
+        <Row first delay={0.03} icon={CalendarDays} label={`Schedule a ${t.meeting.toLowerCase()}`} sub="Invite people to a set time" on={() => go("/meet/new")} />
+        <Row delay={0.08} icon={Video} label="Meet now" sub="Start a call and share its link" on={instant} />
+        <Row delay={0.13} icon={UserPlus} label="Find a time" sub="They pick from times you offer" on={() => go("/meet/ask")} />
       </DialogContent>
     </Dialog>
   );
