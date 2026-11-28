@@ -7,7 +7,7 @@ Source: Figma file "Zora — App (soft glass)". Saved here so work can continue 
 | Figma page | File | Status |
 |---|---|---|
 | Design system | `design-system.png` | Saved |
-| Screens · Home, Search, People | — | Not saved yet (Figma limit) |
+| Screens · Home, Search, People | `home-search-people.png` + 14 screens in `home-search-people/` | Saved |
 | Screens · Past meeting | — | Not saved yet |
 | Screens · Flow 1 — Host creates a meeting | — | Not saved yet |
 | Screens · Flow 2 — Asking someone to meet | — | Not saved yet |
