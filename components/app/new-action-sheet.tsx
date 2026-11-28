@@ -50,7 +50,6 @@ export function NewActionSheet({ children }: { children: React.ReactNode }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent showClose={false} className="mx-0 mb-0 w-full gap-0 rounded-t-[34px] rounded-b-none border-0 bg-white px-4 pt-3 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:max-w-[430px] sm:rounded-[34px]">
-        <span className="mx-auto mb-4 block h-[5px] w-10 rounded-full bg-line-strong" />
         <DialogTitle className="mb-3 px-2 text-lg font-bold">New {t.meeting.toLowerCase()}</DialogTitle>
         <Row first delay={0.03} icon={CalendarDays} label={`Schedule a ${t.meeting.toLowerCase()}`} sub="Invite people to a set time" on={() => go("/meet/new")} />
         <Row delay={0.08} icon={Video} label="Meet now" sub="Start a call and share its link" on={instant} />

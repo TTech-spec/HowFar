@@ -116,7 +116,6 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent showClose={false} className="mx-0 mb-0 w-full gap-0 rounded-t-[34px] rounded-b-none border-0 bg-white px-6 pt-3 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:mx-0 sm:max-w-[430px] sm:rounded-[34px]">
-        <span className="mx-auto mb-4 block h-[5px] w-10 rounded-full bg-line-strong" />
         <DialogTitle className={cn("text-lg font-bold", !title && "sr-only")}>{title ?? "Options"}</DialogTitle>
         <DialogDescription className="sr-only">{title ?? "Options"}</DialogDescription>
         {children}

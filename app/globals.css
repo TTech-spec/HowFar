@@ -444,3 +444,15 @@ main a[href].rounded-lg:active { transform: scale(0.985); }
 @utility bg-attention {
   background: linear-gradient(110deg, var(--attention-from), var(--attention-to));
 }
+
+/* Soft glass everywhere: older white cards inside the app become frosted glass cards too. */
+main .bg-surface:is(.rounded-lg, .rounded-xl, .rounded-md):not(input, textarea, button.bg-surface:not(.rounded-lg)) {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), var(--shadow-card);
+}
+
+/* Sheets and dialogs are plain white with the big soft corner. */
+[role="dialog"].bg-background { background: #fff; }
+.dark [role="dialog"].bg-background { background: var(--surface); }

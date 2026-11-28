@@ -148,13 +148,19 @@ export function RouteFx({ routeKey }: { routeKey: string }) {
     if (!main) return;
     // Wait a beat so the page's own content is in place.
     const id = window.setTimeout(() => {
-      const cards = Array.from(main.querySelectorAll<HTMLElement>(".rounded-lg.bg-surface, .rounded-xl.bg-surface")).filter((c) => {
+      const cards = Array.from(main.querySelectorAll<HTMLElement>(".glass, .rounded-lg.bg-surface, .rounded-xl.bg-surface, [data-rise]")).filter((c) => {
         if (c.closest("[data-fx], [data-nofx]") || c.dataset.fxDone) return false;
         const r = c.getBoundingClientRect();
-        return r.top < window.innerHeight && r.bottom > 0 && !c.parentElement?.closest(".rounded-lg.bg-surface, .rounded-xl.bg-surface");
+        return r.top < window.innerHeight && r.bottom > 0 && !c.parentElement?.closest(".glass, .rounded-lg.bg-surface, .rounded-xl.bg-surface") && !c.closest("nav, [role=dialog]");
       });
       cards.forEach((c) => (c.dataset.fxDone = "1"));
-      if (cards.length) gsap.from(cards.slice(0, 14), { y: 16, opacity: 0, scale: 0.985, duration: 0.5, ease: "power3.out", stagger: 0.05, clearProps: "transform,opacity" });
+      if (cards.length) gsap.from(cards.slice(0, 14), { y: 18, opacity: 0, scale: 0.98, filter: "blur(6px)", duration: 0.6, ease: "power3.out", stagger: 0.06, clearProps: "transform,opacity,filter" });
+      // Titles slide up out of a soft blur.
+      const h = main.querySelector<HTMLElement>("h1");
+      if (h && !h.dataset.fxDone) {
+        h.dataset.fxDone = "1";
+        gsap.from(h, { y: 12, opacity: 0, filter: "blur(4px)", duration: 0.55, ease: "power3.out", clearProps: "transform,opacity,filter" });
+      }
     }, 60);
     return () => window.clearTimeout(id);
   }, [routeKey]);
