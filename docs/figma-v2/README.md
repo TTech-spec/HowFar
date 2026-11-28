@@ -8,10 +8,10 @@ Source: Figma file "Zora — App (soft glass)". Saved here so work can continue 
 |---|---|---|
 | Design system | `design-system.png` | Saved |
 | Screens · Home, Search, People | `home-search-people.png` + 14 screens in `home-search-people/` | Saved |
-| Screens · Past meeting | — | Not saved yet |
-| Screens · Flow 1 — Host creates a meeting | — | Not saved yet |
-| Screens · Flow 2 — Asking someone to meet | — | Not saved yet |
-| Screens · Flow 3 — Invitee accepts and joins | — | Not saved yet |
+| Screens · Past meeting | `past-meeting.png` + frames in `past-meeting/` | Saved |
+| Screens · Flow 1 — Host creates a meeting | `flow1-host-creates-a-meeting.png` + frames | Saved |
+| Screens · Flow 2 — Asking someone to meet | `flow2-asking-someone-to-meet.png` + frames | Saved |
+| Screens · Flow 3 — Invitee accepts and joins | `flow3-invitee-accepts-and-joins.png` + frames | Saved |
 | Archive · explorations | — | Not needed |
 
 ## Design system (read from `design-system.png`)
