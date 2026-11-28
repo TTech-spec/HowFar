@@ -37,6 +37,8 @@ type NavItem = { href: string; label: string; icon: string; also?: string[] };
 // The Figma tab bar: Meetings, Items, the raised Meet button, People, Groups.
 // Booking links, bookings, attendance, payments, messages and settings live under You — tap your face.
 const TAB_ROOTS = ["/dashboard", "/items", "/people", "/groups", "/search"];
+// Soft glass: the tab bar also floats over a meeting's own page and a request.
+const withTabs = (p: string) => TAB_ROOTS.includes(p) || /^\/(meetings|requests)\/[^/]+$/.test(p);
 type TabIcon = React.ComponentType<{ className?: string; strokeWidth?: number; fill?: string }>;
 const ICONS: Record<string, TabIcon> = { meetings: Home, items: List, people: Users, search: Search };
 // Soft glass: four places. Groups live inside People; the calendar is a view of Meetings.
@@ -191,7 +193,7 @@ function MobileTabBar() {
   const pathname = usePathname();
   const nav = useNav();
   // The tab bar floats over every tab root; deeper screens have a back arrow instead.
-  if (!TAB_ROOTS.includes(pathname)) return null;
+  if (!withTabs(pathname)) return null;
   return (
     <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] lg:hidden" aria-label="Primary">
       <div className="glass pointer-events-auto mx-auto flex h-[62px] max-w-md items-center rounded-full p-1 shadow-[0_10px_30px_rgba(60,50,120,0.14)]">
@@ -295,7 +297,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className={cn("mx-auto w-full max-w-[1200px] flex-1 px-6 pt-6 lg:px-12 lg:pt-9 lg:pb-24", TAB_ROOTS.includes(pathname) ? "pb-44" : "pb-6")}
+            className={cn("mx-auto w-full max-w-[1200px] flex-1 px-6 pt-6 lg:px-12 lg:pt-9 lg:pb-24", withTabs(pathname) ? "pb-44" : "pb-6")}
           >
             <ConnectionBanner />
             {ws.team && (
