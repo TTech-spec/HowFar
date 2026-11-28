@@ -290,14 +290,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <AnimatePresence mode="wait">
-          <motion.main
+        {/* Plain CSS fade on each page. (The old fade-out-then-in could get stuck invisible on iPhone.) */}
+        <main
             key={pathname}
-            initial={{ opacity: 0, y: 14, filter: "blur(6px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
-            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className={cn("mx-auto w-full max-w-[1200px] flex-1 px-6 pt-6 lg:px-12 lg:pt-9 lg:pb-24", withTabs(pathname) ? "pb-44" : "pb-6")}
+            className={cn("route-in mx-auto w-full max-w-[1200px] flex-1 px-6 pt-6 lg:px-12 lg:pt-9 lg:pb-24", withTabs(pathname) ? "pb-44" : "pb-6")}
           >
             <ConnectionBanner />
             {ws.team && (
@@ -311,8 +307,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             )}
             {children}
-          </motion.main>
-        </AnimatePresence>
+        </main>
       </div>
 
       <NewMeetingFab />
