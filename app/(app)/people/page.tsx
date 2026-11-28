@@ -90,9 +90,6 @@ export default function PeoplePage() {
     <div className="mx-auto max-w-[560px] lg:mx-0">
       <div className="flex items-center gap-2.5">
         <h1 className="min-w-0 flex-1 text-[32px] leading-[35px] font-bold tracking-[-1px]">People</h1>
-        <button aria-label={tab === "people" ? "Add someone" : "New group"} onClick={() => (tab === "people" ? setAdding((a) => !a) : (window.location.href = "/groups/new"))} className="grid size-11 place-items-center rounded-full bg-accent-tint text-accent-text transition-transform active:scale-90">
-          <Plus className="size-5" strokeWidth={2} />
-        </button>
         <HeaderAvatar className="lg:hidden" />
       </div>
       <Segmented className="mt-4" value={tab} onChange={setTab} options={[{ value: "people", label: "People" }, { value: "groups", label: "Groups" }]} />
@@ -137,6 +134,11 @@ export default function PeoplePage() {
               <SectionLabel className="mb-2 px-0.5 text-sm font-medium">Everyone · {z.contacts.length}</SectionLabel>
               <GlassCard className="overflow-hidden">{everyone.map(person)}</GlassCard>
             </section>
+          )}
+          {z.contacts.length > 0 && !adding && !q && (
+            <button onClick={() => setAdding(true)} className="flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-accent-text">
+              <Plus className="size-[18px]" /> Add someone
+            </button>
           )}
           {!z.loading && z.contacts.length === 0 && (
             <GlassCard className="flex flex-col items-center px-5 py-7 text-center">

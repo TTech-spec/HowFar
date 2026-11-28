@@ -3,7 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarDays, ChevronLeft, ChevronRight, List, Plus, Repeat, SlidersHorizontal, Square, Sun } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, List, ListFilter, Plus, Repeat, Square, Sun } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { verticals } from "@/lib/verticals";
 import { useBookings } from "@/lib/data";
@@ -52,6 +52,14 @@ export default function MeetingsHome() {
     return () => clearInterval(id);
   }, []);
   const [day, setDay] = React.useState<number | null>(null); // calendar view: the chosen day
+  // Scrolled: a compact frosted header with the title and the Upcoming / Past switch (Figma Home · scrolled).
+  const [scrolled, setScrolled] = React.useState(false);
+  React.useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 90);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
   // A request I sent that was accepted becomes a meeting the next time I open the app.
   React.useEffect(() => {
     if (!z.loading) void settleRequests();
@@ -299,7 +307,7 @@ export default function MeetingsHome() {
         </Chip>
         <Chip selected={filter === "recurring"} onClick={() => setFilter("recurring")}>Recurring</Chip>
         <button aria-label="Show everything" onClick={() => setFilter("all")} className="glass ml-auto grid size-10 shrink-0 place-items-center rounded-full">
-          <SlidersHorizontal className="size-[18px]" strokeWidth={1.75} />
+          <ListFilter className="size-[18px]" strokeWidth={1.75} />
         </button>
       </div>
       <div className="mt-4 space-y-5">
@@ -340,6 +348,22 @@ export default function MeetingsHome() {
 
   return (
     <div className="mx-auto max-w-[560px] lg:mx-0">
+      <AnimatePresence>
+        {scrolled && mode === "list" && (
+          <motion.div initial={{ y: -64, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -64, opacity: 0 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }} className="fixed inset-x-0 top-0 z-30 border-b border-white/60 bg-white/55 backdrop-blur-xl lg:left-[240px]">
+            <div className="mx-auto flex h-[60px] max-w-[560px] items-center gap-3 px-6 pt-[env(safe-area-inset-top)] lg:mx-0 lg:px-12">
+              <p className="flex-1 text-lg font-bold">{t.meetings}</p>
+              <div role="tablist" className="flex rounded-full bg-accent-tint p-0.5">
+                {(["upcoming", "past"] as const).map((v) => (
+                  <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={cn("h-8 rounded-full px-3 text-[13px] capitalize transition-colors", view === v ? "bg-white font-semibold text-ink shadow-[0_1px_4px_rgba(60,50,120,0.12)]" : "font-medium text-ink-muted")}>
+                    {v}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {!z.demo && <PushCard userId={me?.self ?? null} />}
       <div className="flex items-center gap-2.5">
         <h1 className="min-w-0 flex-1 truncate text-[32px] leading-[35px] font-bold tracking-[-1px]">{t.meetings}</h1>
