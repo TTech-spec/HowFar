@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow 5 · Changing a meeting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>:root{/* Figma variables · Zorra — App (soft glass) */
+  --bg:#f5f3fa; --surface:#ffffff; --surface-sunk:#eceaf5;
+  --line:#e7e4f0; --line-strong:#d5d1e3;
+  --glass:#ffffff80; --glass-edge:#ffffffe6; --scrim:#6a63c847;
+  --glass-strong:#ffffffc7;
+  --ink:#1f1d2b; --ink-muted:#67637b; --ink-faint:#8a8598; --on-color:#ffffff;
+  --accent:#5b5cf0; --accent-text:#4546d6; --accent-soft:#e6e6fe; --accent-tint:#5b5cf01f;
+  --attention-from:#ff9466; --attention-to:#f2709e; --attention-text:#c2456f;
+  --attention-on-dark:#ffa585; --attention-soft:#ff946624;
+  --focus:#18162ee0; --focus-ink-muted:#ffffffa6;
+  --danger:#e5484d; --danger-text:#cc353b; --success:#36704f; --success-soft:#e3f0e8;
+  --glow-lilac:#cac3ff99; --glow-pink:#f8bfdc99; --glow-sky:#c0dfffa6;
+  --avatar-lilac:#d3cdfc; --avatar-sky:#bfdcf7; --avatar-peach:#fbd3bf; --avatar-pink:#f7c9de; --avatar-mint:#c0e6d3; --avatar-ink:var(--ink);
+  --radius-sm:14px; --radius-md:18px; --radius-lg:22px; --radius-xl:28px; --radius-sheet:34px; --radius-pill:999px;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-8:32px; --space-10:40px;
+  --safe-top:47px; --safe-bottom:34px; --kb-height:291px;
+  --focus-ring:0 0 0 2px var(--accent); --speaking:0 0 0 3px var(--accent),0 0 12px var(--accent-tint); --divider:var(--line);
+  --shadow-card:0 8px 24px rgba(60,50,140,.09);
+  --shadow-pop:0 12px 28px rgba(31,29,43,.26);
+  --shadow-focus:0 14px 30px rgba(40,30,110,.22);
+  --font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:#e9e7f0;color:var(--ink);padding:40px 0 56px;-webkit-font-smoothing:antialiased;min-width:max-content}
+.page-title{font-size:32px;line-height:35px;font-weight:700;letter-spacing:-.02em;padding:0 48px}
+.page-sub{font-size:14px;line-height:19px;color:var(--ink-muted);padding:8px 48px 0;max-width:900px}
+.page-sub+.page-sub{padding-top:var(--space-1)}
+.flow{display:flex;gap:56px;padding:32px 48px 24px;align-items:flex-start}
+.step{flex:0 0 390px;width:390px}
+.step h2{font-size:18px;line-height:24px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:var(--space-2);white-space:nowrap}
+.note{margin-top:16px;font-size:13px;line-height:18px;color:var(--ink-muted)}
+.note p+p{margin-top:8px}
+.note b{color:var(--ink);font-weight:600}
+.note .a11y{font-size:12px;line-height:16px}
+.defs{position:absolute}
+.tag{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--radius-pill);font-size:12px;line-height:16px;font-weight:600;background:var(--accent-soft);color:var(--accent-text)}
+.tag.quiet{background:var(--surface-sunk);color:var(--ink-muted)}
+.proposal b{color:var(--ink);font-weight:600}
+.states-title{font-size:22px;line-height:27px;font-weight:700;letter-spacing:-.01em;padding:var(--space-8) 48px 0}
+.states{display:flex;flex-wrap:wrap;row-gap:var(--space-8);max-width:3608px;gap:56px;padding:var(--space-4) 48px var(--space-6);align-items:flex-start}
+.piece{flex:0 0 390px;width:390px}
+.piece h3{font-size:15px;line-height:21px;font-weight:700;margin-bottom:var(--space-3)}
+.tray{position:relative;display:flex;flex-direction:column;padding:var(--space-6);border-radius:var(--radius-xl);background:
+  radial-gradient(320px 240px at 100% 0%,var(--glow-pink),transparent 70%),
+  radial-gradient(320px 260px at 0% 100%,var(--glow-lilac),transparent 70%),
+  var(--bg)}
+.var{font-size:12px;line-height:16px;font-weight:600;color:var(--ink-muted);margin:var(--space-5) 0 var(--space-2)}
+.var:first-child{margin-top:0}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-8) 56px;padding:var(--space-4) 48px 0;max-width:1500px}
+.rules h3{font-size:15px;line-height:21px;font-weight:700}
+.rules ul{list-style:none}
+.rules li{position:relative;margin-top:var(--space-2);padding-left:var(--space-4);font-size:13px;line-height:18px;color:var(--ink-muted)}
+.rules li::before{content:"";position:absolute;left:0;top:7px;width:4px;height:4px;border-radius:50%;background:var(--ink-faint)}
+.rules b{color:var(--ink);font-weight:600}
+.note-card{padding:14px var(--space-4);border-radius:var(--radius-lg);background:var(--attention-soft);box-shadow:inset 0 0 0 1.5px var(--glass-edge);flex:none}
+.note-card .h{display:flex;align-items:center;gap:var(--space-2);font-size:16px;line-height:22px;font-weight:700}
+.note-card .h .ic{color:var(--attention-text)}
+.note-card .two{font-size:13px;line-height:18px;color:var(--ink-muted);margin-top:2px}
+.note-card .q{margin-top:var(--space-3);padding:10px 14px;border-radius:var(--radius-md);background:var(--surface);font-size:14px;line-height:19px}
+.note-card .q{background:var(--surface-sunk)}
+.note-card .q{background:none;padding:0;margin-top:6px;font-size:14px;line-height:20px;color:var(--ink-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* ---------- calm phone ---------- */
+.phone{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;color:var(--ink);background:linear-gradient(180deg,#f2effb 0,var(--bg) 240px);display:flex;flex-direction:column}
+.sb{height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 32px 6px;font-size:15px;font-weight:600;flex:none;position:relative}
+.sb i{position:absolute;left:50%;top:11px;width:122px;height:35px;margin-left:-61px;border-radius:20px;background:#000}
+.sb span:last-child{width:24px;height:11px;border-radius:3.5px;border:1.5px solid var(--ink);position:relative}
+.sb span:last-child::after{content:"";position:absolute;inset:1.5px 5px 1.5px 1.5px;background:var(--ink);border-radius:1px}
+.body{flex:1;padding:10px 24px 0;overflow:hidden}
+.homebar{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--ink);opacity:.25}
+svg.i{display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{display:flex;align-items:center;justify-content:space-between;height:40px}
+.top .ic{color:var(--ink);display:flex;gap:18px;align-items:center}
+.title{font-size:24px;line-height:30px;font-weight:650;font-weight:600;letter-spacing:-.015em}
+.head{font-size:17px;line-height:24px;font-weight:600}
+.text{font-size:15px;line-height:23px}
+.meta{font-size:13px;line-height:18px;color:var(--muted)}
+.label{font-size:13px;line-height:18px;color:var(--muted);font-weight:500;margin:28px 0 4px}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.av.l{width:40px;height:40px;font-size:13px}
+.tabs{display:flex;gap:24px;margin-top:18px;border-bottom:1px solid var(--line)}
+.tabs span{font-size:15px;line-height:22px;padding-bottom:10px;color:var(--muted);font-weight:500}
+.tabs span.on{color:var(--ink);font-weight:600;box-shadow:0 2px 0 var(--ink)}
+.row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .g{flex:1;min-width:0}
+.row .t{font-size:15px;line-height:21px;font-weight:500}
+.row .time{width:44px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.chev{color:var(--faint)}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 18px;border-radius:999px;background:var(--accent);color:#fff;font-size:14px;font-weight:600}
+.btn.big{height:50px;width:100%;font-size:16px}
+.btn.off{background:#e9e7f0;color:var(--muted)}
+.tlink{font-size:15px;font-weight:600;color:var(--accent-text)}
+.next{margin-top:20px;padding:18px 18px 18px 20px;border-radius:22px;background:#fff;box-shadow:0 6px 24px rgba(60,50,140,.08);display:flex;align-items:center;gap:12px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--warm);flex:none}
+.fab{position:absolute;right:24px;bottom:96px;width:54px;height:54px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px rgba(91,92,240,.35)}
+.tabbar{flex:none;height:84px;display:flex;padding:8px 12px 0;border-top:1px solid var(--line);background:#fffffff0}
+.tabbar div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:500;color:var(--faint)}
+.tabbar div.on{color:var(--ink)}
+.box{width:22px;height:22px;border-radius:7px;box-shadow:inset 0 0 0 1.6px var(--faint);flex:none}
+.radio{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.6px #d5d1e3;flex:none}
+.radio.on{box-shadow:inset 0 0 0 7px var(--accent)}
+.foot{position:absolute;left:24px;right:24px;bottom:34px;display:flex;flex-direction:column;align-items:center;gap:16px}
+
+/* ---- character back in ---- */
+.phone{background:radial-gradient(380px 330px at 0% 0%,#cac3ff99,transparent 70%),radial-gradient(340px 300px at 100% 6%,#f8bfdc99,transparent 70%),radial-gradient(360px 340px at 100% 46%,#cac3ff80,transparent 70%),radial-gradient(380px 340px at 0% 58%,#c0dfffa6,transparent 70%),radial-gradient(380px 300px at 85% 100%,#f8bfdc99,transparent 70%),#f5f3fa}
+.title{font-size:26px;line-height:32px;font-weight:700;letter-spacing:-.02em}
+.card{background:#ffffff8c;border-radius:22px;box-shadow:inset 0 0 0 1.5px #ffffffe6,0 8px 24px rgba(60,50,140,.07);padding:2px 16px}
+.row{border-bottom-color:#e7e4f0}
+.label{margin:22px 0 8px;font-weight:600}
+.tabs{gap:0;padding:3px;height:40px;border:0;border-radius:999px;background:#5b5cf01a}
+.tabs span{flex:1;display:grid;place-items:center;padding:0;font-size:14px;border-radius:999px}
+.tabs span.on{background:#fff;box-shadow:0 2px 8px rgba(31,29,43,.10)}
+.next{background:#18162ee6;color:#fff;box-shadow:0 14px 30px rgba(40,30,110,.22);border-radius:26px;margin-top:16px}
+.next .meta{color:#ffffffa6}.next .meta.soon{color:#ffa585;font-weight:600}
+.next .btn{background:#fff;color:var(--ink)}
+.req{display:flex;align-items:center;height:46px;padding:0 14px 0 18px;margin-top:10px;border-radius:18px;background:linear-gradient(135deg,#ff9466,#f2709e);color:#fff;font-size:14px;font-weight:600}
+.req .g{flex:1}
+.top>svg{width:40px;height:40px;padding:9px;border-radius:50%;background:#ffffff80;box-shadow:inset 0 0 0 1.5px #ffffffe6,0 6px 18px rgba(60,50,140,.08)}
+.tabbar{position:absolute;left:20px;right:20px;bottom:26px;height:60px;padding:0 6px;align-items:center;border:0;border-radius:24px;background:#ffffffc7;box-shadow:inset 0 0 0 1.5px #ffffffe6,0 8px 24px rgba(60,50,140,.10)}
+.tabbar div{gap:2px}.tabbar div.on{color:var(--accent-text);font-weight:600}
+.fab{bottom:102px}
+.btn.big{box-shadow:0 10px 24px rgba(91,92,240,.28)}
+
+.body{overflow-y:auto;scrollbar-width:none;padding-bottom:110px}.body::-webkit-scrollbar{display:none}
+.tog{display:flex;padding:3px;border-radius:999px;background:#ffffff80;box-shadow:inset 0 0 0 1.5px #ffffffe6,0 6px 18px rgba(60,50,140,.08)}
+.tog b{width:36px;height:30px;border-radius:999px;display:grid;place-items:center;color:var(--muted)}
+.tog b.on{background:#fff;color:var(--accent-text);box-shadow:0 2px 8px rgba(31,29,43,.10)}
+.top .ic{gap:10px}
+.top .ic>svg{width:40px;height:40px;padding:10px;border-radius:50%;background:#ffffff80;box-shadow:inset 0 0 0 1.5px #ffffffe6,0 6px 18px rgba(60,50,140,.08)}
+.rec{display:flex;align-items:center;gap:12px;margin-top:14px;padding:10px 16px 10px 10px;border-radius:20px;background:#18162ee6;color:#fff}
+.rec .g{flex:1}.rec .meta{color:#ffffffa6}
+.rec .play{width:36px;height:36px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;padding-left:2px}
+.rec .wave{height:10px;margin-top:5px;background:repeating-linear-gradient(90deg,#ffffff55 0 2px,transparent 2px 5px)}
+.mini{width:22px;display:grid;place-items:center;color:var(--muted)}
+.row.sm{padding:11px 0}.n{width:18px;font-size:13px;font-weight:600;color:var(--accent-text)}
+
+.video{position:relative;height:150px;margin-top:14px;border-radius:22px;background:linear-gradient(160deg,#4a4660,#2b2838);display:grid;grid-template-columns:1fr 1fr;place-items:center;overflow:hidden}
+.video i{width:34px;height:34px;border-radius:50%;opacity:.35}
+.vplay{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;padding-left:3px}
+.vtime{position:absolute;right:10px;bottom:10px;height:22px;padding:0 8px;border-radius:8px;background:#0009;color:#fff;font-size:12px;font-weight:600;display:grid;place-items:center}
+.video+.tabs{margin-top:14px}
+.gist{font-size:17px;line-height:25px;font-weight:600;margin-top:18px}
+.dec{list-style:none;font-size:15px;line-height:22px}
+.dec li{position:relative;padding-left:16px;margin-top:6px}
+.dec li::before{content:"";position:absolute;left:2px;top:9px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.who{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;flex:none}
+.meta b{color:var(--accent-text);font-weight:600}
+.pillb{height:30px;padding:0 12px;border-radius:999px;background:#5b5cf01f;color:var(--accent-text);font-size:13px;font-weight:600;display:grid;place-items:center;flex:none}
+.stk{display:flex;width:34px;flex:none}.stk .who+.who{margin-left:-10px;box-shadow:0 0 0 2px #fff}
+.more{display:none;border-top:1px solid #e7e4f0}.open .more{display:block}.open .fold{border-bottom:0}.open .fold .chev{transform:rotate(90deg)}.fold .chev{transition:transform .15s}
+.dtick{width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;flex:none}.jump{color:var(--accent-text);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* fold-open context */
+.xrow{cursor:pointer}.xrow .chev{transition:transform .15s}.xrow.open .chev{transform:rotate(90deg)}
+.ctx{display:none;padding:0 0 14px;border-bottom:1px solid #e7e4f0}.xrow.open{border-bottom:0;padding-bottom:8px}.xrow.open+.ctx{display:block}.ctx:last-child{border-bottom:0}
+.ctx p{font-size:14px;line-height:21px;color:#4a475a}
+.cta{display:flex;gap:18px;margin-top:10px;font-size:13px;font-weight:600;color:var(--accent-text)}
+.ctx.acts{display:none;gap:8px;padding-left:0;flex-wrap:wrap}.ctx.acts span{white-space:nowrap}.xrow.open+.ctx.acts{display:flex}
+.ctx.acts span{height:32px;padding:0 12px;border-radius:999px;background:#5b5cf01f;color:var(--accent-text);font-size:13px;font-weight:600;display:grid;place-items:center}
+.ctx.acts span.dg{background:#e5484d1a;color:#cc353b}
+/* room */
+svg.i.solid{fill:currentColor;stroke:none}
+.ch{text-align:center;display:flex;flex-direction:column}.ch b{font-size:16px;line-height:22px;font-weight:600}
+.rd{display:inline-block;width:7px;height:7px;border-radius:50%;background:#e5484d;margin-right:6px}
+.body.room{display:flex;flex-direction:column;padding-bottom:34px;overflow:hidden}
+.strip{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px 0 6px;margin-top:14px;border-radius:999px;background:#ffffff8c;box-shadow:inset 0 0 0 1.5px #ffffffe6;flex:none}
+.strip b{flex:1;font-size:14px;font-weight:600}.tg{height:30px;padding:0 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent-text);font-size:12px;font-weight:600;display:grid;place-items:center}
+.tiles{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:8px;margin-top:12px;min-height:0}
+.vt{position:relative;border-radius:22px;background:#ffffff80;box-shadow:inset 0 0 0 1.5px #ffffffe6,0 8px 24px rgba(60,50,140,.07);display:grid;place-items:center}
+.vt.sp{box-shadow:0 0 0 2.5px var(--accent),0 8px 24px rgba(60,50,140,.07)}
+.vt.gh{background:none;box-shadow:none;border:1.5px dashed #d5d1e3}.vt.gh .av{opacity:.5}
+.vt .nm{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--ink)}
+.vt.gh .nm{color:var(--muted);font-weight:500}
+.cbar{display:flex;align-items:center;justify-content:space-between;height:64px;padding:0 8px;margin-top:12px;border-radius:999px;background:#ffffffc7;box-shadow:inset 0 0 0 1.5px #ffffffe6,0 8px 24px rgba(60,50,140,.10);flex:none}
+.cbar span{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}.cbar span.off{background:#eceaf5;color:var(--muted)}
+.cbar .leave{width:auto;padding:0 16px;display:flex;gap:8px;font-size:15px;font-weight:600;color:#cc353b}
+.label.sp{display:flex;justify-content:space-between;align-items:center}
+.micb{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink);cursor:pointer}.micb.m{background:#eceaf5;color:var(--muted)}
+.sheetc{position:absolute;left:0;right:0;bottom:0;padding:10px 24px 40px;border-radius:32px 32px 0 0;background:#fdfcff;box-shadow:0 -10px 40px rgba(31,29,43,.12)}
+.sheetc .hd{width:36px;height:5px;border-radius:3px;background:#d5d1e3;margin:0 auto 14px}
+.emo{display:flex;justify-content:space-between;margin-bottom:6px}.emo span{width:48px;height:48px;border-radius:50%;background:#f1eff8;display:grid;place-items:center;font-size:22px}
+.swt{width:44px;height:26px;border-radius:13px;background:#c9c5d6;position:relative;flex:none;cursor:pointer}.swt::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.swt.on{background:var(--accent)}.swt.on::after{left:21px}
+.pillb{display:inline-flex;align-items:center}
+
+/* round 2 */
+.tl{width:40px;height:40px;border-radius:14px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;flex:none}
+.tl.ai{background:linear-gradient(135deg,#e6e6fe,#fde0ec);color:#7a4fe0}
+.tl.red{background:#e5484d1f;color:#e5484d}
+.handbtn{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;margin:10px 0 4px;border-radius:999px;background:#5b5cf01f;color:var(--accent-text);font-size:15px;font-weight:600}
+.sheetc .row{padding:10px 0}
+.avw{position:relative;display:inline-flex;flex:none}
+.hb{position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;background:linear-gradient(154deg,#ff9466,#f2709e);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
+.pscrim{position:absolute;inset:0;background:#6a63c847;opacity:0;pointer-events:none;transition:opacity .2s}
+.psheet{transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.phone.pop .pscrim{opacity:1;pointer-events:auto}.phone.pop .psheet{transform:none}
+.phead{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.two{display:flex;gap:10px;margin-top:20px}.two .btn{flex:1;height:48px;font-size:15px}
+.btn.ghost{background:#5b5cf01f;color:var(--accent-text)}.btn.danger{background:#e5484d}
+
+/* full room */
+.ggrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px;margin:14px 0 8px}
+.gt{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--ink)}
+.gt .tl{width:52px;height:52px;border-radius:18px}
+.pollc{margin-top:10px;padding:14px 16px;flex:none}
+.opt{position:relative;display:flex;justify-content:space-between;align-items:center;height:40px;padding:0 14px;margin-top:6px;border-radius:14px;background:#f1eff8;overflow:hidden;font-size:14px}
+.opt i{position:absolute;left:0;top:0;bottom:0;background:#5b5cf026}.opt b,.opt span{position:relative;font-weight:500}.opt.on{box-shadow:inset 0 0 0 1.5px var(--accent)}.opt.on b{font-weight:600;color:var(--accent-text)}
+.upv{width:40px;height:44px;border-radius:14px;background:#f1eff8;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--muted);flex:none}
+.upv.on{background:var(--accent-soft);color:var(--accent-text)}
+.inp{flex:1;height:48px;padding:0 18px;border-radius:999px;background:#fff;box-shadow:0 6px 18px rgba(60,50,140,.08);display:flex;align-items:center;font-size:15px;color:var(--muted)}
+.sendb{width:48px;height:48px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none}
+.cover{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#d3cdfc,#f7c9de);flex:none}.cover.sm{width:40px;height:40px;border-radius:12px}
+.prog{height:4px;border-radius:2px;background:#eceaf5;margin-top:14px}.prog i{display:block;width:38%;height:100%;border-radius:2px;background:var(--accent)}
+.mctl{display:flex;align-items:center;justify-content:center;gap:34px;margin-top:14px}.bigplay{width:56px;height:56px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;padding-left:3px}
+.lays{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.lay{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--muted)}
+.lay span{width:100%;aspect-ratio:3/4;border-radius:14px;background:#f1eff8;padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.lay i{border-radius:5px;background:#d3cdfc}.lay i.a{grid-column:1/-1;grid-row:1/3}.lay i.b{grid-column:1/-1;grid-row:1/4}.lay i.s{grid-column:1/-1;height:10px}
+.lay.on{color:var(--accent-text);font-weight:600}.lay.on span{box-shadow:0 0 0 2px var(--accent)}
+.sws{display:flex;align-items:center;gap:10px;margin-top:8px}.sws span{width:34px;height:34px;border-radius:12px;box-shadow:inset 0 0 0 1.5px #e0dcea}.sws span.dot{width:26px;height:26px;border-radius:50%;box-shadow:none}.sws span.on{outline:2px solid var(--accent);outline-offset:2px}.sws em{flex:1}
+.zopts{display:flex;gap:28px;padding:28px 32px;border-radius:28px;background:#fdfcff;color:var(--ink)}
+.zo{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;font-weight:500}.zo b{font-size:12px;color:var(--muted)}.zo .tl{width:52px;height:52px;border-radius:18px}
+
+/* struct */
+.dashes{display:flex;gap:6px}.dashes i{width:22px;height:4px;border-radius:2px;background:#d5d1e3}.dashes i.on{background:var(--accent)}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.wk small{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.wk b{display:grid;place-items:center;width:36px;height:36px;margin:0 auto;border-radius:50%;font-size:15px;font-weight:500}.wk b.on{background:var(--accent);color:#fff;font-weight:700}
+.pls{display:flex;gap:8px;margin-top:14px;overflow:hidden}.pls span{height:40px;padding:0 16px;border-radius:999px;background:#eceaf5;display:grid;place-items:center;font-size:14px;font-weight:600;flex:none}.pls span.on{background:var(--accent);color:#fff}
+.box.on{background:var(--accent);box-shadow:none;color:#fff;display:grid;place-items:center}
+.tlr{display:flex;gap:10px;align-items:stretch;margin-top:8px}.tlr .time{width:40px;font-size:13px;color:var(--muted);padding-top:14px;font-variant-numeric:tabular-nums;flex:none}
+.blk{flex:1;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:18px;background:#ffffff8c;box-shadow:inset 0 0 0 1.5px #ffffffe6,0 6px 18px rgba(60,50,140,.06)}
+.blk .t{font-size:15px;font-weight:600}.blk.now{background:#18162ee6;color:#fff;box-shadow:0 12px 26px rgba(40,30,110,.2)}.blk.now .meta{color:#ffa585}
+.free{margin:8px 0 0 50px;font-size:12px;color:var(--faint);padding:4px 0 4px 12px;border-left:2px dashed #d5d1e3}
+.scs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.sc{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:18px;background:#ffffff8c;box-shadow:inset 0 0 0 1.5px #ffffffe6,0 6px 18px rgba(60,50,140,.06);font-size:12px;color:var(--muted)}
+.sc svg{color:var(--accent-text)}.sc b{font-size:20px;line-height:24px;color:var(--ink);min-height:24px;margin-top:6px}.sc.warm svg,.sc.warm b{color:#e8734f}
+
+.sofar{margin-top:44px;max-width:1100px;padding:24px 28px;border-radius:20px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff1f}
+.sofar h2{font-size:18px;line-height:24px;font-weight:700}
+.sofar>p{font-size:13.5px;line-height:19px;color:#ffffffb3;margin-top:4px;max-width:760px}
+.sofar .g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px 32px;margin-top:20px}
+.sofar h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#b9b9ff;font-weight:600;margin-bottom:8px}
+.sofar li{list-style:none;font-size:13.5px;line-height:19px;color:#ffffffb3;margin-top:6px}
+.sofar li b{color:#fff;font-weight:600}
+.sofar .sw{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;box-shadow:inset 0 0 0 1px #ffffff33}
+.ggrid{grid-template-columns:repeat(4,52px);justify-content:space-between;gap:14px 0}.gt{white-space:nowrap}
+
+.astk{display:flex;flex:none}.astk .av{width:30px;height:30px;font-size:10px;letter-spacing:-.02em;box-shadow:0 0 0 2px #fff}.astk .av+.av{margin-left:-5px}
+.foot.fade::before{content:"";position:absolute;left:-24px;right:-24px;top:-28px;bottom:-34px;background:linear-gradient(#f3eefa00,#f3eefaf2 38%);z-index:-1}.foot.fade{z-index:1}
+.parked{margin-top:36px;max-width:1100px;padding:20px 24px;border-radius:18px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff1f;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px 36px}
+.parked h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#b9b9ff;font-weight:600;margin-bottom:6px}
+.parked li{list-style:none;font-size:13.5px;line-height:19px;color:#ffffffb3;margin-top:6px}.parked li b{color:#fff;font-weight:600}
+.sofar .chk{margin-top:26px;padding-top:20px;border-top:1px solid #ffffff1f}
+.sofar .chk ol{margin:8px 0 0 18px;columns:2;column-gap:40px}.sofar .chk li{list-style:decimal;break-inside:avoid;margin-top:6px}
+
+.next.live{position:relative;isolation:isolate}
+.next.live::before{content:"";position:absolute;inset:-2px;border-radius:28px;background:linear-gradient(120deg,#5b5cf0,#f2709e,#ff9466,#5b5cf0);background-size:300% 100%;z-index:-2;animation:lv 4s linear infinite}
+.next.live::after{content:"";position:absolute;inset:0;border-radius:26px;background:#18162e;z-index:-1}
+@keyframes lv{to{background-position:300% 0}}
+.next.live{box-shadow:0 14px 34px rgba(242,112,158,.28)}
+.bars{display:inline-flex;align-items:flex-end;gap:2px;height:12px;margin-right:7px;vertical-align:-1px}
+.bars i{width:3px;border-radius:2px;background:#ffa585;animation:bz .9s ease-in-out infinite}
+.bars i:nth-child(1){height:6px}.bars i:nth-child(2){height:12px;animation-delay:.15s}.bars i:nth-child(3){height:8px;animation-delay:.3s}
+@keyframes bz{50%{transform:scaleY(.35)}}.bars i{transform-origin:bottom}
+.cpill{position:absolute;left:20px;right:20px;bottom:96px;height:52px;padding:0 8px 0 18px;border-radius:999px;background:#18162ef2;color:#fff;display:flex;align-items:center;gap:8px;box-shadow:0 10px 26px rgba(40,30,110,.25)}
+.cpill b{font-size:14px;font-weight:600}.cpill .meta{color:#ffffffa6;flex:1;font-variant-numeric:tabular-nums}.cpill .btn{background:#fff;color:var(--ink);height:36px}
+.tbw{position:relative;display:inline-flex}.tdot{position:absolute;right:-4px;top:-2px;width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#ff9466,#f2709e);box-shadow:0 0 0 2px #fff}
+.lmic{width:36px;height:36px;border-radius:50%;background:#ffffff1f;display:grid;place-items:center;color:#fff;flex:none}
+
+.mhead{display:flex;align-items:center;justify-content:space-between;margin:20px 0 14px}
+.mt{display:inline-flex;align-items:center;gap:6px;font-size:17px;line-height:24px;font-weight:600}
+.wk b.has{font-weight:700;color:var(--accent-text)}.wk b.no{color:var(--ink);font-weight:500}
+.wk.hd small{margin-bottom:2px}
+.mg{display:grid;grid-template-columns:repeat(7,1fr);row-gap:4px;text-align:center}
+.mg b{display:grid;place-items:center;width:36px;height:36px;margin:0 auto;border-radius:50%;font-size:15px}
+.mg b.has{font-weight:700;color:var(--accent-text)}.mg b.no{font-weight:500;color:var(--ink)}.mg b.tdy{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.grab{width:36px;height:5px;border-radius:3px;background:#d5d1e3;margin:12px auto 0}
+.mhead+.wk{margin-top:0}.mg b.out{font-weight:400;color:#cfcbdb}
+.mg b.on{background:var(--accent);color:#fff;font-weight:700}
+.yg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.yg b{height:56px;border-radius:18px;background:#ffffff8c;box-shadow:inset 0 0 0 1.5px #ffffffe6;display:grid;place-items:center;font-size:15px;font-weight:500}
+.yg b.on{background:var(--accent);color:#fff;font-weight:700;box-shadow:0 8px 20px rgba(91,92,240,.28)}
+.rb{width:36px;height:36px;border-radius:50%;background:#ffffff80;box-shadow:inset 0 0 0 1.5px #ffffffe6;display:grid;place-items:center}
+
+.row.lift{background:#fff;margin:0 -10px;padding-left:10px;padding-right:10px;border-radius:14px;box-shadow:0 10px 24px rgba(60,50,140,.18);border-bottom:0;transform:translateY(-4px) rotate(-.6deg)}
+.sheetc .mg b{width:34px;height:34px;font-size:14px}.sheetc .pls{gap:6px}.sheetc .pls span{height:36px;padding:0 11px;font-size:13px}.wk.whd small{margin-bottom:2px}
+.delb{flex:none;width:44px;height:44px;margin-right:-4px;border-radius:14px;background:#e5484d;color:#fff;display:grid;place-items:center}
+.label.cl{display:flex;justify-content:space-between;align-items:center;cursor:pointer}.label.cl i{font-style:normal;display:none}.label.cl .chev{transform:rotate(90deg);transition:transform .15s}
+.label.cl.shut .chev{transform:none}.label.cl.shut i{display:inline}.label.cl.shut+.card{display:none}
+.sdots{width:28px;height:28px;display:grid;place-items:center;color:var(--faint);flex:none;margin-right:-6px}
+.caret{display:inline-block;width:2px;height:18px;background:var(--accent);margin-left:1px;vertical-align:-3px;animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}
+.kb{position:absolute;left:0;right:0;bottom:0;padding:8px 4px 30px;background:#d9d6e4f2;display:flex;flex-direction:column;gap:8px}.kb div{display:flex;justify-content:center;gap:5px}.kb b{width:32px;height:40px;border-radius:6px;background:#fff;display:grid;place-items:center;font-size:17px;font-weight:400;box-shadow:0 1px 0 #0003}.kb b.w{width:230px;font-size:14px}.kb b.go{width:84px;background:var(--accent);color:#fff;font-size:15px;font-weight:600}
+.qm{width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+
+.trl{display:flex;gap:10px;margin-top:14px}.trl .who{margin-top:1px}
+.trl.me{margin-left:-12px;margin-right:-12px;padding:10px 12px;border-radius:18px;background:#5b5cf014}
+.pbar{position:relative;width:64px;height:5px;border-radius:3px;background:#e4e1ee;flex:none}.pbar i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--accent)}
+.chips{display:flex;gap:8px;margin-top:12px}.chips span{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 14px;border-radius:999px;background:#ffffffb8;box-shadow:inset 0 0 0 1.5px #ffffffe6;font-size:13px;font-weight:600}
+.chips b{min-width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;font-size:12px}
+
+.toastc{position:absolute;left:50%;top:56px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;background:#18162ef2;color:#fff;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 10px 26px rgba(40,30,110,.25)}
+
+.tabbar.five div{font-size:10px}.tabbar.five{padding:0 2px}
+.opt{font-size:15px;line-height:21px;font-weight:700;color:#b9b9ff;margin-top:44px}
+
+.urlb{position:absolute;left:50%;top:56px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;height:28px;padding:0 14px;border-radius:999px;background:#ffffff8c;font-size:12px;color:var(--muted);white-space:nowrap;z-index:2}
+.madeby{text-align:center;font-size:12px;color:var(--faint);margin-top:28px}
+.mg b.out{pointer-events:none}
+
+.bk{display:inline-flex;vertical-align:-2px;margin-left:6px;color:var(--accent-text)}
+.wtag{font-size:12px;font-weight:600;color:#c4512c;background:#ff946626;height:24px;padding:0 10px;border-radius:999px;display:grid;place-items:center;white-space:nowrap}
+.addrow .addic{width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center}
+.lcard.pressed{box-shadow:inset 0 0 0 2px var(--accent),0 8px 24px rgba(60,50,140,.10)}
+.toastc{position:absolute;left:50%;top:56px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;background:#18162ef2;color:#fff;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 10px 26px rgba(40,30,110,.25);z-index:30}
+.pillb.solid{background:var(--accent);color:#fff;display:inline-flex;align-items:center}
+.tl.kt{position:relative}.tl.kt i{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px #fff}
+.offtag{font-size:12px;font-weight:600;color:var(--muted);background:#eceaf5;height:22px;padding:0 9px;border-radius:999px;display:grid;place-items:center;margin-right:4px}
+.tabbar.five div{font-size:10px}.tabbar.five{padding:0 2px}
+
+.bkr.chip2 .g{min-width:0}
+.ktile2{width:40px;height:40px;border-radius:13px;flex:none;display:grid;place-items:center;color:#fff}
+.bkr.bar4 .t .kic{margin:0 0 0 6px;vertical-align:-2px}
+.rq .t .kic{margin:0 0 0 6px}
+.bkr.bar3 .t .kic{margin-right:6px;vertical-align:-2px}
+.rq .kic{display:inline-flex;vertical-align:-2px;margin-right:5px}
+.bkr.bar2 .kt2{color:color-mix(in srgb,var(--k) 78%,#1f1d2b)}.bkr.bar2 .kt2 .kic{margin-right:6px;vertical-align:-2px}
+.card:has(.bkr.wash2){overflow:hidden;position:relative}
+.card:has(.bkr.wash2)::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px #ffffffe6;pointer-events:none}
+.bkr.wash2{margin:0 -16px;padding:14px 16px;background:linear-gradient(90deg,color-mix(in srgb,var(--k) 24%,#fff0),#fff0 62%)}
+.bkr.wash2 .time{color:color-mix(in srgb,var(--k) 70%,#1f1d2b);font-weight:600}
+
+.bkr .kic{display:inline-flex;vertical-align:-2px;margin-right:5px;color:var(--k)}
+.bkr.bar{position:relative}
+.bkr.bar::before{content:"";position:absolute;left:-10px;top:14px;bottom:14px;width:4px;border-radius:4px;background:var(--k)}
+.card:has(.bkr.blk){overflow:hidden}
+.bkr.blk{margin:0 -16px;padding:14px 16px;background:color-mix(in srgb,var(--k) 9%,#fff0);position:relative}
+.bkr.blk::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--k)}
+
+.bkr.tile{gap:12px}.ktile{width:36px;height:36px;border-radius:12px;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--k) 16%,#fff);color:var(--k)}
+.bkr.chip .g{min-width:0}.kchip{display:inline-flex;align-items:center;gap:5px;max-width:100%;height:22px;padding:0 9px;margin-top:4px;border-radius:999px;font-size:12px;background:color-mix(in srgb,var(--k) 14%,#fff);color:color-mix(in srgb,var(--k) 80%,#1f1d2b)}
+.kchip b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kchip svg{flex:none}
+.bkr.tm .time{width:48px;height:24px;border-radius:8px;background:var(--k);color:#fff;font-weight:600;font-size:12px;display:grid;place-items:center;margin-right:-4px}
+.card:has(.bkr.wash){overflow:hidden}
+.bkr.wash{margin:0 -16px;padding:14px 16px;background:linear-gradient(90deg,color-mix(in srgb,var(--k) 26%,#fff0),#fff0 62%)}
+.bkr.wash .time{color:color-mix(in srgb,var(--k) 70%,#1f1d2b);font-weight:600}
+.bkr.blk .t{color:color-mix(in srgb,var(--k) 75%,#1f1d2b)}
+
+.tok{display:inline-block;padding:0 7px;border-radius:7px;background:#5b5cf01f;color:var(--accent-text);font-size:13px;line-height:22px;font-weight:600;white-space:nowrap}
+.kbd{position:absolute;left:0;right:0;bottom:0;background:#d9dbe3f2;padding:0 4px 30px;z-index:15;border-radius:0 0 44px 44px}
+.kbd .ins{display:flex;align-items:center;gap:8px;padding:9px 10px;margin:0 -4px 8px;background:#fffffff2;overflow:hidden;border-top:1px solid #e3e1ec}
+.kbd .ins .tok{flex:none;line-height:28px;padding:0 10px;border-radius:9px}
+.kr{display:flex;gap:5px;justify-content:center;margin-top:8px;padding:0 2px}.kr i{flex:1;max-width:34px;height:40px;border-radius:6px;background:#fff;display:grid;place-items:center;font-style:normal;font-size:17px;box-shadow:0 1px 0 #0003}.kr:last-child i{max-width:none;font-size:14px}
+.menu{position:absolute;right:24px;width:190px;background:#fffffff5;border-radius:16px;box-shadow:0 18px 44px rgba(40,30,110,.22),0 0 0 1px #0000000a;padding:4px 0;z-index:20;backdrop-filter:blur(12px)}
+.menu div{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:15px;line-height:21px}
+.menu div+div{border-top:1px solid #eeecf4}.menu .on{font-weight:600;color:var(--accent-text)}
+
+.rgs{background:#f4f2fa;border-radius:18px;padding:4px 12px;margin-top:8px}
+.rg{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #e7e4f0}
+.tf{flex:1;text-align:center;height:40px;line-height:40px;border-radius:12px;background:#fff;font-size:16px;font-weight:600;box-shadow:0 1px 2px rgba(40,30,110,.08)}
+.tf.on{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent-text)}
+.rgx{width:28px;height:28px;display:grid;place-items:center;color:var(--muted)}
+.whl{position:relative;display:flex;justify-content:center;align-items:center;gap:18px;height:150px;border-bottom:1px solid #e7e4f0;overflow:hidden}
+.whl>i{position:absolute;left:18%;right:18%;top:57px;height:36px;border-radius:10px;background:#5b5cf014}
+.whl b{font-size:20px;position:relative}.wc{display:flex;flex-direction:column;align-items:center;position:relative;width:64px}
+.wc span{height:30px;line-height:30px;font-size:17px;color:var(--muted)}.wc span.far{opacity:.4;font-size:15px}.wc span.on{font-size:21px;font-weight:600;color:var(--ink);height:36px;line-height:36px}
+
+.hday{padding:12px 0;border-bottom:1px solid #e7e4f0}.hday:last-child{border:0}
+.hrow{display:flex;align-items:center;gap:10px}
+.hic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#5b5cf014;color:var(--accent-text)}
+.hr{display:flex;align-items:center;gap:8px;margin-top:8px}
+.tv{display:inline-block;min-width:64px;text-align:center;padding:5px 10px;border-radius:10px;background:#5b5cf014;color:var(--accent-text);font-size:14px;font-weight:600}
+
+.phone,.tray{--ink:#1f1d2b;--muted:#6f6b80;--faint:#a29eb0;--line:#eceaf2;--bg:#fbfafd;--accent:#5b5cf0;--accent-text:#4546d6;--accent-soft:#eeeefe;--warm:#e8734f;color:var(--ink)}
+.phone{flex:none}
+.tray{gap:0}
+.ntc{position:absolute;left:24px;right:24px;bottom:116px;display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;border-radius:22px;background:#fffffff2;box-shadow:inset 0 0 0 1.5px #ffffffe6,0 10px 28px rgba(60,50,140,.16)}
+.ntc .g{flex:1;min-width:0}.ntc .t{font-size:15px;line-height:21px;font-weight:600}
+.ntc.st{position:static}
+.sheetc.st{position:relative;border-radius:28px;padding-bottom:22px;box-shadow:0 8px 24px rgba(60,50,140,.10)}
+.sheetc .head+.row{margin-top:6px}
+.cnt{position:absolute;right:-4px;top:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:linear-gradient(154deg,#ff9466,#f2709e);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.top .ic{position:relative}
+.sig{position:absolute;right:10px;top:10px;color:var(--muted)}
+.emj{position:absolute;right:8px;top:8px;font-size:18px}
+.vt .avw .hb{right:-3px;bottom:-3px}
+.msgh{display:flex;align-items:center;gap:8px;margin-top:18px;font-size:13px;color:var(--muted)}.msgh b{color:var(--ink);font-weight:600}
+.msg{display:inline-block;max-width:270px;margin-top:6px;padding:10px 14px;border-radius:6px 18px 18px 18px;background:#ffffffb8;box-shadow:inset 0 0 0 1.5px #ffffffe6;font-size:15px;line-height:21px}
+.mine{display:flex;justify-content:flex-end;margin-top:14px}.mine span{padding:10px 14px;border-radius:18px 18px 6px 18px;background:var(--accent);color:#fff;font-size:15px;line-height:21px}
+.sysl{text-align:center;font-size:13px;color:var(--muted);margin-top:18px}
+.stage{position:relative;flex:1;min-height:0;margin-top:12px;border-radius:22px;background:#ffffff80;box-shadow:inset 0 0 0 1.5px #ffffffe6,0 8px 24px rgba(60,50,140,.07);display:grid;place-items:center;padding:10px}
+.slide{width:100%;aspect-ratio:16/9;border-radius:14px;background:#fff;box-shadow:0 6px 18px rgba(60,50,140,.10);padding:14px 16px;display:flex;flex-direction:column}
+.slide b{font-size:13px;font-weight:700}
+.opts3{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.opts3 div{position:relative;border-radius:10px;background:#f5f3fa;display:grid;place-items:center}.opts3 small{position:absolute;left:8px;top:6px;font-size:9px;font-weight:600;color:var(--muted)}.opts3 i{width:34px;height:34px}
+.expand{position:absolute;right:12px;bottom:12px;width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(60,50,140,.12)}
+.film{display:flex;justify-content:space-between;margin-top:12px;flex:none}.film .av{width:52px;height:52px;border-radius:18px;font-size:13px}.film .av.on{box-shadow:0 0 0 2.5px var(--accent)}
+.lmic{width:36px;height:36px;border-radius:50%;background:#ffffff1f;display:grid;place-items:center;color:#fff}
+.sbox{padding:22px 18px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid #5b5cf033;border-top-color:var(--accent);margin-bottom:10px}
+.rt{width:48px;height:48px;border-radius:50%;background:#ffffffc7;box-shadow:inset 0 0 0 1.5px #ffffffe6,0 6px 18px rgba(60,50,140,.08);display:grid;place-items:center;color:var(--ink)}
+.handbtn.up{background:var(--accent);color:#fff}
+.strip.m0,.cbar.m0{margin-top:0}
+.tray .top{margin-bottom:0}
+.tray .thumb i{background:#ffffffd9}
+.ggrid{grid-template-columns:repeat(4,52px);justify-content:space-between;gap:14px 0}.gt{white-space:nowrap}
+.oldshot{width:390px;height:844px;border-radius:40px;display:block}
+.step h2{white-space:normal;flex-wrap:wrap}
+.rules li b{color:var(--ink)}
+.note .bg{margin-top:14px;padding-top:12px;border-top:1px dashed currentColor;opacity:.75}</style></head><body><svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="back" viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></symbol>
+<symbol id="share" viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+<symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M18 14.2c2.2.5 3.5 2.3 3.5 4.8"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4.5 4.5 8.5-10"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2c.9 5.6 4.4 9.1 10 10-5.6.9-9.1 4.4-10 10-.9-5.6-4.4-9.1-10-10 5.6-.9 9.1-4.4 10-10z"/></symbol><symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="18.5" cy="12" r="1.75"/></symbol><symbol id="i-micoff" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M3.5 3.5l17 17"/></symbol><symbol id="i-camoff" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="3"/><path d="m15.5 10.5 5-3v9l-5-3M3.5 3.5l17 17"/></symbol><symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4zM15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/></symbol><symbol id="i-hang" viewBox="0 0 24 24"><path d="M3.5 14.2c0-1.5.3-2.7 1-3.3 3.8-3 11.2-3 15 0 .7.6 1 1.8 1 3.3 0 .8-.7 1.3-1.5 1.1l-3-.8c-.6-.2-1-.7-1-1.3v-1.7a11 11 0 0 0-6 0v1.7c0 .6-.4 1.1-1 1.3l-3 .8c-.8.2-1.5-.3-1.5-1.1z"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V17A2.5 2.5 0 0 1 4 14.5v-8A2.5 2.5 0 0 1 6.5 4z"/></symbol><symbol id="i-hand" viewBox="0 0 24 24"><path d="M8.5 12V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5V4a1.5 1.5 0 0 1 3 0v7m0-5.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 6.5-6 6.5-2.6 0-4.1-1.2-5.4-3.4L4.3 14.2a1.5 1.5 0 0 1 2.5-1.6l1.7 2.2"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="13" rx="3"/><path d="M12 14.5V8.5m-2.5 2.5L12 8.5l2.5 2.5M8.5 21h7"/></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5.5 18.5C5 10.5 10 5.5 19.5 4.5c.5 9-4 14.5-11 14.5-1.1 0-2.1-.2-3-.5zM5.5 18.5l6.5-7"/></symbol><symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol><symbol id="x-poll" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></symbol><symbol id="x-q" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.2 1-1.2 1.9M12 17h.01"/></symbol><symbol id="x-music" viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol><symbol id="x-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol><symbol id="x-up" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></symbol><symbol id="x-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol><symbol id="x-next" viewBox="0 0 24 24"><path d="M6 6v12l9-6zM18 6v12"/></symbol><linearGradient id="zg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b5cf0"/><stop offset="1" stop-color="#f2709e"/></linearGradient><symbol id="x-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.500a2 2 0 0 0 4 0"/></symbol><symbol id="x-vib" viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="16" rx="2.5"/><path d="M4.5 9v6M19.500 9v6M2 10.500v3M22 10.500v3"/></symbol><symbol id="x-note" viewBox="0 0 24 24"><rect x="3.500" y="6" width="17" height="12" rx="3.500"/><path d="M7.500 10.500h6M7.500 13.500h9"/></symbol><symbol id="x-unfold" viewBox="0 0 24 24"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></symbol><symbol id="x-fold" viewBox="0 0 24 24"><path d="m8 5 4 4 4-4M8 19l4-4 4 4"/></symbol><symbol id="x-grip" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></symbol><symbol id="x-pen" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L16 5a2 2 0 0 1 3 3L8.5 18.500z"/></symbol><symbol id="x-bin" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></symbol><symbol id="x-sort" viewBox="0 0 24 24"><path d="M7 5v14m0 0-3-3m3 3 3-3M17 19V5m0 0-3 3m3-3 3 3"/></symbol><symbol id="x-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="x-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="3"/><path d="m15.5 10.5 5-3v9l-5-3"/></symbol><symbol id="x-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="x-book" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M8.500 13.500l2.500 2.500 4.500-5"/></symbol><symbol id="x-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="x-lock" viewBox="0 0 24 24"><rect x="5" y="10.500" width="14" height="9.500" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/></symbol><symbol id="x-ticket" viewBox="0 0 24 24"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5v2.250a2.250 2.250 0 0 0 0 4.500V16.500a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 16.500v-2.250a2.250 2.250 0 0 0 0-4.500z"/><path d="M14 6.500v11" stroke-dasharray="1.6 2.2"/></symbol><symbol id="x-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.600"/><path d="M12 3.500v2M12 18.500v2M3.500 12h2M18.500 12h2M6 6l1.400 1.400M16.600 16.600 18 18M6 18l1.400-1.400M16.600 7.400 18 6"/></symbol><symbol id="x-copy" viewBox="0 0 24 24"><rect x="8.500" y="8.500" width="11" height="11" rx="2.500"/><path d="M15.500 5.500A1.500 1.500 0 0 0 14 4.500H6A1.500 1.500 0 0 0 4.500 6v8A1.500 1.500 0 0 0 5.500 15.500"/></symbol><symbol id="x-once" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700.300l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700-.300l-3 3a4 4 0 0 0 5.700 5.700l1-1"/><circle cx="19" cy="19" r="2.200" fill="currentColor" stroke="none"/></symbol>
+<symbol id="x-send" viewBox="0 0 24 24"><path d="M4.5 11.5 20 4.5 15 20l-3.5-6.5z"/></symbol>
+<symbol id="x-signal" viewBox="0 0 24 24"><path d="M5 19v-3M10 19v-7"/><path d="M15 19V8M20 19V4" opacity=".3"/></symbol>
+<symbol id="x-expand" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/></symbol>
+<symbol id="x-ear" viewBox="0 0 24 24"><path d="M6.6 3.5h3l1.500 4-2 1.400a11 11 0 0 0 6 6l1.400-2 4 1.500v3a2 2 0 0 1-2.200 2A16.500 16.500 0 0 1 4.600 5.700a2 2 0 0 1 2-2.200z"/></symbol>
+<symbol id="x-bt" viewBox="0 0 24 24"><path d="M4.500 14v-2a7.500 7.500 0 0 1 15 0v2M4.500 14h2.500v5H6a1.500 1.500 0 0 1-1.500-1.500zM19.500 14H17v5h1a1.500 1.500 0 0 0 1.500-1.500z"/></symbol>
+<symbol id="x-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="x-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
+<symbol id="x-pin" viewBox="0 0 24 24"><path d="M12 21s6.500-5.600 6.500-11a6.500 6.500 0 0 0-13 0c0 5.400 6.500 11 6.500 11z"/><circle cx="12" cy="10" r="2.500"/></symbol>
+<symbol id="x-repeat" viewBox="0 0 24 24"><path d="M17 3.500 20.500 7 17 10.500M20.500 7H8a4.500 4.500 0 0 0-4.500 4.500M7 20.500 3.500 17 7 13.500M3.500 17H16a4.500 4.500 0 0 0 4.500-4.500"/></symbol>
+<symbol id="x-video" viewBox="0 0 24 24"><rect x="3" y="6.500" width="12.500" height="11" rx="3"/><path d="m15.500 10.500 5-3v9l-5-3"/></symbol>
+<symbol id="x-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/></symbol>
+<symbol id="x-copy" viewBox="0 0 24 24"><rect x="8.500" y="8.500" width="11" height="11" rx="2.500"/><path d="M15.500 5.500V6M5 15.500h.500M5.500 15.500A1.500 1.500 0 0 1 4.500 14V6A1.500 1.500 0 0 1 6 4.500h8a1.500 1.500 0 0 1 1.500 1.500"/></symbol>
+<symbol id="x-bell" viewBox="0 0 24 24"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 20.500a2 2 0 0 0 4 0"/></symbol>
+<symbol id="x-mail" viewBox="0 0 24 24"><rect x="3.500" y="5.500" width="17" height="13" rx="3"/><path d="m4.500 7.500 7.500 6 7.500-6"/></symbol>
+<symbol id="x-phone" viewBox="0 0 24 24"><path d="M6.6 3.5h3l1.500 4-2 1.400a11 11 0 0 0 6 6l1.400-2 4 1.500v3a2 2 0 0 1-2.200 2A16.500 16.500 0 0 1 4.600 5.700a2 2 0 0 1 2-2.200z"/></symbol>
+</defs></svg><h1 class="page-title">Flow 5 · Changing a meeting</h1><p class="page-sub">Zorra · an upcoming meeting’s page and what a host or an invitee can change. Joshua hosts unless a screen is tagged otherwise.</p><p class="page-sub">Mock date: Thu 3 Dec 2026.</p><main class="flow"><section class="step" id="s1"><h2>1 · Your meeting <span class="tag">Joshua</span><span class="tag quiet">Host</span></h2><div class="phone"><div class="sb"><span>9:41</span><i></i><span></span></div><div class="body"><div class="top"><svg class="i " width="24" height="24"><use href="#back"></use></svg><div class="ic"><svg class="i solid" width="22" height="22"><use href="#i-more"></use></svg></div></div><div style="display:flex;align-items:center;gap:12px;margin-top:14px"><span class="av l" style="background:#d3cdfc">JO</span><div><div class="t" style="font-size:15px;font-weight:600">You</div><div class="meta">Host</div></div></div><div class="title" style="margin-top:20px">Brand review</div><p class="text" style="margin-top:8px;color:#4a475a">Weekly check on the rebrand: logo, pricing page, launch date.</p><div class="label">When</div><div class="card"><div class="row"><div class="g"><div class="t">Thu 10 Dec</div><div class="meta">10:00 – 10:45 · Weekly on Thursdays</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div><div class="label">People</div><div class="card"><div class="row"><span class="astk"><span class="av" style="background:#fbd3bf">AO</span><span class="av" style="background:#bfdcf7">TB</span><span class="av" style="background:#c0e6d3">FA</span><span class="av" style="background:#f7c9de">KC</span><span class="av" style="background:#bfdcf7">D</span><span class="av" style="background:#eceaf5;color:var(--muted)">+1</span></span><div class="g"><div class="t" style="font-weight:400">4 of 6 coming</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div><div class="label sp"><span>Topics</span><span class="tlink" style="font-size:13px">Edit</span></div><div class="card"><div class="row sm"><span class="n">1</span><div class="g"><div class="t">Logo shortlist</div></div></div><div class="row sm"><span class="n">2</span><div class="g"><div class="t">Pricing tiers</div></div></div><div class="row sm"><span class="n">3</span><div class="g"><div class="t">Launch date</div></div></div></div><div class="card" style="margin-top:22px"><div class="row sm"><span class="mini"><svg class="i " width="18" height="18"><use href="#x-bell"></use></svg></span><div class="g"><div class="t" style="font-weight:400">When it starts</div></div><span class="meta">Ring</span><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div><div class="row sm"><span class="mini"><svg class="i " width="18" height="18"><use href="#i-link"></use></svg></span><div class="g"><div class="t" style="font-weight:400">zorra.app/m/brv-4pq-u7d</div></div><span class="pillb">Copy</span></div></div></div><div class="homebar"></div></div><div class="note"><p>One layout for every upcoming meeting, whoever is looking: who, the name, what it’s for, When, People, Topics, then “When it starts” and the link. The big button appears only when it’s time. Hosts get Edit beside Topics.</p><p class="bg"><b>Background.</b> Detail from before the last redraw. Where it disagrees with the lines above or the picture, ignore it.</p><p><b>Stores / decides:</b> the page a host lands on when they tap a meeting they made that has not started. It is the “Review and send” card from Flow 1, now live: when, who, agenda. Each row opens the thing it shows, so the first row moves the time, the second opens Who’s coming and the third opens the agenda. Move the time, Share link or QR, Rename and Cancel sit under More (see States).</p><p><b>Coming up</b> lists the three dates after the one in the card. Tapping a date opens this same page with that date in the first row. Back returns here. A date in Coming up shows a second line only when it differs from the series (someone skipping, a moved date).</p><p><b>Decided (Flows 1 and 3):</b> only the host changes a meeting. Phones ring for people who accepted. Accepting a repeating meeting covers the series, and anyone can skip a single date.</p><p class="proposal"><b>Proposal, awaiting Joshua:</b> this is the host page for every meeting. Flow 2’s “It’s a meeting” page (two people, People listed inline) is its two-person form. Open question: should that page change to this layout?</p><p class="a11y">Accessible names: Back; More; You’re hosting; Thursday 3 December, 10:00 to 10:45, weekly on Thursdays, change the time; 4 coming, 1 no reply, who’s coming; Agenda, 3 topics, 45 minutes; Thursday 10 December, Femi is skipping.</p></div></section><section class="step" id="s2"><h2>2 · A meeting starting soon <span class="tag">Joshua</span><span class="tag quiet">Host</span></h2><div class="phone"><div class="sb"><span>9:41</span><i></i><span></span></div><div class="body"><div class="top"><svg class="i " width="24" height="24"><use href="#back"></use></svg><div class="ic"><svg class="i solid" width="22" height="22"><use href="#i-more"></use></svg></div></div><div style="display:flex;align-items:center;gap:12px;margin-top:14px"><span class="av l" style="background:#d3cdfc">JO</span><div><div class="t" style="font-size:15px;font-weight:600">You</div><div class="meta">Host</div></div></div><div class="title" style="margin-top:20px">Launch plan</div><div class="label">When</div><div class="card"><div class="row"><div class="g"><div class="t">Today</div><div class="meta">10:00 – 10:30</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div><div class="label">People</div><div class="card"><div class="row"><span class="astk"><span class="av" style="background:#fbd3bf">AO</span><span class="av" style="background:#bfdcf7">TB</span><span class="av" style="background:#bfdcf7">DN</span><span class="av" style="background:#d3cdfc">BA</span><span class="av" style="background:#c0e6d3">TO</span></span><div class="g"><div class="t" style="font-weight:400">5 coming</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div><div class="label sp"><span>Topics</span><span class="tlink" style="font-size:13px">Edit</span></div><div class="card"><div class="row sm"><span class="n">1</span><div class="g"><div class="t">Launch date</div></div></div><div class="row sm"><span class="n">2</span><div class="g"><div class="t">Press list</div></div></div><div class="row sm"><span class="n">3</span><div class="g"><div class="t">Open questions</div></div></div></div><div class="card" style="margin-top:22px"><div class="row sm"><span class="mini"><svg class="i " width="18" height="18"><use href="#x-bell"></use></svg></span><div class="g"><div class="t" style="font-weight:400">When it starts</div></div><span class="meta">Ring</span><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div><div class="row sm"><span class="mini"><svg class="i " width="18" height="18"><use href="#i-link"></use></svg></span><div class="g"><div class="t" style="font-weight:400">zorra.app/m/k7f-2qd-x9p</div></div><span class="pillb">Copy</span></div></div></div><div class="foot fade"><span class="btn big">Start now</span></div><div class="homebar"></div></div><div class="note"><p>The same page twenty minutes before: Start now appears at the bottom. Everyone else sees Join.</p></div></section><section class="step" id="s3"><h2>3 · How you’re alerted <span class="tag">Femi</span></h2><div class="phone"><div class="sb"><span>9:41</span><i></i><span></span></div><div class="body" style="opacity:.4"><div class="top"><svg class="i " width="24" height="24"><use href="#back"></use></svg><div class="ic"><svg class="i solid" width="22" height="22"><use href="#i-more"></use></svg></div></div><div style="display:flex;align-items:center;gap:12px;margin-top:14px"><span class="av l" style="background:#c0e6d3">FA</span><div><div class="t" style="font-size:15px;font-weight:600">Femi Adeyemi</div><div class="meta">Host</div></div></div><div class="title" style="margin-top:20px">Choir planning</div><div class="label">When</div><div class="card"><div class="row"><div class="g"><div class="t">Today</div><div class="meta">18:00 – 19:00 · Weekly on Thursdays</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div><div class="label">People</div><div class="card"><div class="row"><span class="astk"><span class="av" style="background:#c0e6d3">FA</span><span class="av" style="background:#d3cdfc">JO</span><span class="av" style="background:#bfdcf7">DN</span><span class="av" style="background:#d3cdfc">BA</span></span><div class="g"><div class="t" style="font-weight:400">5 coming · 2 no reply</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div><div class="label">Topics</div><div class="card"><div class="row sm"><span class="n">1</span><div class="g"><div class="t">Carol service</div></div></div><div class="row sm"><span class="n">2</span><div class="g"><div class="t">New hymns</div></div></div><div class="row sm"><span class="n">3</span><div class="g"><div class="t">Hall booking</div></div></div></div><div class="card" style="margin-top:22px"><div class="row sm"><span class="mini"><svg class="i " width="18" height="18"><use href="#x-bell"></use></svg></span><div class="g"><div class="t" style="font-weight:400">When it starts</div></div><span class="meta">Ring</span><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div><div class="row sm"><span class="mini"><svg class="i " width="18" height="18"><use href="#i-link"></use></svg></span><div class="g"><div class="t" style="font-weight:400">zorra.app/m/chp-71x-0pd</div></div><span class="pillb">Copy</span></div></div></div><div class="sheetc"><div class="hd"></div><div class="head" style="margin-bottom:8px">When the meeting starts</div><div class="row" style="padding:12px 0"><span class="tl"><svg class="i" width="20" height="20"><use href="#x-bell"></use></svg></span><div class="g"><div class="t" style="font-weight:500">Ring</div></div><span class="radio on"></span></div><div class="row" style="padding:12px 0"><span class="tl"><svg class="i" width="20" height="20"><use href="#x-vib"></use></svg></span><div class="g"><div class="t" style="font-weight:500">Vibrate</div></div><span class="radio"></span></div><div class="row" style="padding:12px 0"><span class="tl"><svg class="i" width="20" height="20"><use href="#x-note"></use></svg></span><div class="g"><div class="t" style="font-weight:500">Notification only</div></div><span class="radio"></span></div></div><div class="homebar"></div></div><div class="note"><p>“When it starts” opens Ring, Vibrate or Notification only. This replaces the ring-mode pill tabs.</p></div></section><section class="step" id="s4"><h2>4 · Who’s coming <span class="tag">Joshua</span><span class="tag quiet">Host</span></h2><div class="phone"><div class="sb"><span>9:41</span><i></i><span></span></div><div class="body"><div class="top"><svg class="i " width="24" height="24"><use href="#back"></use></svg><div class="ch"><b>People</b><span class="meta">Brand review · Thu 10 Dec</span></div><span class="pillb" style="height:36px;padding:0 14px"><svg class="i " width="16" height="16"><use href="#plus"></use></svg>&nbsp;Add</span></div><div class="label">Coming · 4</div><div class="card"><div class="row"><span class="av" style="width:36px;height:36px;background:#d3cdfc">JO</span><div class="g"><div class="t">Joshua Olalekan</div><div class="meta">You · host</div></div></div><div class="row"><span class="av" style="width:36px;height:36px;background:#fbd3bf">AO</span><div class="g"><div class="t">Ada Okafor</div><div class="meta">ada@northside.ng</div></div></div><div class="row"><span class="av" style="width:36px;height:36px;background:#bfdcf7">TB</span><div class="g"><div class="t">Tunde Bello</div><div class="meta">tunde@bellowork.com</div></div></div><div class="row"><span class="av" style="width:36px;height:36px;background:#f7c9de">KC</span><div class="g"><div class="t">Kemi Coker</div><div class="meta">kemi@cokerfoods.ng</div></div></div></div><div class="label">No reply · 1</div><div class="card"><div class="row"><span class="av" style="width:36px;height:36px;background:#bfdcf7">D</span><div class="g"><div class="t">Dayo</div><div class="meta">dayo.a@mailbox.ng</div></div><span class="pillb">Remind</span></div></div><div class="label">Can’t make it · 1</div><div class="card"><div class="row"><span class="av" style="width:36px;height:36px;background:#c0e6d3">FA</span><div class="g"><div class="t">Femi Adeyemi</div><div class="meta">femi@gracechapel.ng</div></div></div></div></div><div class="homebar"></div></div><div class="note"><p>People is a screen grouped as Coming, No reply and Can’t make it, with each person’s email. The host can Add and Remind. Tapping a person opens their contact card (Flow 6).</p><p class="bg"><b>Background.</b> Detail from before the last redraw. Where it disagrees with the lines above or the picture, ignore it.</p><p><b>Stores / decides:</b> everyone invited, grouped by their answer: Coming, No reply, Can’t come. A row carries a second line only for an exception (see States for each one). The same field as Flow 1 step 2 adds people. Tapping a person opens their actions, where Remove lives (see States).</p><p><b>Adding always stages.</b> “Add Bisi”, or anyone typed into the field, goes into an Adding section first. “Send 1 invite” is the only thing that sends, and it only ever counts invites (see State · After adding).</p><p><b>Decided:</b> only the host adds people; others can suggest. Contacts is Zorra’s own list. Someone with no account can accept as an RSVP, with no ring.</p><p class="proposal"><b>Proposal, awaiting Joshua:</b> a suggestion shows as a card with Add and No thanks; No thanks clears it and the person who suggested is not told. “Remind” sends one extra nudge on top of the automatic reminders: one tap, a toast reading “Sending the reminder” with Undo, then the row reads “Reminded today” and the button goes. A removed person will be told, and their phone will not ring. Open question: should a removed person be told at all?</p><p class="a11y">Accessible names: Back; Email, name, tag or phone, search field; Bisi Alade, suggested by Femi; No thanks; Add Bisi; Ada Okafor, coming, opens actions; Femi Adeyemi, coming, skipping Thursday 10 December; dayo@fieldnote.studio, invited 27 November, no reply; Remind dayo@fieldnote.studio.</p></div></section><section class="step" id="s5"><h2>5 · Reschedule <span class="tag">Joshua</span><span class="tag quiet">Host</span></h2><div class="phone"><div class="sb"><span>9:41</span><i></i><span></span></div><div class="body" style="opacity:.4"><div class="top"><svg class="i " width="24" height="24"><use href="#back"></use></svg><div class="ic"><svg class="i solid" width="22" height="22"><use href="#i-more"></use></svg></div></div><div style="display:flex;align-items:center;gap:12px;margin-top:14px"><span class="av l" style="background:#d3cdfc">JO</span><div><div class="t" style="font-size:15px;font-weight:600">You</div><div class="meta">Host</div></div></div><div class="title" style="margin-top:20px">Launch plan</div><div class="label">When</div><div class="card"><div class="row"><div class="g"><div class="t">Fri 4 Dec</div><div class="meta">10:00 – 10:30</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div><div class="label">People</div><div class="card"><div class="row"><span class="astk"><span class="av" style="background:#fbd3bf">AO</span><span class="av" style="background:#bfdcf7">TB</span><span class="av" style="background:#bfdcf7">DN</span><span class="av" style="background:#d3cdfc">BA</span><span class="av" style="background:#c0e6d3">TO</span></span><div class="g"><div class="t" style="font-weight:400">5 coming</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div><div class="label sp"><span>Topics</span><span class="tlink" style="font-size:13px">Edit</span></div><div class="card"><div class="row sm"><span class="n">1</span><div class="g"><div class="t">Launch date</div></div></div><div class="row sm"><span class="n">2</span><div class="g"><div class="t">Press list</div></div></div><div class="row sm"><span class="n">3</span><div class="g"><div class="t">Open questions</div></div></div></div><div class="card" style="margin-top:22px"><div class="row sm"><span class="mini"><svg class="i " width="18" height="18"><use href="#x-bell"></use></svg></span><div class="g"><div class="t" style="font-weight:400">When it starts</div></div><span class="meta">Ring</span><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div><div class="row sm"><span class="mini"><svg class="i " width="18" height="18"><use href="#i-link"></use></svg></span><div class="g"><div class="t" style="font-weight:400">zorra.app/m/k7f-2qd-x9p</div></div><span class="pillb">Copy</span></div></div></div><div class="sheetc"><div class="hd"></div><div style="display:flex;justify-content:space-between;align-items:center"><div><div class="head">Reschedule</div></div><span class="tlink">Cancel</span></div><div style="margin-top:6px"><div class="row sm"><div class="g"><div class="t" style="font-weight:400">Date</div></div><span class="t" style="font-weight:500;font-size:14px;color:var(--accent-text)">Mon 7 Dec</span><span style="display:inline-flex;color:var(--faint);margin-left:2px"><svg class="i " width="14" height="14" style="transform:rotate(90deg)"><use href="#chev"></use></svg></span></div><div class="row sm"><div class="g"><div class="t" style="font-weight:400">Starts</div></div><span class="t" style="font-weight:500;font-size:14px;color:var(--accent-text)">10:00</span><span style="display:inline-flex;color:var(--faint);margin-left:2px"><svg class="i " width="14" height="14" style="transform:rotate(90deg)"><use href="#chev"></use></svg></span></div><div class="row sm" style="border:0"><div class="g"><div class="t" style="font-weight:400">Ends</div></div><span class="t" style="font-weight:500;font-size:14px;color:var(--accent-text)">10:30</span><span style="display:inline-flex;color:var(--faint);margin-left:2px"><svg class="i " width="14" height="14" style="transform:rotate(90deg)"><use href="#chev"></use></svg></span></div></div><div class="card" style="background:#f4f2fa;box-shadow:none;padding:12px 16px;margin-top:10px;min-height:52px"><p class="text" style="color:var(--faint)">Add a note</p></div><span class="btn big " style="margin-top:14px;box-shadow:none">Reschedule</span></div><div class="homebar"></div></div><div class="note"><p>For a host, tapping When on a one-off meeting opens the time sheet from Flow 1, titled “Reschedule”, with a note they can add. The button is grey until the time differs. Reschedule is also in the three dots.</p></div></section><section class="step" id="s6"><h2>6 · After rescheduling <span class="tag">Joshua</span><span class="tag quiet">Host</span></h2><div class="phone"><div class="sb"><span>9:41</span><i></i><span></span></div><div class="body"><div class="top"><svg class="i " width="24" height="24"><use href="#back"></use></svg><div class="ic"><svg class="i solid" width="22" height="22"><use href="#i-more"></use></svg></div></div><div style="display:flex;align-items:center;gap:12px;margin-top:14px"><span class="av l" style="background:#d3cdfc">JO</span><div><div class="t" style="font-size:15px;font-weight:600">You</div><div class="meta">Host</div></div></div><div class="title" style="margin-top:20px">Launch plan</div><div class="label">When</div><div class="card"><div class="row"><div class="g"><div class="t">Mon 7 Dec</div><div class="meta">10:00 – 10:30</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div><div class="label">People</div><div class="card"><div class="row"><span class="astk"><span class="av" style="background:#fbd3bf">AO</span><span class="av" style="background:#bfdcf7">TB</span><span class="av" style="background:#bfdcf7">DN</span><span class="av" style="background:#d3cdfc">BA</span><span class="av" style="background:#c0e6d3">TO</span></span><div class="g"><div class="t" style="font-weight:400">0 of 5 coming</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div><div class="label sp"><span>Topics</span><span class="tlink" style="font-size:13px">Edit</span></div><div class="card"><div class="row sm"><span class="n">1</span><div class="g"><div class="t">Launch date</div></div></div><div class="row sm"><span class="n">2</span><div class="g"><div class="t">Press list</div></div></div><div class="row sm"><span class="n">3</span><div class="g"><div class="t">Open questions</div></div></div></div><div class="card" style="margin-top:22px"><div class="row sm"><span class="mini"><svg class="i " width="18" height="18"><use href="#x-bell"></use></svg></span><div class="g"><div class="t" style="font-weight:400">When it starts</div></div><span class="meta">Ring</span><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div><div class="row sm"><span class="mini"><svg class="i " width="18" height="18"><use href="#i-link"></use></svg></span><div class="g"><div class="t" style="font-weight:400">zorra.app/m/k7f-2qd-x9p</div></div><span class="pillb">Copy</span></div></div></div><div class="toastc"><svg class="i " width="16" height="16"><use href="#i-check"></use></svg>Rescheduled<span style="color:#b9b6ff;margin-left:6px">Undo</span></div><div class="homebar"></div></div><div class="note"><p>Back on the meeting with the new time. Everyone is asked again, so People reads “0 of 5 coming”. Undo is offered for about eight seconds, before anyone is told.</p></div></section><section class="step" id="s7"><h2>7 · A repeating meeting <span class="tag">Joshua</span><span class="tag quiet">Host</span></h2><div class="phone"><div class="sb"><span>9:41</span><i></i><span></span></div><div class="body"><div class="top"><svg class="i " width="24" height="24"><use href="#back"></use></svg><div class="ch"><b>Brand review</b><span class="meta">Weekly on Thursdays</span></div><span style="width:40px"></span></div><div class="label">Coming up</div><div class="card"><div class="row"><div class="g"><div class="t">Thu 10 Dec</div><div class="meta">10:00 – 10:45</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div><div class="row"><div class="g"><div class="t">Thu 17 Dec</div><div class="meta">10:00 – 10:45</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div><div class="row"><div class="g"><div class="t">Thu 24 Dec</div><div class="meta">10:00 – 10:45</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div><div class="row"><div class="g"><div class="t">Thu 31 Dec</div><div class="meta">10:00 – 10:45</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div><div class="row" style="border:0"><div class="g"><div class="t">Thu 7 Jan</div><div class="meta">10:00 – 10:45</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div></div><div class="homebar"></div></div><div class="note"><p>Tapping When on a repeating meeting opens the coming dates.</p></div></section><section class="step" id="s8"><h2>8 · Rescheduling a date <span class="tag">Joshua</span><span class="tag quiet">Host</span></h2><div class="phone"><div class="sb"><span>9:41</span><i></i><span></span></div><div class="body" style="opacity:.4;"><div class="top"><svg class="i " width="24" height="24"><use href="#back"></use></svg><div class="ch"><b>Brand review</b><span class="meta">Weekly on Thursdays</span></div><span style="width:40px"></span></div><div class="label">Coming up</div><div class="card"><div class="row"><div class="g"><div class="t">Thu 10 Dec</div><div class="meta">10:00 – 10:45</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div><div class="row" style="border:0"><div class="g"><div class="t">Thu 17 Dec</div><div class="meta">10:00 – 10:45</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div></div><div class="sheetc"><div class="hd"></div><div style="display:flex;justify-content:space-between;align-items:center"><div><div class="head">Reschedule</div><div class="meta">Thu 10 Dec</div></div><span class="tlink">Cancel</span></div><div style="margin-top:6px"><div class="row sm"><div class="g"><div class="t" style="font-weight:400">Date</div></div><span class="t" style="font-weight:500;font-size:14px;color:var(--accent-text)">Fri 11 Dec</span><span style="display:inline-flex;color:var(--faint);margin-left:2px"><svg class="i " width="14" height="14" style="transform:rotate(90deg)"><use href="#chev"></use></svg></span></div><div class="row sm"><div class="g"><div class="t" style="font-weight:400">Starts</div></div><span class="t" style="font-weight:500;font-size:14px;color:var(--accent-text)">10:00</span><span style="display:inline-flex;color:var(--faint);margin-left:2px"><svg class="i " width="14" height="14" style="transform:rotate(90deg)"><use href="#chev"></use></svg></span></div><div class="row sm" style="border:0"><div class="g"><div class="t" style="font-weight:400">Ends</div></div><span class="t" style="font-weight:500;font-size:14px;color:var(--accent-text)">10:45</span><span style="display:inline-flex;color:var(--faint);margin-left:2px"><svg class="i " width="14" height="14" style="transform:rotate(90deg)"><use href="#chev"></use></svg></span></div></div><div style="margin-top:6px;border-top:1px solid #eeecf4"><div class="row sm"><div class="g"><div class="t" style="font-weight:400">This date</div></div><span class="radio on"></span></div><div class="row sm" style="border:0"><div class="g"><div class="t" style="font-weight:400">This and every date after</div></div><span class="radio"></span></div></div><div class="card" style="background:#f4f2fa;box-shadow:none;padding:12px 16px;margin-top:10px;min-height:52px"><p class="text" style="color:var(--faint)">Add a note</p></div><span class="btn big " style="margin-top:14px;box-shadow:none">Reschedule</span><div style="text-align:center;margin-top:14px"><span class="tlink" style="color:#cc353b">Cancel this date</span></div></div><div class="homebar"></div></div><div class="note"><p>Tapping a date opens the same sheet with two choices: this date, or this and every date after. “Cancel this date” is a red link under the button.</p></div></section><section class="step" id="s9"><h2>9 · What an invitee sees <span class="tag">Femi</span></h2><div class="phone"><div class="sb"><span>9:41</span><i></i><span></span></div><div class="body"><div class="top"><svg class="i " width="24" height="24"><use href="#back"></use></svg><div class="ic"><svg class="i solid" width="22" height="22"><use href="#i-more"></use></svg></div></div><div style="display:flex;align-items:center;gap:12px;margin-top:14px"><span class="av l" style="background:#c0e6d3">FA</span><div><div class="t" style="font-size:15px;font-weight:600">Femi Adeyemi</div><div class="meta">Host</div></div></div><div class="title" style="margin-top:20px">Choir planning</div><div class="label">When</div><div class="card"><div class="row"><div class="g"><div class="t">Today</div><div class="meta">18:00 – 19:00 · Weekly on Thursdays</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div><div class="label">People</div><div class="card"><div class="row"><span class="astk"><span class="av" style="background:#c0e6d3">FA</span><span class="av" style="background:#d3cdfc">JO</span><span class="av" style="background:#bfdcf7">DN</span><span class="av" style="background:#d3cdfc">BA</span></span><div class="g"><div class="t" style="font-weight:400">5 coming · 2 no reply</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div><div class="label">Topics</div><div class="card"><div class="row sm"><span class="n">1</span><div class="g"><div class="t">Carol service</div></div></div><div class="row sm"><span class="n">2</span><div class="g"><div class="t">New hymns</div></div></div><div class="row sm"><span class="n">3</span><div class="g"><div class="t">Hall booking</div></div></div></div><div class="card" style="margin-top:22px"><div class="row sm"><span class="mini"><svg class="i " width="18" height="18"><use href="#x-bell"></use></svg></span><div class="g"><div class="t" style="font-weight:400">When it starts</div></div><span class="meta">Ring</span><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div><div class="row sm"><span class="mini"><svg class="i " width="18" height="18"><use href="#i-link"></use></svg></span><div class="g"><div class="t" style="font-weight:400">zorra.app/m/chp-71x-0pd</div></div><span class="pillb">Copy</span></div></div></div><div class="homebar"></div></div><div class="note"><p>The invitee sees the same page with “Host” under the host’s name, no Edit, and the same alert and link rows. The three dots hold Can’t make it and Leave the series.</p><p class="bg"><b>Background.</b> Detail from before the last redraw. Where it disagrees with the lines above or the picture, ignore it.</p><p><b>Stores / decides:</b> Femi’s meeting page from Flow 3 step 2, after the move, in the same order as before: the note is the only new thing, placed between the host line and Ring mode. It says the new time and carries Joshua’s message; it shows only when the host wrote one. The moved date’s row in Coming up reads “Moved from Thu 3 Dec” until that date has passed, so it still makes sense once the note is gone. Skip is the button he already knows. A date shows a second line only when it differs from the series. “Your default” shows beside Ring mode only when this meeting differs from it. The “Ringing is on for this phone” line under Ring mode is left out of this drawing for room; the agenda row scrolls below.</p><p><b>Decided (Flow 3):</b> an invitee can skip one date or decline the series, and can undo a skip.</p><p class="proposal"><b>Proposal, awaiting Joshua:</b> a date Femi had already skipped stays skipped if it moves; he is still told and can undo. If he skips the moved date, Joshua sees it on Who’s coming and gets one quiet notice, not a ring. Someone invited by email with no account gets the same note by email, with the new time, the time zone and the same Join link.</p><p class="a11y">Accessible names: Accepted; Brand review; hosted by Joshua Olalekan, 6 people; Moved to Friday 4 December, 10:00; message from Joshua; Ring mode, Ring, selected; Friday 4 December, moved from Thursday 3 December; Skip Friday 4 December; Undo skip, Thursday 10 December.</p></div></section><section class="step" id="s10"><h2>10 · Skipping a date <span class="tag">Femi</span></h2><div class="phone"><div class="sb"><span>9:41</span><i></i><span></span></div><div class="body"><div class="top"><svg class="i " width="24" height="24"><use href="#back"></use></svg><div class="ch"><b>Choir planning</b><span class="meta">Weekly on Thursdays</span></div><span style="width:40px"></span></div><div class="label">Coming up</div><div class="card"><div class="row"><div class="g"><div class="t">Today</div><div class="meta">18:00 – 19:00</div></div><span class="pillb">Skip</span></div><div class="row"><div class="g"><div class="t" style="color:var(--muted)">Thu 10 Dec</div><div class="meta">You’re skipping this one</div></div><span class="tlink" style="font-size:13px">Undo</span></div><div class="row"><div class="g"><div class="t">Thu 17 Dec</div><div class="meta">18:00 – 19:00</div></div><span class="pillb">Skip</span></div><div class="row"><div class="g"><div class="t">Thu 24 Dec</div><div class="meta">18:00 – 19:00</div></div><span class="pillb">Skip</span></div><div class="row"><div class="g"><div class="t">Thu 31 Dec</div><div class="meta">18:00 – 19:00</div></div><span class="pillb">Skip</span></div></div><div style="margin-top:22px;text-align:center"><span class="tlink" style="color:#cc353b">Leave this meeting</span></div></div><div class="homebar"></div></div><div class="note"><p>Tapping When on a repeating meeting opens the coming dates. Skip is one tap and can be undone; Leave this meeting is at the bottom.</p></div></section><section class="step" id="s11"><h2>11 · The three dots <span class="tag">Joshua</span><span class="tag quiet">Host</span></h2><div class="phone"><div class="sb"><span>9:41</span><i></i><span></span></div><div class="body"><div class="top"><svg class="i " width="24" height="24"><use href="#back"></use></svg><div class="ic"><svg class="i solid" width="22" height="22"><use href="#i-more"></use></svg></div></div><div style="display:flex;align-items:center;gap:12px;margin-top:14px"><span class="av l" style="background:#d3cdfc">JO</span><div><div class="t" style="font-size:15px;font-weight:600">You</div><div class="meta">Host</div></div></div><div class="title" style="margin-top:20px">Launch plan</div><div class="label">When</div><div class="card"><div class="row"><div class="g"><div class="t">Fri 4 Dec</div><div class="meta">10:00 – 10:30</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div><div class="label">People</div><div class="card"><div class="row"><span class="astk"><span class="av" style="background:#fbd3bf">AO</span><span class="av" style="background:#bfdcf7">TB</span><span class="av" style="background:#bfdcf7">DN</span><span class="av" style="background:#d3cdfc">BA</span><span class="av" style="background:#c0e6d3">TO</span></span><div class="g"><div class="t" style="font-weight:400">5 coming</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div><div class="label sp"><span>Topics</span><span class="tlink" style="font-size:13px">Edit</span></div><div class="card"><div class="row sm"><span class="n">1</span><div class="g"><div class="t">Launch date</div></div></div><div class="row sm"><span class="n">2</span><div class="g"><div class="t">Press list</div></div></div><div class="row sm"><span class="n">3</span><div class="g"><div class="t">Open questions</div></div></div></div><div class="card" style="margin-top:22px"><div class="row sm"><span class="mini"><svg class="i " width="18" height="18"><use href="#x-bell"></use></svg></span><div class="g"><div class="t" style="font-weight:400">When it starts</div></div><span class="meta">Ring</span><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div><div class="row sm"><span class="mini"><svg class="i " width="18" height="18"><use href="#i-link"></use></svg></span><div class="g"><div class="t" style="font-weight:400">zorra.app/m/k7f-2qd-x9p</div></div><span class="pillb">Copy</span></div></div></div><div class="menu" style="top:104px"><div><span>Rename</span></div><div><span>Copy link</span></div><div><span>Reschedule</span></div><div><span style="color:#cc353b">Cancel meeting</span></div></div><div class="homebar"></div></div><div class="note"><p>For a host: Rename, Copy link, Reschedule and Cancel meeting. Cancel is red.</p></div></section><section class="step" id="s12"><h2>12 · Cancel meeting <span class="tag">Joshua</span><span class="tag quiet">Host</span></h2><div class="phone"><div class="sb"><span>9:41</span><i></i><span></span></div><div class="body" style="opacity:.4"><div class="top"><svg class="i " width="24" height="24"><use href="#back"></use></svg><div class="ic"><svg class="i solid" width="22" height="22"><use href="#i-more"></use></svg></div></div><div style="display:flex;align-items:center;gap:12px;margin-top:14px"><span class="av l" style="background:#d3cdfc">JO</span><div><div class="t" style="font-size:15px;font-weight:600">You</div><div class="meta">Host</div></div></div><div class="title" style="margin-top:20px">Launch plan</div><div class="label">When</div><div class="card"><div class="row"><div class="g"><div class="t">Fri 4 Dec</div><div class="meta">10:00 – 10:30</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div><div class="label">People</div><div class="card"><div class="row"><span class="astk"><span class="av" style="background:#fbd3bf">AO</span><span class="av" style="background:#bfdcf7">TB</span><span class="av" style="background:#bfdcf7">DN</span><span class="av" style="background:#d3cdfc">BA</span><span class="av" style="background:#c0e6d3">TO</span></span><div class="g"><div class="t" style="font-weight:400">5 coming</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div><div class="label sp"><span>Topics</span><span class="tlink" style="font-size:13px">Edit</span></div><div class="card"><div class="row sm"><span class="n">1</span><div class="g"><div class="t">Launch date</div></div></div><div class="row sm"><span class="n">2</span><div class="g"><div class="t">Press list</div></div></div><div class="row sm"><span class="n">3</span><div class="g"><div class="t">Open questions</div></div></div></div><div class="card" style="margin-top:22px"><div class="row sm"><span class="mini"><svg class="i " width="18" height="18"><use href="#x-bell"></use></svg></span><div class="g"><div class="t" style="font-weight:400">When it starts</div></div><span class="meta">Ring</span><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div><div class="row sm"><span class="mini"><svg class="i " width="18" height="18"><use href="#i-link"></use></svg></span><div class="g"><div class="t" style="font-weight:400">zorra.app/m/k7f-2qd-x9p</div></div><span class="pillb">Copy</span></div></div></div><div class="sheetc"><div class="hd"></div><div class="head">Cancel this meeting?</div><div class="meta" style="margin-top:4px">Launch plan · Fri 4 Dec, 10:00</div><div class="card" style="background:#f4f2fa;box-shadow:none;padding:12px 16px;margin-top:10px;min-height:52px"><p class="text" style="color:var(--faint)">Add a note</p></div><div class="two" style="margin-top:14px"><span class="btn ghost">Keep it</span><span class="btn danger">Cancel meeting</span></div></div><div class="homebar"></div></div><div class="note"><p>The sheet asks once, names the meeting, takes a note, and offers “Keep it” beside the red button. A repeating meeting gets the same two choices as rescheduling. Afterwards the host is back on Meetings with “Cancelled” and Undo.</p></div></section><section class="step" id="s13"><h2>13 · “None of these work” <span class="tag">Ada</span></h2><div class="phone"><div class="sb"><span>9:41</span><i></i><span></span></div><div class="body" style="opacity:.4"><div class="top"><svg class="i " width="24" height="24"><use href="#back"></use></svg><span></span></div><div style="display:flex;align-items:center;gap:12px;margin-top:14px"><span class="av l" style="background:#d3cdfc">JO</span><div><div class="t" style="font-size:15px;font-weight:600">Joshua Olalekan</div><div class="meta">wants to meet · 30 min</div></div></div><div class="title" style="margin-top:20px">Rebrand catch-up</div><p class="text" style="margin-top:8px;color:#4a475a">Talk through the rebrand before the board meets.</p></div><div class="sheetc"><div class="hd"></div><div style="display:flex;justify-content:space-between;align-items:center"><div class="head">None of these work</div><span class="tlink">Cancel</span></div><div class="card" style="background:#f4f2fa;box-shadow:none;padding:14px 16px;margin-top:12px;min-height:72px"><p class="text" style="color:var(--faint)">Add a note</p></div><div class="row" style="padding:12px 0;border:0"><span class="tl"><svg class="i " width="20" height="20"><use href="#cal"></use></svg></span><div class="g"><div class="t" style="font-weight:500">Suggest a time</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div><span class="btn big" style="margin-top:6px;box-shadow:none">Send</span><div style="text-align:center;margin-top:14px"><span class="tlink" style="color:#cc353b">Decline the meeting</span></div></div><div class="homebar"></div></div><div class="note"><p>For someone offered times (Flow 2). A sheet with a note, “Suggest a time”, and Send. “Decline the meeting” is a red link below.</p></div></section><section class="step" id="s14"><h2>14 · What the host gets back <span class="tag">Joshua</span></h2><div class="phone"><div class="sb"><span>9:41</span><i></i><span></span></div><div class="body"><div class="top"><svg class="i " width="24" height="24"><use href="#back"></use></svg><div class="ic"><svg class="i solid" width="22" height="22"><use href="#i-more"></use></svg></div></div><div style="display:flex;align-items:center;gap:12px;margin-top:14px"><span class="av l" style="background:#d3cdfc">JO</span><div><div class="t" style="font-size:15px;font-weight:600">You</div><div class="meta">Host</div></div></div><div class="title" style="margin-top:20px">Rebrand catch-up</div><p class="text" style="margin-top:8px;color:#4a475a">Talk through the rebrand before the board meets.</p><div class="label">When</div><div class="card"><div class="row"><div class="g"><div class="t">Tue 8 Dec</div><div class="meta">09:00 – 12:00 · Ada suggested</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div><div class="row sm addrow" style="border:0"><span class="addic"><svg class="i " width="16" height="16"><use href="#plus"></use></svg></span><div class="g"><span class="tlink" style="font-size:15px">Offer another time</span></div></div></div><div class="card" style="margin-top:12px"><div class="row" style="border:0;align-items:flex-start"><span class="av" style="width:32px;height:32px;font-size:11px;background:#fbd3bf">AO</span><div class="g"><div class="t" style="font-weight:400;white-space:normal;line-height:1.4">Mornings are better for me this week.</div></div></div></div><div class="label">People</div><div class="card"><div class="row" style="border:0"><span class="astk"><span class="av" style="background:#fbd3bf">AO</span></span><div class="g"><div class="t" style="font-weight:400">Ada Okafor</div></div><svg class="i chev" width="18" height="18"><use href="#chev"></use></svg></div></div></div><div class="homebar"></div></div><div class="note"><p>The meeting’s page shows their time and their note. Tapping the time lets the host pick a start, which settles it.</p></div></section></main><h2 class="states-title">States</h2><p class="page-sub">Component states. These pictures are in an older visual style: take the look from the steps above and the behaviour from here. Where a step above disagrees, the step wins.</p><div style="padding:16px 48px"><img src="old_states.png" alt="" style="max-width:1840px;border-radius:24px;display:block"></div><h2 class="states-title">Rules for the developer</h2>
+<div class="rules"><div><h3>Read first: these win</h3><ul>
+<li><b>The three dots</b> hold the rare actions. Host: Rename, Cancel meeting. Invited: Can’t make it, Leave the series. Booked: Reschedule, Cancel booking.</li>
+<li><b>When, for a host</b>, opens the time picker on a one-off meeting, and the coming dates on a repeating one, where tapping a date moves or cancels it.</li>
+<li><b>The faces row</b> ends in a “+1” style bubble when there are more people than fit.</li>
+<li><b>“Remind”</b> is the word for chasing someone who hasn’t replied.</li>
+<li><b>Skipping a date</b> is two taps from the meeting page: When, then Skip.</li>
+<li><b>Where another rule on this page disagrees, this list wins.</b></li>
+<li><b>The word is “Reschedule”</b>, not “Move”.</li>
+<li><b>When the host reschedules, people have to accept again.</b> Earlier answers are cleared. Phones ring only for people who accept the new time. Moving one date of a series asks about that date only; moving the series asks about the series from that date. This replaces the earlier proposal that people who accepted stay accepted.</li>
+<li><b>Undo</b> is offered for about eight seconds after a reschedule or a cancel, before anyone is told. A cancelled meeting cannot be brought back after that.</li>
+<li><b>Buttons name the action only</b>: “Reschedule”, “Cancel meeting”. They do not say how many people are told.</li>
+<li><b>Red</b> marks Cancel wherever it appears: in the menu, as a link, and on the confirm button.</li>
+<li><b>“None of these work”</b>: people can suggest a time of their own. The full rules are in Flow 2.</li>
+<li><b>Not drawn yet</b>: what an invitee sees when asked again after a reschedule, and when a meeting is cancelled.</li></ul></div>
+<div><h3>Who can change what</h3><ul>
+<li><b>Host only:</b> move the time, change the length, cancel, add or remove people, rename, edit the agenda.</li>
+<li><b>Invitees:</b> skip a date, decline the series, undo a skip, suggest someone.</li>
+<li><b>The server checks</b> who is asking on every change; hiding a button is not the rule.</li>
+<li><b>Nothing can be moved or cancelled once its start time has passed.</b> From then it is ended from the room (Flow 4).</li>
+</ul></div>
+<div><h3>Moving</h3><ul>
+<li><b>Every date in a series has a fixed ID,</b> the series plus its position, never the date shown. Skips, moves, cancels, counts and rings all hang off it. The prototype keeps one row per series, so this is new work.</li>
+<li><b>One date:</b> an exception on that ID with its own start and length. The pattern is untouched.</li>
+<li><b>This date and every one after:</b> the old pattern ends on the date before and a new one starts here. Same meeting, people, link and agenda. Later skips follow by position (proposal).</li>
+<li><b>Either choice:</b> the new time must be after the date before and before the date after, checked on the server.</li>
+<li><b>Acceptances carry over</b> (proposal). A skip on a moved date stays a skip.</li>
+<li><b>A time in the past is refused.</b></li>
+</ul></div>
+<div><h3>Cancelling</h3><ul>
+<li><b>One date:</b> a cancelled exception on that date’s ID; the series and everyone’s acceptance stay.</li>
+<li><b>Every one after:</b> the series ends on the last date before. Past meetings, recaps and attendance stay.</li>
+<li><b>Cancelled is final once the Undo has gone</b> (proposal).</li>
+<li><b>The shared link</b> then reads “This meeting was cancelled.” With one date cancelled it reads “Thu 3 Dec is cancelled. The next is Thu 10 Dec.”; with one moved, “Moved to Fri 4 Dec, 10:00.”</li>
+<li><b>The server lets nobody into</b> a cancelled meeting or date.</li>
+</ul></div>
+<div><h3>People</h3><ul>
+<li><b>Added:</b> gets the normal invite from Flow 3. For a repeating meeting, from the next date on.</li>
+<li><b>Removed:</b> taken off every date still to come, told once (proposal), never rung. The removal is recorded, not deleted, so past Attendance stays true.</li>
+<li><b>After removal</b> their invite and Join buttons stop working and their meeting page reads “You’re no longer invited.” The shared link treats them like anyone not invited (Flow 3, “Ask Joshua”) (proposal).</li>
+<li><b>Suggested:</b> stored against the meeting with who suggested; only the host sees it; No thanks deletes it.</li>
+<li><b>Remind:</b> once per person per meeting, checked by the server, only for someone with no reply. Per series or per date is Joshua’s call.</li>
+</ul></div>
+<div><h3>Ringing</h3><ul>
+<li><b>At start time the server works out who to ring</b> from the meeting as it stands then, once per date. A move or cancel needs no separate ring step.</li>
+<li><b>An open app asks the server before it rings.</b> The prototype rings from the browser’s own copy today; change it.</li>
+<li><b>Rung:</b> everyone who accepted, is not skipping that date and has ringing on, Ring or Vibrate (Flow 3 step 2), saved to the account so the server can count it; today it is kept on the phone. Others who are coming get Flow 3’s start-time notice or email.</li>
+<li><b>“Rings 4 people”</b> counts only those people.</li>
+<li><b>A change in the last 10 minutes</b> is allowed and replaces the “10 minutes” alert, not adds to it.</li>
+<li><b>How a ring reaches a closed web app,</b> above all on iPhone: check on device.</li>
+</ul></div>
+<div><h3>Telling people</h3><ul>
+<li><b>A change is saved at the tap; its notices are held by the server for about 8 seconds</b> (the Undo window). Undo is a second request that puts things back and drops them. Inside the last 10 minutes before the start there is no hold. Changes to the same date still being held go out as one notice.</li>
+<li><b>Everyone gets it in the app.</b> Push goes to every phone that allows it. Email goes to people with no account, to anyone with no phone signed up for push, and when a push is rejected.</li>
+<li><b>A newer notice about the same date replaces the older one</b> and is worded from the meeting as it stands when sent.</li>
+<li><b>Told:</b> move, length change, cancel, removed, added; the host, when someone skips a moved date. <b>Not told:</b> rename, agenda edits, someone else’s reminder, people who declined the series (proposal).</li>
+<li><b>A button in an email</b> opens a page that asks once before acting, because mail scanners open links.</li>
+<li><b>Notices never ring.</b> “Email bounced” needs a mail service that reports bounces: check.</li>
+</ul></div>
+<div><h3>Time and clashes</h3><ul>
+<li><b>Stored</b> as the local start time, the meeting’s time zone (fixed when it is made) and the repeat. Each date is worked out from those, so 10:00 stays 10:00 across clock changes.</li>
+<li><b>Shown</b> to each person in their own zone; the weekday and time in a label such as “Thursdays, 10:00” are those of the next date in the viewer’s zone. An email to someone with no account names the zone, as Flow 2 does: “Lagos time (GMT+1)”.</li>
+<li><b>A local time that is skipped or repeated</b> on a clock-change day: decide with the developer.</li>
+<li><b>The clash check covers</b> meetings the host runs, meetings he accepted and is not skipping, and times he has offered, leaving out the meeting being moved.</li>
+<li><b>It runs on the server</b> for the picked date; for every one after it checks the next 8 dates (proposal) and names the first clash.</li>
+<li><b>A clash warns and never blocks.</b></li>
+</ul></div>
+<div><h3>Kept by the server</h3><ul>
+<li><b>Every action</b> (move, cancel, add, remove, remind, skip, accept) <b>is one request.</b> The server checks it, saves it, logs it and makes the notices together. The app never writes the meeting itself; the prototype does today.</li>
+<li><b>Every change is stored:</b> who, when, from what, to what. The “Moved” note and “Cancelled by” line read from that.</li>
+<li><b>Each request says which version of the meeting the screen showed.</b> A host edit against an old version is refused with “This meeting changed. Look again.” A skip, undo or accept always goes through, against the meeting as it now stands.</li>
+<li><b>Each tap carries its own key,</b> so “Try again” never makes the change or the notices twice.</li>
+<li><b>The number on the button is counted again</b> when the change is saved; the toast shows the real number.</li>
+<li><b>No connection:</b> “Sending…” then “Couldn’t send. Try again.” The sheet, choice and message stay. Nothing is queued silently.</li>
+</ul></div>
+<div><h3>Requests (screen 8)</h3><ul>
+<li><b>Each send is a round:</b> its times, when it went, her answer and message. Rounds are kept and shown in order.</li>
+<li><b>Each offered time is a hold kept on the server:</b> held, released or taken. A refusal releases that round’s holds; a new send makes new ones.</li>
+<li><b>Her link always shows the latest round.</b> A pick from an older round is refused and shows “Joshua sent new times”.</li>
+<li><b>A pick is checked against Joshua’s day at that moment.</b> A time that has gone reads “No longer free” (Flow 2).</li>
+<li><b>Picking makes the meeting and its ring on the server at once,</b> not when Joshua next opens the app.</li>
+<li><b>Cancelled</b> with “Cancel request”, already drawn; its holds are released.</li>
+</ul></div>
+<div><h3>Words</h3><ul>
+<li><b>Move</b> = the start changes; never reschedule. <b>Change</b> = only the length.</li>
+<li><b>Cancel</b> is the host’s; <b>Skip</b> and <b>Can’t make it</b> are the invitee’s.</li>
+<li><b>Coming</b> = accepted. <b>Skipping</b> = accepted, but not that date. <b>No reply</b> = invited and silent. <b>Can’t come</b> = declined.</li>
+<li><b>Told,</b> never notified, in anything the user reads.</li>
+</ul></div>
+<div><h3>Not in this pass</h3><ul>
+<li>An invitee asking the host to move a meeting.</li>
+<li>Changing how a meeting repeats (weekly to every two weeks, or stopping the repeat without cancelling).</li>
+<li>Bringing back a cancelled date after the Undo has gone.</li>
+<li>Co-hosts changing a meeting before it starts.</li>
+<li>The agenda editor (Flow 1 step 4 is reused as it is).</li>
+<li>Booking links, and desktop.</li>
+</ul></div>
+</div>
+<script>document.addEventListener('click',function(e){if(e.target.closest('.cta,.pillb,.jump'))return;var r=e.target.closest('.xrow');if(r)r.classList.toggle('open');var s=e.target.closest('.swt');if(s&&!s.getAttribute('onclick'))s.classList.toggle('on');});
+function pOpen(n,i,c){document.getElementById('pname').textContent=n;document.getElementById('pn2').textContent=n.split(' ')[0];var a=document.getElementById('pav');a.textContent=i;a.style.background=c;pBack();document.getElementById('pmain').closest('.phone').classList.add('pop');}
+function pClose(){document.getElementById('pmain').closest('.phone').classList.remove('pop');}
+function pConf(){document.getElementById('pmain').style.display='none';document.getElementById('pconf').style.display='block';}
+function pBack(){document.getElementById('pmain').style.display='block';document.getElementById('pconf').style.display='none';}document.addEventListener("click",function(e){var l=e.target.closest(".label.cl");if(l)l.classList.toggle("shut");});</script></body></html>

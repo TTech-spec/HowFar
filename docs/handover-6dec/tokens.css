@@ -1,0 +1,23 @@
+/* Zorra design tokens, taken from the design study on 6 Dec 2026. */
+:root{--ink:#1f1d2b;--muted:#6f6b80;--faint:#a29eb0;--line:#eceaf2;--bg:#fbfafd;--accent:#5b5cf0;--accent-text:#4546d6;--accent-soft:#eeeefe;--warm:#e8734f;--font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+
+/* The values below are used directly in the drawings. Named here so they are set once. */
+:root{
+  /* type: size/line-height, weight */
+  --type-title:24px/30px; --type-title-weight:600;      /* screen titles */
+  --type-head:17px/24px;  --type-head-weight:600;       /* sheet and card headings */
+  --type-text:15px/23px;                                /* body, row titles */
+  --type-meta:13px/18px;                                /* secondary lines, labels */
+  --type-tab:10px;                                      /* tab bar labels */
+  /* shape */
+  --radius-phone-sheet:32px; --radius-card:22px; --radius-control:999px; --radius-tile:14px;
+  /* layout */
+  --screen-padding:24px; --row-padding:14px; --hit-area:44px; --button-height:50px; --button-small-height:36px;
+  /* colour used for one job each */
+  --danger:#e5484d; --danger-text:#cc353b;              /* cancel, decline, remove, leave */
+  --live:#e5484d;                                       /* the recording dot */
+  --card:rgba(255,255,255,.55); --card-edge:rgba(255,255,255,.9); --sheet:#fdfcff;
+  --shadow-card:0 8px 24px rgba(60,50,140,.07);
+  --call-bar:#18162e;                                   /* minimised call, toasts */
+  /* the screen background wash is not a token yet: copy it from .phone in any flow page */
+}
