@@ -220,7 +220,7 @@ export function VoiceAssistant() {
     if (a === "start_meeting") {
       if (!user) return;
       try {
-        const room = await startInstantMeeting(user.id, "Instant meeting");
+        const room = await startInstantMeeting(user.id, "New meeting");
         router.push(`/room/${room}`);
       } catch (e) {
         toast.error("Couldn’t start the room", { description: (e as Error).message });

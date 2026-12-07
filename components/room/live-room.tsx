@@ -10,6 +10,7 @@ import { DEFAULT_CALL_PREFS, type CallPrefs } from "@/lib/call-prefs";
 import { FriendlyFace } from "@/components/ui/friendly-face";
 import { WaitingRequests } from "@/components/room/waiting-room";
 import { shareLink } from "@/lib/share";
+import { AddPeopleSheet } from "@/components/room/add-people";
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -443,6 +444,15 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
     },
     [roomName]
   );
+  const [addOpen, setAddOpen] = React.useState(false);
+  const [copied, setCopied] = React.useState(false);
+  async function copyLink() {
+    const url = `${window.location.origin}/room/${roomName}`;
+    if (navigator.share) return void navigator.share({ title, url }).catch(() => {});
+    await navigator.clipboard?.writeText(url).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
   React.useEffect(() => {
     if (!amHost || rang.current || state !== ConnectionState.Connected) return;
     rang.current = true;
@@ -576,13 +586,16 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
           <NotesRelay />
           <Copilot open={copilot} onClose={() => setCopilot(false)} roomName={roomName} sharing={isScreenShareEnabled} auto={autoNotes} onCount={setNoteCount} />
           {participants.length === 1 && (
-            <div className="absolute inset-x-0 top-4 mx-auto flex w-fit items-center gap-3 rounded-full bg-black/50 py-1.5 pr-1.5 pl-4 text-sm text-white/85 shadow-[0_4px_16px_rgba(31,29,43,0.06)] backdrop-blur">
-              You’re the first one here
-              <button onClick={() => shareLink(title)} className="flex items-center gap-1.5 rounded-full bg-[#5b5cf0] px-3 py-1.5 text-xs font-semibold text-white">
-                <Share2 className="size-3.5" /> Share link
+            <div className="absolute inset-x-0 bottom-4 z-10 mx-auto flex w-fit gap-2">
+              <button onClick={() => setAddOpen(true)} className="glass flex h-10 items-center gap-2 rounded-full px-4 text-[15px] font-medium text-[#1f1d2b]">
+                <Plus className="size-4" /> Add people
+              </button>
+              <button onClick={copyLink} className="glass flex h-10 items-center gap-2 rounded-full px-4 text-[15px] font-medium text-[#1f1d2b]">
+                <Copy className="size-4" /> {copied ? "Copied" : "Copy link"}
               </button>
             </div>
           )}
+          <AddPeopleSheet open={addOpen} onClose={() => setAddOpen(false)} room={roomName} onAdded={() => void ringEveryone()} />
           <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
             <AnimatePresence>
               {floaters.map((f) => (

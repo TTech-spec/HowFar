@@ -38,7 +38,7 @@ export function NewActionSheet({ children }: { children: React.ReactNode }) {
   async function instant() {
     if (!userId) return void toast.error("Log in to start a meeting");
     try {
-      const room = await startInstantMeeting(userId, `Instant ${t.meeting.toLowerCase()}`);
+      const room = await startInstantMeeting(userId, `New ${t.meeting.toLowerCase()}`);
       setOpen(false);
       router.push(`/room/${room}`);
     } catch (err) {
