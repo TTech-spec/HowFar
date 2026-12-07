@@ -399,7 +399,7 @@ export default function MeetingsHome() {
       </AnimatePresence>
       {!z.demo && <PushCard userId={me?.self ?? null} />}
       <div className="flex items-center gap-2.5">
-        <h1 className="min-w-0 flex-1 truncate text-[32px] leading-[35px] font-bold tracking-[-1px]">{t.meetings}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-[26px] leading-[32px] font-bold tracking-[-0.6px]">{t.meetings}</h1>
         {/* list / calendar */}
         <div role="tablist" aria-label="View" className="flex rounded-full bg-accent-tint p-1">
           {([["list", List, "List"], ["calendar", CalendarDays, "Calendar"]] as const).map(([v, Icon, label]) => (

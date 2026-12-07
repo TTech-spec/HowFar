@@ -40,7 +40,7 @@ export default function PersonPage() {
     }>
       <PersonAvatar name={c.name} size={72} />
       <p className="mt-3.5 text-sm text-ink-muted">{contactLine(c) ?? "No contact details yet"}</p>
-      <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{c.name}</h1>
+      <h1 className="mt-1 text-[26px] leading-[32px] font-bold tracking-[-0.6px]">{c.name}</h1>
       {c.status && (
         <span className={c.status === "accepted" ? "mt-2 inline-block rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success" : "mt-2 inline-block rounded-full bg-surface-sunk px-2.5 py-1 text-xs font-semibold text-ink-muted"}>
           {c.status === "accepted" ? "Accepted your request" : c.status === "pending" ? "Waiting for them to accept" : "Declined your request"}

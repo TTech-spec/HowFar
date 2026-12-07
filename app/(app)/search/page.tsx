@@ -87,7 +87,7 @@ export default function SearchPage() {
 
   return (
     <div className="mx-auto max-w-[560px] lg:mx-0">
-      {!active && <h1 className="text-[32px] leading-[35px] font-bold tracking-[-1px]">Search</h1>}
+      {!active && <h1 className="text-[26px] leading-[32px] font-bold tracking-[-0.6px]">Search</h1>}
       <div className={cn("flex items-center gap-3", !active && "mt-4")}>
         <label className={cn("flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full px-4 transition-shadow", active ? "bg-white shadow-[0_0_0_2px_var(--brand),var(--shadow-card)]" : "glass")}>
           <SearchIcon className="size-5 shrink-0 text-ink-muted" strokeWidth={1.75} />

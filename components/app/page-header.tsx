@@ -32,7 +32,7 @@ export function PageHeader({
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           {description && <p className="mb-1 text-[15px] text-ink-muted">{description}</p>}
-          <h1 className="overflow-hidden pb-1 text-[32px] leading-[35px] font-bold tracking-[-1px] text-balance">
+          <h1 className="overflow-hidden pb-1 text-[26px] leading-[32px] font-bold tracking-[-0.6px] text-balance">
             <motion.span className="block" initial={{ y: "105%" }} animate={{ y: 0 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>{title}</motion.span>
           </h1>
         </div>

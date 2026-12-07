@@ -44,7 +44,7 @@ export function FlowScreen({ onBack, backTo, close, closeRight, step, steps, rig
 
 export const FlowTitle = ({ children, sub }: { children: React.ReactNode; sub?: React.ReactNode }) => (
   <div>
-    <h1 className="overflow-hidden pb-1 text-[32px] leading-[35px] font-bold tracking-[-1px]">
+    <h1 className="overflow-hidden pb-1 text-[26px] leading-[32px] font-bold tracking-[-0.6px]">
       <motion.span className="block" initial={{ y: "105%" }} animate={{ y: 0 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>{children}</motion.span>
     </h1>
     {sub && <p className="mt-1 text-[15px] text-ink-muted">{sub}</p>}

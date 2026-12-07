@@ -168,7 +168,7 @@ export default function NewEventTypePage() {
           <ZIcon name="back" />
         </button>
         <p className="mt-4 text-sm text-ink-muted">A link people can book</p>
-        <h1 className="mt-1 mb-5 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">New meeting type</h1>
+        <h1 className="mt-1 mb-5 text-[26px] leading-[32px] font-bold tracking-[-0.6px]">New meeting type</h1>
 
         <div>
           <div className="space-y-5">

@@ -105,7 +105,7 @@ export default function RequestPage() {
     return (
       <div className="mx-auto max-w-[560px] lg:mx-0">
         <MeetingTopBar onBack={back} menu={r.status === "pending" ? [{ label: "Cancel request", on: () => setConfirmCancel(true), danger: true }] : undefined} />
-        <h1 className="mt-6 text-[32px] leading-[35px] font-bold tracking-[-1px]">{title}</h1>
+        <h1 className="mt-6 text-[26px] leading-[32px] font-bold tracking-[-0.6px]">{title}</h1>
         <p className="mt-1.5 flex items-center gap-2 text-[15px] text-ink-muted"><PersonAvatar name={r.to_name} size={22} /> with <b className="font-semibold text-ink">{r.to_name}</b> · {r.duration_min}m</p>
         <GlassCard className="mt-5 p-4">
           <div className="flex items-start justify-between gap-3">

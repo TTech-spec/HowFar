@@ -79,7 +79,7 @@ export default function GroupPage() {
       </div>
     }>
       <p className="text-sm text-ink-muted">{members.length} {members.length === 1 ? "person" : "people"}{series ? ` · ${repeatLabel(series)}, ${fmtTime(series.scheduled_for!)}` : ""}</p>
-      <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{g.name}</h1>
+      <h1 className="mt-1 text-[26px] leading-[32px] font-bold tracking-[-0.6px]">{g.name}</h1>
 
       <div ref={growRef} className="mt-4 grid grid-cols-2 gap-2">
         <div className="rounded-lg bg-surface p-4">

@@ -78,7 +78,7 @@ export default function YouPage() {
         <PersonAvatar name={name} src={profile?.avatar_url} size={72} />
       </div>
       <p className="mt-3.5 truncate text-sm text-ink-muted">{handle ? `@${handle} · ${host}/book/${handle}` : "Pick a username below to get your booking link"}</p>
-      <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{name}</h1>
+      <h1 className="mt-1 text-[26px] leading-[32px] font-bold tracking-[-0.6px]">{name}</h1>
 
       <SectionLabel className="mt-[22px]">Your {t.meetings.toLowerCase()}</SectionLabel>
       <Group>

@@ -89,7 +89,7 @@ export default function PeoplePage() {
   return (
     <div className="mx-auto max-w-[560px] lg:mx-0">
       <div className="flex items-center gap-2.5">
-        <h1 className="min-w-0 flex-1 text-[32px] leading-[35px] font-bold tracking-[-1px]">People</h1>
+        <h1 className="min-w-0 flex-1 text-[26px] leading-[32px] font-bold tracking-[-0.6px]">People</h1>
         <HeaderAvatar className="lg:hidden" />
       </div>
       <Segmented className="mt-4" value={tab} onChange={setTab} options={[{ value: "people", label: "People" }, { value: "groups", label: "Groups" }]} />

@@ -72,7 +72,7 @@ export default function AttendancePage() {
       )}
 
       <p className="mt-5">
-        <span className="font-display text-[32px] font-bold tracking-[-0.9px] tabular-nums">{came} of {rows.length}</span> <span className="text-[15px] text-ink-muted">came{rows.some((r) => r.status === "late") ? ` · ${rows.filter((r) => r.status === "late").length} late` : ""}</span>
+        <span className="font-display text-[26px] font-bold tracking-[-0.9px] tabular-nums">{came} of {rows.length}</span> <span className="text-[15px] text-ink-muted">came{rows.some((r) => r.status === "late") ? ` · ${rows.filter((r) => r.status === "late").length} late` : ""}</span>
       </p>
       {rows.length > 0 && (
         <div className="mt-3 flex gap-1.5">

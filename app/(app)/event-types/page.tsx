@@ -31,7 +31,7 @@ export default function BookingLinksPage() {
       <button onClick={back} aria-label="Back" className="glass grid size-11 place-items-center rounded-full text-ink transition-transform active:scale-90 lg:hidden">
         <ZIcon name="back" />
       </button>
-      <h1 className="mt-5 text-[32px] leading-[1.15] font-bold tracking-[-0.9px] lg:mt-0">Your booking links</h1>
+      <h1 className="mt-5 text-[26px] leading-[32px] font-bold tracking-[-0.6px] lg:mt-0">Your booking links</h1>
 
       <div className="mt-3 flex h-[52px] items-center gap-3 rounded-full bg-surface pr-2 pl-4">
         <ZIcon name="globe" className="size-5 text-brand" />

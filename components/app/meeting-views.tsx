@@ -278,7 +278,7 @@ export function PastMeetingView(p: {
       {!searching && (
         <>
           {m.repeats !== "never" && <div className="mt-4"><Tag><Repeat className="size-3.5" strokeWidth={2.5} /> {REPEAT_TAG[m.repeats]}</Tag></div>}
-          <h1 className={cn("text-[32px] leading-[35px] font-bold tracking-[-1px]", m.repeats !== "never" ? "mt-1.5" : "mt-5")}>{m.title}</h1>
+          <h1 className={cn("text-[26px] leading-[32px] font-bold tracking-[-0.6px]", m.repeats !== "never" ? "mt-1.5" : "mt-5")}>{m.title}</h1>
           <p className="mt-1.5 text-[15px] text-ink-muted">
             {fmtDate(start)} · {dur(mins)}
             {total > 0 && (
@@ -754,7 +754,7 @@ export function UpcomingMeetingView(p: {
           {!live && !accepted && series && <Tag><Repeat className="size-3.5" strokeWidth={2.5} /> {REPEAT_TAG[m.repeats]}</Tag>}
         </div>
       )}
-      <h1 className={cn("text-[32px] leading-[35px] font-bold tracking-[-1px]", pending ? "mt-4" : "mt-1.5")}>{m.title}</h1>
+      <h1 className={cn("text-[26px] leading-[32px] font-bold tracking-[-0.6px]", pending ? "mt-4" : "mt-1.5")}>{m.title}</h1>
       {live ? (
         <p className="mt-1 text-[15px] text-ink-muted">Now · until {fmtTime(end!)}</p>
       ) : !pending && (

@@ -34,7 +34,7 @@ export default function SettingsSection() {
         <ZIcon name="back" />
       </button>
       <p className="mt-4 text-sm text-ink-muted">{s?.sub ?? "Settings"}</p>
-      <h1 className="mt-1 text-[32px] leading-[35px] font-bold tracking-[-0.8px]">{s?.title ?? "Not found"}</h1>
+      <h1 className="mt-1 text-[26px] leading-[32px] font-bold tracking-[-0.6px]">{s?.title ?? "Not found"}</h1>
       <div className="settings-body mt-5">{s?.body}</div>
     </div>
   );

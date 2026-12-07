@@ -217,7 +217,7 @@ function MeetingPageInner() {
     return (
       <FlowScreen close onBack={() => { setDraft({}); setMode("page"); }} right={<button className="font-semibold text-accent-text" onClick={() => run(() => updateMeeting(m.room, draft), () => { setDraft({}); toast.success("Saved"); setMode("page"); })}>Save</button>} footer={<button className="h-12 text-[15px] font-semibold text-accent-text" onClick={() => setCancelOpen(true)}>Cancel meeting</button>}>
         <p className="text-sm text-ink-muted">{whenLine}</p>
-        <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{d.title}</h1>
+        <h1 className="mt-1 text-[26px] leading-[32px] font-bold tracking-[-0.6px]">{d.title}</h1>
         <div className="mt-5 rounded-lg bg-surface px-4">
           <label className="flex h-14 items-center gap-3.5 border-b border-line">
             <Pencil className="size-5 text-ink-muted" strokeWidth={1.6} />

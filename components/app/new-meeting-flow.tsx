@@ -233,7 +233,7 @@ export function SoftNewMeeting() {
     if (step === 1)
       return (
         <>
-          <h1 className="text-[32px] leading-[35px] font-bold tracking-[-1px]">Who’s coming?</h1>
+          <h1 className="text-[26px] leading-[32px] font-bold tracking-[-0.6px]">Who’s coming?</h1>
           <label className={cn("mt-5 flex h-12 items-center gap-2.5 rounded-full bg-white px-4 transition-shadow", qError ? "shadow-[0_0_0_2px_var(--danger)]" : focus ? "shadow-[0_0_0_2px_var(--brand)]" : "shadow-[var(--shadow-card)]")}>
             <Search className="size-5 shrink-0 text-ink-muted" strokeWidth={1.75} />
             <input value={q} onChange={(e) => (setQ(e.target.value), setQError(false))} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} onKeyDown={(e) => e.key === "Enter" && (matches[0] ? (toggle(matches[0]), setQ("")) : addTyped())} placeholder="Email, name, @tag or phone" inputMode="email" autoComplete="off" className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-muted" />
@@ -297,10 +297,10 @@ export function SoftNewMeeting() {
         <>
           <div className="flex items-center gap-2">
             {editingTitle ? (
-              <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => setEditingTitle(false)} onKeyDown={(e) => e.key === "Enter" && setEditingTitle(false)} placeholder="Name this meeting" aria-label="Meeting name" className="min-w-0 flex-1 bg-transparent text-[32px] leading-[35px] font-bold tracking-[-1px] outline-none placeholder:text-ink-faint" />
+              <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => setEditingTitle(false)} onKeyDown={(e) => e.key === "Enter" && setEditingTitle(false)} placeholder="Name this meeting" aria-label="Meeting name" className="min-w-0 flex-1 bg-transparent text-[26px] leading-[32px] font-bold tracking-[-0.6px] outline-none placeholder:text-ink-faint" />
             ) : (
               <button onClick={() => setEditingTitle(true)} className="flex min-w-0 items-center gap-2 text-left">
-                <span className={cn("truncate text-[32px] leading-[35px] font-bold tracking-[-1px]", !title && "text-ink-faint")}>{title || "Name this meeting"}</span>
+                <span className={cn("truncate text-[26px] leading-[32px] font-bold tracking-[-0.6px]", !title && "text-ink-faint")}>{title || "Name this meeting"}</span>
                 <Pencil className="size-[18px] shrink-0 text-ink-faint" strokeWidth={1.75} />
               </button>
             )}
@@ -374,7 +374,7 @@ export function SoftNewMeeting() {
     if (step === 3)
       return (
         <>
-          <h1 className="text-[32px] leading-[35px] font-bold tracking-[-1px]">What’s it for?</h1>
+          <h1 className="text-[26px] leading-[32px] font-bold tracking-[-0.6px]">What’s it for?</h1>
           <div className={cn("mt-5 rounded-[22px] bg-white p-4 transition-shadow", listening || !agenda ? "shadow-[0_0_0_2px_var(--brand),var(--shadow-card)]" : "shadow-[var(--shadow-card)]")}>
             {listening ? (
               <p className="min-h-[52px] text-[17px] text-ink-muted">{purpose || "Listening…"}</p>
@@ -436,7 +436,7 @@ export function SoftNewMeeting() {
       return (
         <>
           <button onClick={() => go(2)} className="flex items-center gap-2 text-left">
-            <span className="text-[32px] leading-[35px] font-bold tracking-[-1px]">{title.trim() || "Meeting"}</span>
+            <span className="text-[26px] leading-[32px] font-bold tracking-[-0.6px]">{title.trim() || "Meeting"}</span>
             <Pencil className="size-[18px] text-ink-faint" strokeWidth={1.75} />
           </button>
           <GlassCard className="mt-5 overflow-hidden">
@@ -475,7 +475,7 @@ export function SoftNewMeeting() {
     // step 5: set
     return (
       <>
-        <h1 className="text-[32px] leading-[35px] font-bold tracking-[-1px]">{made?.title} is set</h1>
+        <h1 className="text-[26px] leading-[32px] font-bold tracking-[-0.6px]">{made?.title} is set</h1>
         <GlassCard className="mt-5 overflow-hidden">
           <div className="border-b border-line/70 px-4 py-3.5"><p className="text-lg leading-6 font-bold">{when && `${fmtDate(when)} · ${fmtTime(when)} – ${fmtTime(when.getTime() + length * 60000)}`}</p><p className="text-[15px] text-ink-muted">{when && repeatLine(repeats, when)}</p></div>
           {picked.length > 0 && (

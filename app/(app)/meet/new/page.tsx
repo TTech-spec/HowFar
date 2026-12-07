@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { type AgendaTopic, type Contact, type Meeting, type Repeats, createMeeting, ensureContact, first, fmtDayTime, fmtTime, useZora } from "@/lib/zora";
 import { meetingUrl } from "@/lib/meetings";
 import { useBack, useFinish } from "@/lib/nav";
-import { SoftNewMeeting } from "@/components/app/new-meeting-flow";
+import { ScheduleMeeting } from "@/components/app/schedule-meeting";
 
 const REPEATS: { value: Repeats; label: string; hint?: string }[] = [
   { value: "never", label: "Just once" },
@@ -177,7 +177,7 @@ function NewMeeting() {
     return (
       <FlowScreen onBack={() => setOften(false)} footer={<Primary onClick={() => (setOften(false), setStep(6))}>Next</Primary>}>
         <p className="text-sm text-ink-muted">{[title, groupName].filter(Boolean).join(" · ")}</p>
-        <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">How often?</h1>
+        <h1 className="mt-1 text-[26px] leading-[32px] font-bold tracking-[-0.6px]">How often?</h1>
         <div className="mt-4 flex flex-col gap-2" role="radiogroup">
           {REPEATS.map((r) => (
             <button key={r.value} role="radio" aria-checked={repeats === r.value} onClick={() => setRepeats(r.value)} className="flex min-h-14 items-center gap-3 rounded-lg bg-surface px-4 py-3 text-left">
@@ -346,7 +346,7 @@ function NewMeeting() {
       {step === 6 && when && (
         <>
           <p className="text-sm text-ink-muted">Ready to send</p>
-          <h1 className="mt-1 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">{title}</h1>
+          <h1 className="mt-1 text-[26px] leading-[32px] font-bold tracking-[-0.6px]">{title}</h1>
           <div className="mt-3 flex items-center gap-2.5">
             {picked.length > 0 && <AvatarStack names={picked.map((p) => p.name)} size={36} ring />}
             <p className="min-w-0 flex-1 truncate text-sm text-ink-muted">{["You", ...picked.map((p) => first(p.name))].join(", ")}</p>
@@ -588,7 +588,7 @@ function Switcher() {
   const desktop = useIsDesktop();
   // Soft glass Flow 1 on every screen size.
   void desktop;
-  return <SoftNewMeeting />;
+  return <ScheduleMeeting />;
 }
 
 /** ?day=2026-11-28 from the calendar: start on that day (never one that has passed). */

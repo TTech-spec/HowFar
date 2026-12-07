@@ -62,7 +62,7 @@ export default function BookingPage() {
       <p className="flex items-center gap-2 text-sm font-semibold text-accent-text">
         <ZIcon name="calendar-sm" className="size-4" /> {cancelled ? "Cancelled" : pending ? "Wants to book" : past ? "Past booking" : "New booking"}
       </p>
-      <h1 className="mt-3 text-[32px] leading-[1.15] font-bold tracking-[-0.9px]">
+      <h1 className="mt-3 text-[26px] leading-[32px] font-bold tracking-[-0.6px]">
         {b.name.split(" ")[0]} booked {an} {b.event}
       </h1>
       <div className="mt-4 rounded-lg bg-surface px-4">

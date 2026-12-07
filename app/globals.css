@@ -20,11 +20,11 @@
   --surface-sunk: #eceaf5;
   --line: #e7e4f0;
   --line-strong: #d5d1e3;
-  --glass: rgba(255, 255, 255, 0.62);
-  --glass-edge: rgba(255, 255, 255, 0.75);
+  --glass: rgba(255, 255, 255, 0.55);
+  --glass-edge: rgba(255, 255, 255, 0.9);
   --ink: #1f1d2b;
-  --ink-muted: #67637b;
-  --ink-faint: #8a8598;
+  --ink-muted: #6f6b80;
+  --ink-faint: #a29eb0;
   --on-color: #ffffff;
   --brand: #5b5cf0;
   --accent-text: #4546d6;
@@ -48,7 +48,7 @@
   --call-ink: #f4f0ea;
   --call-ink-muted: #b9b2bc;
   --shadow-fab: 0 10px 24px rgba(91, 92, 240, 0.4);
-  --shadow-card: 0 6px 20px rgba(60, 50, 120, 0.06);
+  --shadow-card: 0 8px 24px rgba(60, 50, 140, 0.07);
   --shadow-focus: 0 14px 30px rgba(24, 22, 46, 0.28);
   --shadow-attention: 0 10px 24px rgba(242, 112, 158, 0.32);
   --shadow-pop: 0 20px 40px rgba(31, 29, 43, 0.28);
@@ -110,7 +110,7 @@
   --glass-edge: rgba(255, 255, 255, 0.08);
   --ink: #f3f1fa;
   --ink-muted: #b6b2c6;
-  --ink-faint: #8a8598;
+  --ink-faint: #a29eb0;
   --brand: #7576f5;
   --accent-text: #a9aaff;
   --accent-soft: #2b2b55;
@@ -203,7 +203,7 @@
   --radius-3xl: 34px;
   --radius-sheet: 34px;
   --shadow-fab: 0 10px 24px rgba(91, 92, 240, 0.4);
-  --shadow-card: 0 6px 20px rgba(60, 50, 120, 0.06);
+  --shadow-card: 0 8px 24px rgba(60, 50, 140, 0.07);
   --shadow-focus: 0 14px 30px rgba(24, 22, 46, 0.28);
   --shadow-attention: 0 10px 24px rgba(242, 112, 158, 0.32);
   --shadow-pop: 0 20px 40px rgba(31, 29, 43, 0.28);
