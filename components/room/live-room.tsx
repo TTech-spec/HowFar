@@ -445,6 +445,23 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
     [roomName]
   );
   const [addOpen, setAddOpen] = React.useState(false);
+  // Flow 11: people added from inside the call show as dashed tiles until they arrive.
+  const here = new Set(participants.map((p) => p.name));
+  const told = zora.meeting_invites.filter((i) => i.room === roomName && i.status !== "declined" && !here.has(i.name));
+  // Alone for 10 minutes: "Still waiting?", then the call ends 2 minutes later unless you stay.
+  const [aloneSince, setAloneSince] = React.useState(() => Date.now());
+  const [stillWaiting, setStillWaiting] = React.useState(false);
+  const alone = participants.length === 1;
+  React.useEffect(() => {
+    if (!alone) return void (setStillWaiting(false), setAloneSince(Date.now()));
+    const id = setInterval(() => {
+      const gone = Date.now() - aloneSince;
+      if (gone > 12 * 60e3) void endForEveryone();
+      else if (gone > 10 * 60e3) setStillWaiting(true);
+    }, 15e3);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [alone, aloneSince]);
   const [copied, setCopied] = React.useState(false);
   async function copyLink() {
     const url = `${window.location.origin}/room/${roomName}`;
@@ -585,6 +602,23 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
           <CallLayout tracks={tracks} hands={hands} saver={saver} onShowPeople={() => setPanel("people")} prefs={callPrefs.prefs} />
           <NotesRelay />
           <Copilot open={copilot} onClose={() => setCopilot(false)} roomName={roomName} sharing={isScreenShareEnabled} auto={autoNotes} onCount={setNoteCount} />
+          {participants.length === 1 && told.length > 0 && told.length <= 6 && (
+            <div className="absolute inset-x-0 bottom-20 z-10 mx-auto flex w-fit flex-wrap justify-center gap-2">
+              {told.map((i) => (
+                <div key={i.id} className="flex w-[92px] flex-col items-center gap-1.5 rounded-[18px] border border-dashed border-[#a29eb0] bg-white/40 px-2 py-3">
+                  <span className="grid size-10 place-items-center rounded-full bg-[#eeeefe] text-[13px] font-semibold text-[#4546d6]">{initials(i.name)}</span>
+                  <span className="w-full truncate text-center text-[13px] text-[#1f1d2b]">{i.name.split(" ")[0]}</span>
+                  <span className="text-[11px] text-[#6f6b80]">{i.email ? "Ringing" : "Invited"}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {stillWaiting && (
+            <div className="absolute inset-x-4 top-4 z-20 mx-auto flex max-w-[420px] items-center gap-3 rounded-[22px] bg-[rgba(24,22,46,0.88)] px-4 py-3 text-white">
+              <span className="flex-1 text-[15px]">Still waiting? This call ends in 2 minutes.</span>
+              <button onClick={() => (setStillWaiting(false), setAloneSince(Date.now()))} className="h-9 rounded-full bg-white px-4 text-[15px] font-semibold text-[#1f1d2b]">Stay</button>
+            </div>
+          )}
           {participants.length === 1 && (
             <div className="absolute inset-x-0 bottom-4 z-10 mx-auto flex w-fit gap-2">
               <button onClick={() => setAddOpen(true)} className="glass flex h-10 items-center gap-2 rounded-full px-4 text-[15px] font-medium text-[#1f1d2b]">
@@ -877,7 +911,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
             <MoreHorizontal />
             {(unread > 0 || (poll && !poll.closed)) && <span className="absolute top-0 right-0 size-3.5 rounded-full bg-brand ring-2 ring-stage" />}
           </motion.button>
-          <motion.button whileTap={{ scale: 0.95 }} onClick={() => setWrap(true)} className="ml-auto flex h-[52px] items-center gap-2 rounded-full bg-white px-6 text-[16px] font-semibold text-[#1f1d2b] shadow-[0_2px_10px_rgba(31,29,43,0.06)] lg:ml-2">
+          <motion.button whileTap={{ scale: 0.95 }} onClick={() => (amHost && participants.length === 1 ? void endForEveryone() : setWrap(true))} className="ml-auto flex h-[52px] items-center gap-2 rounded-full bg-white px-6 text-[16px] font-semibold text-[#1f1d2b] shadow-[0_2px_10px_rgba(31,29,43,0.06)] lg:ml-2">
             <Phone className="size-[18px] rotate-[135deg] fill-[#e5484d] text-[#e5484d]" /> Leave
           </motion.button>
         </div>

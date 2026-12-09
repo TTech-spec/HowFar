@@ -1,4 +1,5 @@
 "use client";
+import { WhoRingsSetting } from "@/components/app/who-rings";
 import { useBack } from "@/lib/nav";
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -14,7 +15,7 @@ const SECTIONS: Record<string, { title: string; sub: string; body: React.ReactNo
   profile: { title: "Your profile", sub: "What people see when they book you", body: <ProfileCard /> },
   team: { title: "Team", sub: "People who help run your meetings", body: <TeamSettings /> },
   reminders: { title: "Reminders", sub: "What goes out before a meeting", body: <ReminderSettings /> },
-  calls: { title: "Calls", sub: "How your calls look and start", body: <><CallSettings /><div className="mt-5"><VoiceOfferSwitch /></div></> },
+  calls: { title: "Calls", sub: "How your calls look and start", body: <><CallSettings /><WhoRingsSetting /><div className="mt-5"><VoiceOfferSwitch /></div></> },
   account: { title: "Account", sub: "Leaving Zora", body: <DeleteAccount /> },
 };
 
