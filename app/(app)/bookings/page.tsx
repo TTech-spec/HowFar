@@ -31,8 +31,9 @@ export default function BookingsPage() {
   const [q, setQ] = React.useState("");
   // Opened from search with ?q=…: start filtered to that person.
   React.useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get("q");
-    if (fromUrl) setQ(fromUrl);
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get("q")) setQ(sp.get("q")!);
+    if (sp.get("tab")) setTab(sp.get("tab")!);
   }, []);
   const { rows, loading } = useBookings();
   const count = (k: string) => rows.filter((b) => groups[k].includes(b.status)).length;
@@ -52,18 +53,25 @@ export default function BookingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl lg:mx-0">
-      <PageHeader title="Bookings" description={`${count("upcoming")} coming up${count("pending") ? ` · ${count("pending")} waiting on you` : ""}`} />
-      <SearchField value={q} onChange={setQ} placeholder="Search by name" />
-      <div className="-mx-6 mt-3 flex gap-2 overflow-x-auto px-6 scrollbar-none">
-        {Object.keys(groups).map((k) => (
-          <Chip key={k} selected={tab === k} onClick={() => setTab(k)}>
-            {LABEL[k]}
-            {count(k) > 0 ? ` · ${count(k)}` : ""}
-          </Chip>
-        ))}
-      </div>
+      {/* Step 6: only approved bookings; step 9: the warm strip opens the requests. */}
+      <PageHeader title={tab === "pending" ? "Booking requests" : "Bookings"} />
+      {tab !== "pending" && count("pending") > 0 && (
+        <button onClick={() => setTab("pending")} className="mb-3 flex w-full items-center rounded-[18px] bg-[#fff1e0] px-4 py-3 text-left text-[15px] font-semibold text-[#8a4b00]">
+          <span className="flex-1">{count("pending") === 1 ? "1 booking is waiting on you" : `${count("pending")} bookings are waiting on you`}</span>›
+        </button>
+      )}
+      {tab === "pending" ? (
+        <button onClick={() => setTab("upcoming")} className="mb-2 text-[15px] text-[#5b5cf0]">‹ All bookings</button>
+      ) : (
+        <div className="flex rounded-full bg-[#eceaf2] p-1">
+          {(["upcoming", "past"] as const).map((k) => (
+            <button key={k} onClick={() => setTab(k)} className={`h-9 flex-1 rounded-full text-[15px] ${tab === k ? "bg-white font-semibold shadow-sm" : "text-[#6f6b80]"}`}>{LABEL[k]}</button>
+          ))}
+        </div>
+      )}
+      {rows.length > 8 && <div className="mt-3"><SearchField value={q} onChange={setQ} placeholder="Search by name" /></div>}
 
-      <SectionLabel className="mt-5">{LABEL[tab]}</SectionLabel>
+      <div className="mt-3" />
       <div>
         {filtered.map((b) => {
           const tag = TAG[b.status];
@@ -75,13 +83,13 @@ export default function BookingsPage() {
               </span>
               <PersonAvatar name={b.name} size={36} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-base font-medium">{b.name}</span>
+                <span className="block text-base font-medium break-words">{tab === "pending" ? b.event : b.name}</span>
                 <span className="mt-[3px] block truncate text-[13px] text-ink-muted">
-                  {b.event}
+                  {tab === "pending" ? b.name : b.event}
                   {b.amount > 0 ? ` · ${formatMoney(b.amount)}` : ""}
                 </span>
               </span>
-              {tag && <Badge variant={tag.variant}>{tag.text}</Badge>}
+              {tag && tab !== "pending" && <Badge variant={tag.variant}>{tag.text}</Badge>}
             </Link>
           );
         })}
