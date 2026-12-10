@@ -446,6 +446,12 @@ export async function createGroup(name: string, contactIds: string[]) {
   await insert("group_members", contactIds.map((c) => ({ id: uid(), owner_id: owner, group_id: g.id, contact_id: c })));
   return g;
 }
+export const updateContact = (id: string, patch: Partial<Pick<Contact, "name" | "phone">>) => update("contacts", id, patch);
+export async function addToGroup(groupId: string, contactIds: string[]) {
+  const owner = meId();
+  const have = new Set(state.group_members.filter((m) => m.group_id === groupId).map((m) => m.contact_id));
+  await insert("group_members", contactIds.filter((c) => !have.has(c)).map((c) => ({ id: uid(), owner_id: owner, group_id: groupId, contact_id: c })));
+}
 export const renameGroup = (id: string, name: string) => update("groups", id, { name: name.trim() });
 export const deleteGroup = (id: string) => remove("groups", id);
 

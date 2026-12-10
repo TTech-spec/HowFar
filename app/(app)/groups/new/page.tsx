@@ -17,6 +17,11 @@ export default function NewGroup() {
   const [name, setName] = React.useState("");
   const [q, setQ] = React.useState("");
   const [ids, setIds] = React.useState<string[]>([]);
+  // From People's Select: the chosen people are already ticked.
+  React.useEffect(() => {
+    const w = new URLSearchParams(window.location.search).get("with");
+    if (w) setIds(w.split(",").filter(Boolean));
+  }, []);
   const [made, setMade] = React.useState<Group | null>(null);
   const [saving, setSaving] = React.useState(false);
   const list = z.contacts.filter((c) => !q || [c.name, c.email, c.phone].some((v) => v?.toLowerCase().includes(q.toLowerCase())));

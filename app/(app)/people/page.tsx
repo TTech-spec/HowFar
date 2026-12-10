@@ -3,11 +3,13 @@ import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
-import { Plus, Users } from "lucide-react";
+import { ArrowUpDown, Check, Plus, Search, Users } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Sheet } from "@/components/app/meeting-views";
 import { HeaderAvatar } from "@/components/app/header-avatar";
 import { AvatarStack, GlassCard, PersonAvatar, SectionLabel, Segmented } from "@/components/app/zora";
 import { SearchField } from "@/components/app/flow";
-import { type Contact, answerContact, contactLine, ensureContact, first, fmtDay, isPast, nextStart, repeatLabel, useZora } from "@/lib/zora";
+import { type Contact, addToGroup, updateContact, answerContact, contactLine, ensureContact, first, fmtDay, isPast, nextStart, repeatLabel, useZora } from "@/lib/zora";
 
 /* Soft glass · Screens · People (docs/figma-v2/home-search-people/2-5-people.png). */
 
@@ -33,6 +35,12 @@ export default function PeoplePage() {
   const [adding, setAdding] = React.useState(false);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [now, setNow] = React.useState<number | null>(null);
+  const [sort, setSort] = React.useState<"name" | "last" | "next">("name");
+  const [sortOpen, setSortOpen] = React.useState(false);
+  const [selecting, setSelecting] = React.useState(false);
+  const [chosen, setChosen] = React.useState<string[]>([]);
+  const [groupSheet, setGroupSheet] = React.useState(false);
+  const [addOpen, setAddOpen] = React.useState(false);
   React.useEffect(() => {
     setNow(Date.now());
     if (new URLSearchParams(window.location.search).get("tab") === "groups") setTab("groups");
@@ -56,6 +64,13 @@ export default function PeoplePage() {
   const match = (c: Contact) => !q || [c.name, c.email, c.phone].some((v) => v?.toLowerCase().includes(q.toLowerCase().replace(/^@/, "")));
   const everyone = rows.filter((r) => !recentIds.has(r.c.id) && match(r.c)).sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0) || a.c.name.localeCompare(b.c.name));
   const shownRecent = recent.filter((r) => match(r.c));
+  const sorted = rows.filter((r) => match(r.c)).sort((a, b) =>
+    sort === "last" ? (b.last?.at ?? 0) - (a.last?.at ?? 0) : sort === "next" ? (a.next?.at ?? Infinity) - (b.next?.at ?? Infinity) : a.c.name.localeCompare(b.c.name)
+  );
+  const lettered: [string, typeof sorted][] =
+    sort === "name"
+      ? Object.entries(sorted.reduce<Record<string, typeof sorted>>((g, r) => ((g[(r.c.name[0] ?? "#").toUpperCase()] ??= []).push(r), g), {}))
+      : sorted.length ? [[sort === "last" ? "Last met" : "Next meeting", sorted]] : [];
   const canAdd = q.trim().length > 1 && shownRecent.length + everyone.length === 0;
 
   const add = () => ensureContact(q).then(() => (setQ(""), setAdding(false))).catch((e) => toast.error((e as Error).message));
@@ -90,25 +105,18 @@ export default function PeoplePage() {
     <div className="mx-auto max-w-[560px] lg:mx-0">
       <div className="flex items-center gap-2.5">
         <h1 className="min-w-0 flex-1 text-[26px] leading-[32px] font-bold tracking-[-0.6px]">People</h1>
+        {tab === "people" && (
+          <>
+            <button aria-label="Sort" onClick={() => setSortOpen(true)} className="glass grid size-10 place-items-center rounded-full"><ArrowUpDown className="size-[18px]" /></button>
+            <button aria-label="Add to People" onClick={() => setAddOpen(true)} className="glass grid size-10 place-items-center rounded-full"><Plus className="size-[18px]" /></button>
+          </>
+        )}
         <HeaderAvatar className="lg:hidden" />
       </div>
       <Segmented className="mt-4" value={tab} onChange={setTab} options={[{ value: "people", label: "People" }, { value: "groups", label: "Groups" }]} />
 
       {tab === "people" ? (
         <div className="mt-4 space-y-5">
-          <AnimatePresence initial={false}>
-            {(adding || q) && (
-              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-                <SearchField value={q} onChange={setQ} placeholder="Name, @username, email or phone" onEnter={() => canAdd && add()} />
-                {canAdd && (
-                  <button onClick={add} className="mt-2 flex h-12 w-full items-center gap-2.5 rounded-full bg-accent-soft px-4 text-left text-[15px] font-semibold text-accent-text">
-                    <Plus className="size-[18px]" /> Add “{q.trim()}”
-                  </button>
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
-
           {/* Attention: someone wants to add you */}
           <AnimatePresence initial={false}>
             {z.contact_requests.map((r) => (
@@ -123,30 +131,74 @@ export default function PeoplePage() {
             ))}
           </AnimatePresence>
 
-          {shownRecent.length > 0 && (
-            <section>
-              <SectionLabel className="mb-2 px-0.5 text-sm font-medium">Met recently</SectionLabel>
-              <GlassCard className="overflow-hidden">{shownRecent.map(person)}</GlassCard>
+          <div className="flex items-center gap-2 rounded-full bg-white/60 px-4">
+            <Search className="size-4 text-ink-faint" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your people" aria-label="Search your people" className="h-11 flex-1 bg-transparent text-[15px] outline-none" />
+          </div>
+          {z.contacts.length > 0 && (
+            <div className="flex items-center px-1 text-[13px] text-ink-muted">
+              <span className="flex-1">{selecting ? `${chosen.length} selected` : `${z.contacts.length} ${z.contacts.length === 1 ? "person" : "people"}`}</span>
+              {selecting ? (
+                <button onClick={() => (setSelecting(false), setChosen([]))} className="font-medium text-accent-text">Cancel</button>
+              ) : (
+                <button onClick={() => setSelecting(true)} className="font-medium text-accent-text">Select</button>
+              )}
+            </div>
+          )}
+          {lettered.map(([letter, list]) => (
+            <section key={letter}>
+              <p className="mb-2 px-1 text-[13px] text-ink-muted">{letter}</p>
+              <GlassCard className="overflow-hidden px-4">
+                {list.map((r) =>
+                  selecting ? (
+                    <button key={r.c.id} onClick={() => setChosen((x) => (x.includes(r.c.id) ? x.filter((y) => y !== r.c.id) : [...x, r.c.id]))} className="flex min-h-[60px] w-full items-center gap-3 border-b border-line/70 text-left last:border-b-0">
+                      <PersonAvatar name={r.c.name} size={40} />
+                      <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-medium">{r.c.name}</span><span className="block truncate text-[13px] text-ink-muted">{contactLine(r.c) ?? ""}</span></span>
+                      <span className={cn("grid size-[22px] place-items-center rounded-full border", chosen.includes(r.c.id) ? "border-brand bg-brand text-white" : "border-line-strong")}>{chosen.includes(r.c.id) && <Check className="size-3.5" />}</span>
+                    </button>
+                  ) : (
+                    <Link key={r.c.id} href={`/people/${r.c.id}`} className="flex min-h-[60px] items-center gap-3 border-b border-line/70 last:border-b-0">
+                      <PersonAvatar name={r.c.name} size={40} />
+                      <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-medium">{r.c.name}</span><span className="block truncate text-[13px] text-ink-muted">{r.c.status === "pending" ? "Waiting for them to accept" : contactLine(r.c) ?? ""}</span></span>
+                    </Link>
+                  )
+                )}
+              </GlassCard>
             </section>
-          )}
-          {everyone.length > 0 && (
-            <section>
-              <SectionLabel className="mb-2 px-0.5 text-sm font-medium">Everyone · {z.contacts.length}</SectionLabel>
-              <GlassCard className="overflow-hidden">{everyone.map(person)}</GlassCard>
-            </section>
-          )}
-          {z.contacts.length > 0 && !adding && !q && (
-            <button onClick={() => setAdding(true)} className="flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-accent-text">
-              <Plus className="size-[18px]" /> Add someone
-            </button>
-          )}
+          ))}
           {!z.loading && z.contacts.length === 0 && (
             <GlassCard className="flex flex-col items-center px-5 py-7 text-center">
-              <p className="text-base font-semibold">No one yet</p>
-              <p className="mt-1.5 text-sm text-ink-muted">People you meet show up here.</p>
-              <button onClick={() => setAdding(true)} className="mt-4 grid h-10 place-items-center rounded-full bg-accent-soft px-4 text-[15px] font-semibold text-accent-text">Add someone</button>
+              <p className="text-[15px] font-semibold">No one yet</p>
+              <button onClick={() => setAddOpen(true)} className="mt-2 text-[15px] font-medium text-accent-text">Add to People</button>
             </GlassCard>
           )}
+          {selecting && chosen.length > 0 && (
+            <div className="sticky bottom-[calc(max(env(safe-area-inset-bottom),1rem)+84px)] z-20">
+              <button onClick={() => setGroupSheet(true)} className="h-[50px] w-full rounded-full bg-brand text-[15px] font-semibold text-white shadow-[var(--shadow-fab)]">Add to a group</button>
+            </div>
+          )}
+          <Sheet open={sortOpen} onClose={() => setSortOpen(false)} title="Sort by">
+            <div className="mt-2 divide-y divide-line">
+              {(([["name", "Name"], ["last", "Last met"], ["next", "Next meeting"]]) as const).map(([v, l]) => (
+                <button key={v} onClick={() => (setSort(v), setSortOpen(false))} className="flex min-h-[52px] w-full items-center text-left text-[15px]">
+                  <span className="flex-1">{l}</span>
+                  {sort === v && <Check className="size-[18px] text-brand" />}
+                </button>
+              ))}
+            </div>
+          </Sheet>
+          <Sheet open={groupSheet} onClose={() => setGroupSheet(false)} title="Add to a group">
+            <div className="mt-2 divide-y divide-line">
+              <Link href={`/groups/new?with=${chosen.join(",")}`} className="flex min-h-[52px] items-center gap-3 text-[15px] text-accent-text"><Plus className="size-[18px]" /> New group</Link>
+              {z.groups.map((g) => (
+                <button key={g.id} onClick={() => addToGroup(g.id, chosen).then(() => (toast.success(`Added to ${g.name}`), setGroupSheet(false), setSelecting(false), setChosen([]))).catch((e) => toast.error((e as Error).message))} className="flex min-h-[52px] w-full items-center gap-3 text-left text-[15px]">
+                  <span className="grid size-10 place-items-center rounded-[14px] bg-accent-soft text-accent-text"><Users className="size-4" /></span>
+                  <span className="flex-1">{g.name}</span>
+                </button>
+              ))}
+            </div>
+          </Sheet>
+          <AddPersonSheet open={addOpen} onClose={() => setAddOpen(false)} />
         </div>
       ) : (
         <div className="mt-4 space-y-3">
@@ -175,5 +227,41 @@ export default function PeoplePage() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Flow 6 step 9: email or @tag identifies the person; name and phone are kept. Adding tells them nothing. */
+function AddPersonSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [id, setId] = React.useState("");
+  const [name, setName] = React.useState("");
+  const [phone, setPhone] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  React.useEffect(() => { if (open) { setId(""); setName(""); setPhone(""); } }, [open]);
+  const ok = /^\S+@\S+\.\S+$/.test(id.trim()) || /^@[a-z0-9-]{3,30}$/i.test(id.trim());
+  async function add() {
+    setBusy(true);
+    try {
+      const c = await ensureContact(id);
+      const patch: { name?: string; phone?: string } = {};
+      if (name.trim()) patch.name = name.trim();
+      if (phone.trim()) patch.phone = phone.trim();
+      if (Object.keys(patch).length) await updateContact(c.id, patch);
+      toast.success(`${name.trim() || c.name} added`);
+      onClose();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+    setBusy(false);
+  }
+  const field = "h-12 w-full rounded-[16px] bg-[#f3f2f8] px-4 text-[15px] outline-none placeholder:text-ink-faint";
+  return (
+    <Sheet open={open} onClose={onClose} title="Add to People">
+      <div className="mt-3 grid gap-2">
+        <input autoFocus value={id} onChange={(e) => setId(e.target.value)} placeholder="Email or @tag *" aria-label="Email or @tag" className={field} />
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" aria-label="Name" className={field} />
+        <input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" placeholder="Phone number" aria-label="Phone number" className={field} />
+      </div>
+      <button disabled={!ok || busy} onClick={add} className={cn("mt-4 h-[50px] w-full rounded-full text-[15px] font-semibold", ok ? "bg-brand text-white" : "bg-[#eceaf2] text-ink-faint")}>{busy ? "Adding…" : "Add"}</button>
+    </Sheet>
   );
 }
