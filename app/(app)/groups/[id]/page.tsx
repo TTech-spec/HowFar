@@ -1,140 +1,92 @@
 "use client";
 import * as React from "react";
-import { useFinish } from "@/lib/nav";
-import { getSupabase } from "@/lib/supabase/client";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Trash2 } from "lucide-react";
-import { AvatarStack, PersonAvatar, SectionLabel } from "@/components/app/zora";
-import { FlowScreen, FlowTitle, Primary, Secondary } from "@/components/app/flow";
-import { CountUp, useGrow } from "@/components/app/fx";
-import { contactLine, createMeeting, deleteGroup, fmtDay, fmtTime, isPast, nextStart, repeatLabel, useZora } from "@/lib/zora";
+import { Check, Search, Users, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { PersonAvatar } from "@/components/app/zora";
+import { Sheet } from "@/components/app/meeting-views";
+import { AddRow, ContactCard, cardCls, rowCls } from "@/components/app/contact-card";
+import { addToGroup, contactLine, deleteGroup, removeFromGroup, renameGroup, useZora } from "@/lib/zora";
 
-/** A group: who's in it, how the last meetings went, what's next, and Meet with everyone. */
+/* Flow 6 step 11: a group's page mirrors a person's page. */
 export default function GroupPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const finish = useFinish();
   const z = useZora();
+  const [addOpen, setAddOpen] = React.useState(false);
+  const [renaming, setRenaming] = React.useState(false);
+  const [name, setName] = React.useState("");
+  const [showAll, setShowAll] = React.useState(false);
+  const [picked, setPicked] = React.useState<string[]>([]);
+  const [q, setQ] = React.useState("");
   const g = z.groups.find((x) => x.id === id);
-  const growRef = useGrow<HTMLDivElement>([z.loading]);
-  // Who really joined each past call (from the call's own attendance record).
-  const [joined, setJoined] = React.useState<Record<string, string[]>>({});
-  const [calling, setCalling] = React.useState(false);
-  const pastRooms = z.meetings.filter((m) => m.group_id === id && !m.cancelled_at && isPast(m)).map((m) => m.room).join(",");
-  React.useEffect(() => {
-    const supabase = getSupabase();
-    if (!supabase || z.demo || !pastRooms) return;
-    let alive = true;
-    supabase.from("attendance").select("room, display_name, status").in("room", pastRooms.split(",")).then(({ data }) => {
-      if (!alive || !data) return;
-      const by: Record<string, string[]> = {};
-      for (const r of data as { room: string; display_name: string; status: string }[]) if (r.status !== "absent") (by[r.room] ??= []).push(r.display_name.toLowerCase());
-      setJoined(by);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [pastRooms, z.demo]);
   if (z.loading) return <div className="min-h-[60vh]" aria-busy />;
-  if (!g) return <FlowScreen backTo="/groups"><FlowTitle>Group not found</FlowTitle></FlowScreen>;
+  if (!g) return <p className="mt-20 text-center text-[15px] text-ink-muted">This group has gone.</p>;
 
-  const members = z.group_members.filter((m) => m.group_id === g.id).map((m) => z.contacts.find((c) => c.id === m.contact_id)).filter((c) => !!c);
-  const meetings = z.meetings.filter((m) => m.group_id === g.id && !m.cancelled_at);
-  const series = meetings.find((m) => m.repeats !== "never");
-  const upcoming = meetings.filter((m) => !isPast(m)).sort((a, b) => (nextStart(a) ?? 0) - (nextStart(b) ?? 0));
-  const past = meetings.filter((m) => isPast(m)).sort((a, b) => Date.parse(a.scheduled_for ?? a.created_at) - Date.parse(b.scheduled_for ?? b.created_at)).slice(-4);
-  const inv = (room: string) => z.meeting_invites.filter((i) => i.room === room);
-  /** Start a call with the whole group right now: everyone's phone rings as soon as you're in. */
-  async function callNow() {
-    setCalling(true);
-    try {
-      const m = await createMeeting({ title: `${g!.name} call`, when: new Date(), duration: 30, groupId: g!.id, invitees: members.map((c) => ({ contact_id: c!.id, name: c!.name, email: c!.email })) });
-      const noEmail = members.filter((c) => !c!.email).length;
-      if (noEmail > 0) toast(`${noEmail} ${noEmail === 1 ? "person has" : "people have"} no email`, { description: "They can’t be rung. Share the call link with them instead." });
-      router.push(`/room/${m.room}`);
-    } catch (e) {
-      toast.error("Couldn’t start the call", { description: (e as Error).message });
-      setCalling(false);
-    }
-  }
-  const firstName = (n: string) => n.toLowerCase().split(" ")[0];
-  /** Did this person come? The call record when there is one, otherwise their answer to the invite. */
-  const came = (room: string, c: { id: string; name: string }) => (joined[room] ? joined[room].some((n) => n === c.name.toLowerCase() || firstName(n) === firstName(c.name)) : inv(room).some((i) => i.contact_id === c.id && i.status === "accepted"));
-  const count = (room: string) => (joined[room] ? Math.min(members.length, Math.max(members.filter((c) => came(room, c!)).length, joined[room].length - 1)) : inv(room).filter((i) => i.status === "accepted").length);
-  const last = upcoming[0] ?? past[past.length - 1];
-  const lastIn = last ? count(last.room) : 0;
-  const bars = (past.length ? past : upcoming.slice(0, 1)).map((m) => ({ label: new Date(m.scheduled_for ?? m.created_at).getDate(), n: count(m.room) }));
-  const max = Math.max(1, ...bars.map((b) => b.n));
-  // People who came to none of the recent meetings (or, before the first one, haven't accepted).
-  const recent = past.length ? past : meetings;
-  const quiet = members.filter((c) => recent.length > 0 && !recent.some((m) => came(m.room, c!)));
+  const members = z.group_members.filter((m) => m.group_id === g.id);
+  const people = members.map((m) => ({ m, c: z.contacts.find((c) => c.id === m.contact_id) })).filter((x) => x.c).sort((a, b) => a.c!.name.localeCompare(b.c!.name));
+  const rooms = new Set(z.meetings.filter((m) => m.group_id === g.id).map((m) => m.room));
+  const items = z.items.filter((i) => i.room && rooms.has(i.room) && !i.done_at).length;
+  const shown = showAll ? people : people.slice(0, 6);
+  const outside = z.contacts.filter((c) => !members.some((m) => m.contact_id === c.id) && (!q.trim() || [c.name, c.email].some((v) => v?.toLowerCase().includes(q.trim().toLowerCase())))).sort((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <FlowScreen backTo="/groups" right={<button aria-label="Delete group" onClick={() => confirm(`Delete ${g.name}? The people stay in People.`) && deleteGroup(g.id).then(() => finish("/groups")).catch((e) => toast.error((e as Error).message))}><Trash2 className="size-5 text-ink" strokeWidth={1.75} /></button>} footer={
-      <div className="flex flex-col gap-2">
-        <Primary disabled={calling || members.length === 0} onClick={callNow}>{calling ? "Calling…" : "Call everyone now"}</Primary>
-        <Secondary onClick={() => router.push(`/meet/new?group=${g.id}`)}>Plan a meeting</Secondary>
-      </div>
-    }>
-      <p className="text-sm text-ink-muted">{members.length} {members.length === 1 ? "person" : "people"}{series ? ` · ${repeatLabel(series)}, ${fmtTime(series.scheduled_for!)}` : ""}</p>
-      <h1 className="mt-1 text-[26px] leading-[32px] font-bold tracking-[-0.6px]">{g.name}</h1>
-
-      <div ref={growRef} className="mt-4 grid grid-cols-2 gap-2">
-        <div className="rounded-lg bg-surface p-4">
-          <p className="text-[13px] text-ink-muted">{upcoming[0] ? "Coming next time" : "Came last time"}</p>
-          <p className="mt-2 font-display text-[22px] font-bold tracking-[-0.4px]"><CountUp value={lastIn} duration={0.8} /> of {members.length}</p>
-          <div className="mt-3 flex h-12 items-end gap-1.5">
-            {bars.map((b, i) => (
-              <div key={i} className="flex flex-1 flex-col items-center gap-1">
-                <span data-bar className={i === bars.length - 1 ? "w-full rounded-[6px] bg-brand" : "w-full rounded-[6px] bg-accent-tint"} style={{ height: `${Math.max(12, (b.n / max) * 100)}%` }} />
-              </div>
-            ))}
-          </div>
-          <div className="mt-1 flex gap-1.5">{bars.map((b, i) => <span key={i} className="flex-1 text-center text-[11px] text-ink-muted">{b.label}</span>)}</div>
-        </div>
-        <Link href="/giving" className="flex flex-col rounded-lg bg-surface p-4">
-          <p className="text-[13px] text-ink-muted">Giving and payments</p>
-          <p className="mt-auto font-display text-[22px] font-bold tracking-[-0.4px]">Open</p>
-          <p className="text-[13px] text-ink-muted">See what came in</p>
-        </Link>
-      </div>
-
-      {quiet.length > 0 && (
-        <>
-          <SectionLabel className="mt-5">Needs a check-in</SectionLabel>
-          {quiet.slice(0, 3).map((c) => (
-            <Link key={c!.id} href={`/people/${c!.id}`} className="flex items-center gap-3 border-b border-line py-3 last:border-b-0">
+    <ContactCard
+      back={() => router.back()}
+      avatar={<span className="grid size-[72px] place-items-center rounded-[22px] bg-accent-soft text-accent-text"><Users className="size-8" /></span>}
+      title={g.name}
+      sub={`${people.length} ${people.length === 1 ? "person" : "people"}`}
+      newMeetingHref={`/meet/new?group=${g.id}`}
+      itemsHref={`/items?group=${g.id}`}
+      itemCount={items}
+      rooms={rooms}
+      menu={[
+        { label: "Rename", on: () => (setName(g.name), setRenaming(true)) },
+        { label: "Delete group", danger: true, on: () => confirm(`Delete ${g.name}? The people stay in People.`) && deleteGroup(g.id).then(() => router.replace("/people?tab=groups")).catch((e) => toast.error((e as Error).message)) },
+      ]}
+    >
+      <p className="mt-5 mb-2 px-1 text-[13px] text-ink-muted">People</p>
+      <div className={cardCls}>
+        {shown.map(({ m, c }) => (
+          <div key={m.id} className={rowCls}>
+            <Link href={`/people/${c!.id}`} className="flex min-w-0 flex-1 items-center gap-3">
               <PersonAvatar name={c!.name} size={40} />
-              <span className="min-w-0 flex-1"><span className="block truncate text-base font-medium">{c!.name}</span><span className="block text-[13px] text-ink-muted">{past.length ? `Missed the last ${past.length === 1 ? "meeting" : past.length}` : "Hasn’t accepted yet"}</span></span>
-              <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-text">Check in</span>
+              <span className="min-w-0 flex-1"><span className="block truncate">{c!.name}</span><span className="block truncate text-[13px] text-ink-muted">{contactLine(c!) ?? ""}</span></span>
             </Link>
-          ))}
-        </>
-      )}
+            <button type="button" aria-label={`Remove ${c!.name} from the group`} onClick={() => removeFromGroup(m.id).catch((e) => toast.error((e as Error).message))} className="text-ink-faint"><X className="size-4" /></button>
+          </div>
+        ))}
+        {people.length > 6 && !showAll && <button type="button" onClick={() => setShowAll(true)} className={cn(rowCls, "text-accent-text")}>See all {people.length}</button>}
+        <AddRow label="Add people" onClick={() => (setPicked([]), setQ(""), setAddOpen(true))} />
+      </div>
 
-      {upcoming.length > 0 && (
-        <>
-          <SectionLabel className="mt-5">Next</SectionLabel>
-          {upcoming.slice(0, 2).map((m) => (
-            <Link key={m.room} href={`/meetings/${m.room}`} className="flex items-center gap-3.5 border-b border-line py-3.5 last:border-b-0">
-              <span className="w-[52px] shrink-0 text-[13px] text-ink-muted">{fmtDay(nextStart(m) ?? m.created_at)}</span>
-              <span className="min-w-0 flex-1"><span className="block truncate text-base font-medium">{m.title}</span><span className="mt-[3px] block text-[13px] text-ink-muted">{m.scheduled_for ? fmtTime(nextStart(m)!) : "Open link"} · {inv(m.room).filter((i) => i.status === "accepted").length} of {inv(m.room).length} accepted</span></span>
-              <AvatarStack names={inv(m.room).map((i) => i.name)} size={26} max={3} />
-            </Link>
-          ))}
-        </>
-      )}
-
-      <SectionLabel className="mt-5">In this group</SectionLabel>
-      {members.map((c) => (
-        <Link key={c!.id} href={`/people/${c!.id}`} className="flex items-center gap-3 border-b border-line py-3 last:border-b-0">
-          <PersonAvatar name={c!.name} size={36} />
-          <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{c!.name}</span>
-          <span className="truncate text-[13px] text-ink-muted">{contactLine(c!) ?? ""}</span>
-        </Link>
-      ))}
-    </FlowScreen>
+      <Sheet open={renaming} onClose={() => setRenaming(false)} title="Rename">
+        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} aria-label="Group name" className="mt-3 h-12 w-full rounded-[16px] bg-[#f3f2f8] px-4 text-[15px] outline-none" />
+        <button type="button" disabled={!name.trim()} onClick={() => renameGroup(g.id, name).then(() => setRenaming(false)).catch((e) => toast.error((e as Error).message))} className="mt-4 h-[50px] w-full rounded-full bg-brand text-[15px] font-semibold text-white">Save</button>
+      </Sheet>
+      <Sheet open={addOpen} onClose={() => setAddOpen(false)} title="Add people">
+        <div className="mt-3 flex items-center gap-2 rounded-full bg-[#f3f2f8] px-4">
+          <Search className="size-4 text-ink-faint" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your people" className="h-11 flex-1 bg-transparent text-[15px] outline-none" />
+        </div>
+        <div className="mt-2 max-h-[50vh] overflow-y-auto">
+          {outside.map((c) => {
+            const on = picked.includes(c.id);
+            return (
+              <button key={c.id} type="button" onClick={() => setPicked((p) => (on ? p.filter((x) => x !== c.id) : [...p, c.id]))} className="flex min-h-[56px] w-full items-center gap-3 text-left">
+                <PersonAvatar name={c.name} size={40} />
+                <span className="min-w-0 flex-1"><span className="block truncate text-[15px]">{c.name}</span><span className="block truncate text-[13px] text-ink-muted">{contactLine(c) ?? ""}</span></span>
+                <span className={cn("grid size-[22px] place-items-center rounded-full border", on ? "border-brand bg-brand text-white" : "border-line-strong")}>{on && <Check className="size-3.5" />}</span>
+              </button>
+            );
+          })}
+        </div>
+        <button type="button" disabled={!picked.length} onClick={() => addToGroup(g.id, picked).then(() => setAddOpen(false)).catch((e) => toast.error((e as Error).message))} className={cn("mt-3 h-[50px] w-full rounded-full text-[15px] font-semibold", picked.length ? "bg-brand text-white" : "bg-[#eceaf2] text-ink-faint")}>
+          {picked.length ? `Add ${picked.length}` : "Add"}
+        </button>
+      </Sheet>
+    </ContactCard>
   );
 }

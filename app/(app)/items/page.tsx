@@ -106,7 +106,23 @@ export default function ItemsPage() {
       return n;
     });
 
-  const mine = z.items.filter((i) => !i.assignee_name);
+  // Flow 6 step 6: opened from a person or a group, the list is narrowed to their meetings.
+  const [scope, setScope] = React.useState<{ kind: "person" | "group"; id: string } | null>(null);
+  React.useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const p = sp.get("person");
+    const g = sp.get("group");
+    if (p) setScope({ kind: "person", id: p });
+    else if (g) setScope({ kind: "group", id: g });
+  }, []);
+  const scopeRooms = React.useMemo(() => {
+    if (!scope) return null;
+    if (scope.kind === "group") return new Set(z.meetings.filter((m) => m.group_id === scope.id).map((m) => m.room));
+    const c = z.contacts.find((x) => x.id === scope.id);
+    return new Set(z.meeting_invites.filter((i) => i.contact_id === scope.id || (!!c?.email && i.email === c.email)).map((i) => i.room));
+  }, [scope, z.meetings, z.contacts, z.meeting_invites]);
+  const scopeName = scope ? (scope.kind === "group" ? z.groups.find((g) => g.id === scope.id)?.name : z.contacts.find((c) => c.id === scope.id)?.name) : null;
+  const mine = z.items.filter((i) => !i.assignee_name && (!scopeRooms || (!!i.room && scopeRooms.has(i.room))));
   const groups = groupsFor(mine, sort).filter((g) => g.items.length);
   const done = mine.filter((i) => i.done_at).sort((a, b) => (b.done_at ?? "").localeCompare(a.done_at ?? ""));
   const empty = !z.loading && mine.length === 0;
@@ -122,7 +138,7 @@ export default function ItemsPage() {
   return (
     <div className="mx-auto max-w-2xl pb-28">
       <div className="flex items-center gap-3">
-        <h1 className="flex-1 text-[26px] leading-[32px] font-bold tracking-[-0.6px]">Items</h1>
+        <h1 className="min-w-0 flex-1 truncate text-[26px] leading-[32px] font-bold tracking-[-0.6px]">{scopeName ? `Items · ${scopeName}` : "Items"}</h1>
         {!empty && (
           <button type="button" aria-label="Sort" onClick={() => setSortOpen(true)} className="glass grid size-10 place-items-center rounded-full">
             <ArrowUpDown className="size-[18px]" />

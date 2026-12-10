@@ -447,6 +447,8 @@ export async function createGroup(name: string, contactIds: string[]) {
   return g;
 }
 export const updateContact = (id: string, patch: Partial<Pick<Contact, "name" | "phone">>) => update("contacts", id, patch);
+export const removeContact = (id: string) => remove("contacts", id);
+export const removeFromGroup = (memberId: string) => remove("group_members", memberId);
 export async function addToGroup(groupId: string, contactIds: string[]) {
   const owner = meId();
   const have = new Set(state.group_members.filter((m) => m.group_id === groupId).map((m) => m.contact_id));
