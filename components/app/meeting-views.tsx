@@ -327,36 +327,20 @@ export function PastMeetingView(p: {
                 </div>
               ) : null)}
 
-              {(notCovered.length > 0 || (host && missed.length > 0 && !nothingYet)) && (
+              {(m.purpose || m.decisions[0]) && <p className="text-[17px] leading-[24px] font-semibold">{m.purpose || m.decisions[0]}</p>}
+
+              {m.decisions.length > 0 && (
                 <section>
-                  <H2 right="From what was said">Next steps</H2>
-                  <GlassCard className="overflow-hidden">
-                    {notCovered.slice(0, 1).map((a) => (
-                      <div key={a.title} className="flex items-center gap-3 border-b border-line/70 px-4 py-3 last:border-b-0">
-                        <span className="grid size-9 shrink-0 place-items-center rounded-[12px] bg-accent-tint text-accent-text"><CalendarDays className="size-[18px]" strokeWidth={1.75} /></span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-base font-medium">Pick up {a.title}</span>
-                          <span className="block truncate text-sm text-ink-muted">Not covered this time</span>
-                        </span>
-                        <Button size="sm" className="h-9 px-3.5 text-sm" onClick={() => router.push(`/meet/new?title=${encodeURIComponent(a.title)}`)}>Schedule</Button>
-                      </div>
-                    ))}
-                    {host && missed.slice(0, 2).map((x) => (
-                      <div key={x.key} className="flex items-center gap-3 border-b border-line/70 px-4 py-3 last:border-b-0">
-                        <span className="grid size-9 shrink-0 place-items-center rounded-[12px] bg-accent-tint text-accent-text"><Send className="size-[18px]" strokeWidth={1.75} /></span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-base font-medium">{first(x.name)} missed this</span>
-                          <span className="block text-sm text-ink-muted">Send the recap</span>
-                        </span>
-                        <Button size="sm" variant="secondary" className="h-9 px-3.5 text-sm" onClick={sendRecap}>Send</Button>
-                      </div>
+                  <H2>Decided</H2>
+                  <GlassCard className="overflow-hidden px-4">
+                    {m.decisions.map((d) => (
+                      <p key={d} className="border-b border-line/70 py-3 text-[15px] leading-[21px] last:border-b-0">{d}</p>
                     ))}
                   </GlassCard>
                 </section>
               )}
-
               <section>
-                <H2 right={items.length ? `${items.length} from this meeting` : "None yet"}>Action items</H2>
+                <H2>Next steps</H2>
                 <GlassCard className="overflow-hidden">
                   {mine.length > 0 && (
                     <div className="bg-accent-tint/60 px-4 pt-3 pb-1">
@@ -395,6 +379,27 @@ export function PastMeetingView(p: {
                 </GlassCard>
               </section>
 
+              {(notCovered.length > 0 || (host && missed.length > 0 && !nothingYet)) && (
+                <section>
+                  <H2>Left open</H2>
+                  <GlassCard className="overflow-hidden">
+                    {notCovered.map((a) => (
+                      <div key={a.title} className="flex items-center gap-2 border-b border-line/70 px-4 py-3 last:border-b-0">
+                        <span className="min-w-0 flex-1 text-[15px]">{a.title}</span>
+                        <Button size="sm" variant="secondary" className="h-9 px-3 text-[13px]" onClick={() => addItem({ title: a.title, room: m.room, meetingTitle: m.title }).then(() => toast.success("Added to your Items")).catch((er) => toast.error((er as Error).message))}>I’ll do it</Button>
+                        <Button size="sm" className="h-9 px-3 text-[13px]" onClick={() => router.push(`/meet/new?title=${encodeURIComponent(a.title)}`)}>Schedule</Button>
+                      </div>
+                    ))}
+                    {host && missed.slice(0, 2).map((x) => (
+                      <div key={x.key} className="flex items-center gap-3 border-b border-line/70 px-4 py-3 last:border-b-0">
+                        <span className="min-w-0 flex-1 text-[15px]">{first(x.name)} missed this</span>
+                        <Button size="sm" variant="secondary" className="h-9 px-3.5 text-[13px]" onClick={sendRecap}>Send the recap</Button>
+                      </div>
+                    ))}
+                  </GlassCard>
+                </section>
+              )}
+
               <section>
                 <H2 right={m.agenda.length ? `${m.agenda.length} ${m.agenda.length === 1 ? "topic" : "topics"}` : m.decisions.length ? undefined : "Only you see these"}>Notes</H2>
                 <GlassCard className="overflow-hidden">
@@ -403,7 +408,7 @@ export function PastMeetingView(p: {
                       <button onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className="flex min-h-[64px] w-full items-center gap-3 px-4 py-2.5 text-left">
                         <span className="min-w-0 flex-1">
                           <span className="block text-base font-medium">{a.title}</span>
-                          <span className="block text-sm text-ink-muted">{a.state === "moved" ? "Not covered" : "Covered"} · {a.mins}m</span>
+                          <span className="block text-sm text-ink-muted">{a.state === "moved" ? "Not covered" : "Covered"}</span>
                         </span>
                         <ChevronDown className={cn("size-[18px] text-ink-muted transition-transform", open === i && "rotate-180")} />
                       </button>

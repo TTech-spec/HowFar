@@ -619,6 +619,28 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
           <CallLayout tracks={tracks} hands={hands} saver={saver} onShowPeople={() => setPanel("people")} prefs={callPrefs.prefs} />
           <NotesRelay />
           <Copilot open={copilot} onClose={() => setCopilot(false)} roomName={roomName} sharing={isScreenShareEnabled} auto={autoNotes} onCount={setNoteCount} />
+          {poll && !poll.closed && panel !== "poll" && (() => {
+            // Flow 4 step 13: the poll sits in the room, so nobody leaves to vote.
+            const total = Object.keys(poll.votes).length;
+            const myVote = poll.votes[me];
+            return (
+              <div className="absolute inset-x-3 bottom-3 z-20 mx-auto max-w-[520px] rounded-[22px] bg-white/90 p-4 text-[#1f1d2b] shadow-[0_8px_24px_rgba(60,50,140,0.12)] backdrop-blur">
+                <p className="text-[15px] font-semibold">{poll.question}</p>
+                <div className="mt-2 grid gap-2">
+                  {poll.options.map((o, i) => {
+                    const n = Object.values(poll.votes).filter((v) => v === i).length;
+                    const pct = total ? Math.round((n / total) * 100) : 0;
+                    return (
+                      <button key={i} onClick={() => broadcastPoll({ kind: "vote", id: poll.id, voter: me, option: i })} className={cn("relative h-10 overflow-hidden rounded-[12px] border px-3 text-left text-[15px]", myVote === i ? "border-[#5b5cf0]" : "border-[#eceaf2]")}>
+                        {myVote !== undefined && <motion.span initial={{ width: 0 }} animate={{ width: `${pct}%` }} className="absolute inset-y-0 left-0 bg-[#eeeefe]" />}
+                        <span className="relative flex justify-between"><span>{o}</span>{myVote !== undefined && <span className="tabular-nums text-[13px] text-[#6f6b80]">{pct}%</span>}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
           {participants.length === 1 && told.length > 0 && told.length <= 6 && (
             <div className="absolute inset-x-0 bottom-20 z-10 mx-auto flex w-fit flex-wrap justify-center gap-2">
               {told.map((i) => (
@@ -1349,8 +1371,9 @@ function PeopleList({ room, participants, hands }: { room: string; participants:
 }
 
 /* Flow 15 steps 11–13: the call, minimised. A dark bar above the tab bar on every screen. */
-function MiniCallBar({ roomName, title }: { roomName: string; title: string }) {
+function MiniCallBar({ roomName, title: fallback }: { roomName: string; title: string }) {
   const router = useRouter();
+  const title = useZora().meetings.find((m) => m.room === roomName)?.title ?? fallback;
   const pathname = usePathname();
   const participants = useParticipants();
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
