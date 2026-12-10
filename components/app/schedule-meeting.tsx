@@ -34,7 +34,7 @@ function topicsFrom(text: string): string[] {
 }
 
 /** A scroll wheel in 15-minute steps. */
-function Wheel({ value, min, onChange }: { value: number; min: number; onChange: (m: number) => void }) {
+export function Wheel({ value, min, onChange }: { value: number; min: number; onChange: (m: number) => void }) {
   const opts = React.useMemo(() => {
     const o: number[] = [];
     for (let m = 0; m < 24 * 60; m += 15) if (m >= min) o.push(m);

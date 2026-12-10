@@ -382,6 +382,10 @@ export async function moveMeeting(room: string, when: Date) {
 }
 export const cancelMeeting = (room: string, note: string) => update("meetings", room, { cancelled_at: now(), cancel_note: note.trim() || null });
 export const answerInvite = (id: string, status: "accepted" | "declined", onlyFor?: Date | null) => update("meeting_invites", id, { status, suggested_for: null, responded_at: now(), only_for: onlyFor ? onlyFor.toISOString() : null });
+/** Flow 5: after a reschedule everyone is asked again. */
+export async function askAgain(room: string) {
+  await Promise.all(state.meeting_invites.filter((i) => i.room === room && i.status !== "pending").map((i) => update("meeting_invites", i.id, { status: "pending", responded_at: null })));
+}
 /** Move just one date of a series; every other date stays where it was. */
 export async function moveOneDate(m: Meeting, occurrence: number, when: Date) {
   await update("meetings", m.room, { overrides: { ...m.overrides, [dateKey(occurrence)]: when.toISOString() } });

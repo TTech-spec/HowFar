@@ -635,6 +635,20 @@ export function UpcomingMeetingView(p: {
   const [cant, setCant] = React.useState(false);
   const [choice, setChoice] = React.useState<"skip" | "decline">("skip");
   const [agendaOpen, setAgendaOpen] = React.useState(pending);
+  const [ringMenu, setRingMenu] = React.useState(false);
+  const [ringReady, setRingReady] = React.useState(true);
+  React.useEffect(() => {
+    const n = typeof Notification !== "undefined" ? Notification.permission : "denied";
+    setRingReady(n === "granted");
+  }, []);
+  // Flow 3 step 4: only this button raises the system prompts (notifications, then the microphone).
+  async function turnOnRing() {
+    try {
+      if (typeof Notification !== "undefined") await Notification.requestPermission();
+      await navigator.mediaDevices?.getUserMedia({ audio: true }).then((st) => st.getTracks().forEach((t) => t.stop()));
+    } catch {}
+    setRingReady(typeof Notification !== "undefined" && Notification.permission === "granted");
+  }
   const names = invites.map((i) => first(i.name));
   const who = [first(p.hostName), ...names.filter((n) => n !== first(p.hostName))];
   const whoLine = who.length <= 3 ? who.join(", ") : `${who.slice(0, 3).join(", ")} +${who.length - 3} others`;
@@ -709,9 +723,27 @@ export function UpcomingMeetingView(p: {
   );
   const ringBlock = (accepted || host) && (
     <section>
-      <Label right={`Your default: ${ring === "ring" ? "Ring" : ring === "vibrate" ? "Vibrate" : "Off"}`}>Ring mode · this meeting</Label>
-      <Segmented<RingMode> value={ring} onChange={setRing} options={[{ value: "ring", label: "Ring" }, { value: "vibrate", label: "Vibrate" }, { value: "notify", label: "Off" }]} />
-      {ring !== "notify" && <p className="mt-2 flex items-center gap-1.5 px-0.5 text-sm text-ink-muted"><Check className="size-4 text-success" /> {ring === "ring" ? "Ringing" : "Vibrating"} is on for this phone</p>}
+      <GlassCard className="px-4">
+        <button type="button" onClick={() => (ringReady ? setRingMenu(true) : void turnOnRing())} className="flex min-h-[56px] w-full items-center gap-3 text-left">
+          <span className="grid size-10 place-items-center rounded-[14px] bg-accent-soft text-accent-text"><Bell className="size-[18px]" /></span>
+          <span className="flex-1 text-[15px] font-medium">When it starts</span>
+          {ringReady ? (
+            <span className="text-[13px] text-accent-text">{ring === "ring" ? "Ring" : ring === "vibrate" ? "Vibrate" : "Notification only"}</span>
+          ) : (
+            <span className="rounded-full bg-brand px-3.5 py-1.5 text-[13px] font-semibold text-white">Turn on</span>
+          )}
+        </button>
+      </GlassCard>
+      <Sheet open={ringMenu} onClose={() => setRingMenu(false)} title="When it starts">
+        <div className="mt-2">
+          {(([["ring", "Ring"], ["vibrate", "Vibrate"], ["notify", "Notification only"]]) as [RingMode, string][]).map(([v, l]) => (
+            <button key={v} type="button" onClick={() => (setRing(v), setRingMenu(false))} className="flex min-h-[56px] w-full items-center gap-3 border-b border-line/70 text-left text-[15px] last:border-b-0">
+              <span className="flex-1">{l}</span>
+              {ring === v && <Check className="size-[18px] text-brand" />}
+            </button>
+          ))}
+        </div>
+      </Sheet>
     </section>
   );
   const comingUp = upcomingDates.length > 0 && (
@@ -793,7 +825,7 @@ export function UpcomingMeetingView(p: {
       {/* Actions: they sit above the tab bar */}
       {!m.cancelled_at && (pending ? (
         <div className="sticky bottom-[calc(max(env(safe-area-inset-bottom),1.5rem)+74px)] z-20 mt-8 flex gap-2.5">
-          <Button size="lg" variant="secondary" className="flex-1" onClick={() => setCant(true)}>Can’t make it</Button>
+          <Button size="lg" variant="secondary" className="flex-1" onClick={() => (series ? setCant(true) : p.onDecline())}>Can’t make it</Button>
           <Button size="lg" className="flex-1" onClick={p.onAccept}>Accept</Button>
         </div>
       ) : !live && start !== null && (
@@ -806,13 +838,8 @@ export function UpcomingMeetingView(p: {
         <div className="mt-2">
           {series && start !== null ? (
             <>
-              {([["skip", `Skip ${fmtDate(start)}`, "Accept the rest of the series"], ["decline", "Decline the series", `Every ${new Date(start).toLocaleDateString(undefined, { weekday: "long" })}`]] as const).map(([v, l, s]) => (
-                <button key={v} onClick={() => setChoice(v)} className="flex min-h-[64px] w-full items-center gap-3.5 border-b border-line/70 text-left last:border-b-0">
-                  <span className={cn("grid size-6 place-items-center rounded-full", choice === v ? "bg-brand text-white" : "border-2 border-line-strong")}>{choice === v && <Check className="size-3.5" strokeWidth={3} />}</span>
-                  <span><span className="block text-base font-medium">{l}</span><span className="block text-sm text-ink-muted">{s}</span></span>
-                </button>
-              ))}
-              <Button size="lg" className="mt-4 w-full" onClick={() => (setCant(false), choice === "skip" ? p.onSkip(new Date(start)) : p.onDecline())}>{choice === "skip" ? `Skip ${fmtDate(start)}` : "Decline the series"}</Button>
+              <SheetRow icon={<CalendarDays />} label={`Skip ${fmtDate(start)}`} onClick={() => (setCant(false), p.onSkip(new Date(start)))} />
+              <SheetRow icon={<X />} label="Decline the series" onClick={() => (setCant(false), p.onDecline())} />
             </>
           ) : (
             <>

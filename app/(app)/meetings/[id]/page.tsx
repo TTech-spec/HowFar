@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { type AttendanceRow, loadAttendance, meetingUrl } from "@/lib/meetings";
+import { RescheduleSheet } from "@/components/app/reschedule-sheet";
 import { type Meeting, type Repeats, addItem, answerInvite, createMeeting, cancelMeeting, dismissSuggestion, first, fmtDate, fmtDay, fmtDayTime, fmtTime, isIn, isPast, moveMeeting, moveOneDate, nextOccurrence, nextStart, repeatLabel, sendNote, skipDate, suggestTime, updateMeeting, useZora } from "@/lib/zora";
 
 const REPEATS: Repeats[] = ["never", "weekly", "biweekly", "monthly"];
@@ -33,6 +34,7 @@ function MeetingPageInner() {
   const search = useSearchParams();
   // Arriving straight from the call: start on "That's a wrap".
   const [mode, setMode] = React.useState<Mode>(search.get("wrap") ? "wrap" : "page");
+  const [resched, setResched] = React.useState(false);
   React.useEffect(() => {
     if (mode === "page") return;
     document.body.dataset.flow = "1";
@@ -276,7 +278,7 @@ function MeetingPageInner() {
 
   /* ----- The meeting page: past (soft glass · Past meeting) ----- */
   const menu = [
-    ...(host && !m.cancelled_at && !past ? [{ label: "Edit", on: () => setMode("edit") }, { label: "Move it", on: () => setMode("move") }] : []),
+    ...(host && !m.cancelled_at && !past ? [{ label: "Edit", on: () => setMode("edit") }, { label: "Reschedule", on: () => setResched(true) }] : []),
     ...(!past ? [{ label: "Share link", on: share }] : []),
     { label: "Who’s coming", on: () => setMode("who") },
     ...(host && !m.cancelled_at && !past ? [{ label: "Cancel meeting", on: () => setMode("edit"), danger: true }] : []),
@@ -290,7 +292,10 @@ function MeetingPageInner() {
     );
 
   /* ----- The meeting page: upcoming (soft glass · Flow 3) ----- */
+  const occ = nextOccurrence(m) ?? (m.scheduled_for ? Date.parse(m.scheduled_for) : null);
   return (
+    <>
+    {host && occ !== null && <RescheduleSheet open={resched} onClose={() => setResched(false)} meeting={m} occurrence={new Date(occ)} />}
     <UpcomingMeetingView
       m={m}
       host={host}
@@ -305,6 +310,7 @@ function MeetingPageInner() {
       onUnskip={() => myInvite && run(() => answerInvite(myInvite.id, "accepted"))}
       onSuggest={() => setMode("suggest")}
     />
+    </>
   );
 }
 
