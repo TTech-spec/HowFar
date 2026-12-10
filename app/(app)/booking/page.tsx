@@ -61,7 +61,7 @@ export default function BookingTab() {
           <Ticket className="mx-auto size-8 text-[#5b5cf0]" />
           <p className="mt-2 text-[15px]">Let people book time with you.</p>
           <p className="text-[13px] text-[#6f6b80]">Make a booking type and you get a link to share.</p>
-          <Link href="/event-types/new" className="mt-4 flex h-12 items-center justify-center rounded-full bg-[#5b5cf0] text-[15px] font-semibold text-white">Create a booking type</Link>
+          <Link href="/booking/new" className="mt-4 flex h-12 items-center justify-center rounded-full bg-[#5b5cf0] text-[15px] font-semibold text-white">Create a booking type</Link>
         </div>
       ) : (
         <>
@@ -99,7 +99,7 @@ export default function BookingTab() {
                 <ChevronRight className="size-4 text-[#a29eb0]" />
               </Link>
             ))}
-            <Link href="/event-types/new" className="flex min-h-[56px] items-center gap-3 px-4 text-[15px] text-[#5b5cf0]">+ Add a type</Link>
+            <Link href="/booking/new" className="flex min-h-[56px] items-center gap-3 px-4 text-[15px] text-[#5b5cf0]">+ Add a type</Link>
           </div>
 
           <h2 className="mt-6 mb-2 text-[13px] font-semibold text-[#6f6b80]">Availability</h2>

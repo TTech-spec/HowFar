@@ -198,11 +198,11 @@ export async function createEventType(values: {
   minNoticeHours: number;
   questions: unknown[];
   settings: Record<string, unknown>;
-}): Promise<{ live: boolean }> {
+}): Promise<{ live: boolean; id?: string }> {
   const supabase = getSupabase();
   const user = supabase ? (await supabase.auth.getUser()).data.user : null;
   if (!supabase || !user) return { live: false };
-  const { error } = await supabase.from("event_types").insert({
+  const { data, error } = await supabase.from("event_types").insert({
     owner_id: await currentOwnerId(user.id),
     slug: values.slug,
     title: values.title,
@@ -219,9 +219,9 @@ export async function createEventType(values: {
     min_notice_hours: values.minNoticeHours,
     questions: values.questions,
     settings: values.settings,
-  });
+  }).select("id").single();
   if (error) throw new Error(error.code === "23505" ? "You already have an event with this link. Change the link." : error.message);
-  return { live: true };
+  return { live: true, id: (data as { id: string } | null)?.id };
 }
 
 export function useBookings() {

@@ -5,7 +5,8 @@ import { ChevronRight, Copy, Link2, MoreHorizontal, Pencil, Share2, Ticket } fro
 import { toast } from "sonner";
 import { useBack } from "@/lib/nav";
 import { useEventTypes, useSession } from "@/lib/data";
-import { formatMoney } from "@/lib/utils";
+import Link from "next/link";
+import { GROUPS, summary, useTypeSettings, type Group } from "@/components/app/booking-type-settings";
 import { Sheet } from "@/components/app/meeting-views";
 import { cardCls } from "@/components/app/contact-card";
 import { Switch } from "@/components/ui/switch";
@@ -30,6 +31,7 @@ export default function BookingTypePage() {
   const [shown, setShown] = useLocal(`zora:type-shown:${id}`, true);
   const [colour, setColour] = useLocal<string | null>(`zora:type-colour:${id}`, null);
   const [desc, setDesc] = useLocal<string | null>(`zora:type-desc:${id}`, null);
+  const [settings] = useTypeSettings(id);
   const [share, setShare] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
   const [nameOpen, setNameOpen] = React.useState(false);
@@ -43,13 +45,7 @@ export default function BookingTypePage() {
   const url = `${origin}/book/${profile?.username ?? ""}/${t.slug}`;
   const copy = () => navigator.clipboard.writeText(url).then(() => toast("Link copied", { duration: 2000 }));
   const description = desc ?? t.description ?? "";
-  const q = t.questions?.length ?? 0;
-  const groups = [
-    { label: "Details", value: `${t.duration} min · ${t.location || "Zora call"} · ${t.price ? formatMoney(t.price) : "Free"}` },
-    { label: "Availability", value: `Your usual hours${t.minNoticeHours ? ` · ${t.minNoticeHours}h notice` : ""}` },
-    { label: "Booking questions", value: q ? `Name, email, phone + ${q}` : "Name, email, phone" },
-    { label: "Reminders", value: "1 day before, by email" },
-  ];
+  const groups = (Object.keys(GROUPS) as Group[]).map((g) => ({ g, label: GROUPS[g], value: summary(g, settings) }));
   const row = "flex min-h-[56px] items-center gap-3 border-b border-[#eceaf2] px-4 last:border-0";
 
   return (
@@ -80,10 +76,10 @@ export default function BookingTypePage() {
 
       <div className={`${cardCls} mt-3 overflow-hidden`}>
         {groups.map((g) => (
-          <div key={g.label} className={`${row} py-2`}>
+          <Link key={g.label} href={`/booking/types/${t.id}/${g.g}`} className={`${row} py-2`}>
             <span className="flex-1"><span className="block text-[15px]">{g.label}</span><span className="block text-[13px] text-[#6f6b80]">{g.value}</span></span>
             <ChevronRight className="size-4 text-[#a29eb0]" />
-          </div>
+          </Link>
         ))}
       </div>
 
