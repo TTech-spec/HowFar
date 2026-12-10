@@ -962,7 +962,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
       {/* Figma 4.5 "Everything else": every other control, in one sheet. */}
       <CallSheet open={moreOpen} onClose={() => setMoreOpen(false)} label="Everything else">
         <div className="max-h-[60vh] divide-y divide-line overflow-y-auto">
-          {canShare && <MoreTile icon={<MonitorUp />} label={isScreenShareEnabled ? "Stop sharing" : "Share screen"} onClick={() => more(() => toggle("screen"))} />}
+          {canShare && <MoreTile icon={<MonitorUp />} label={isScreenShareEnabled ? "Stop sharing" : "Share screen"} sub={isScreenShareEnabled ? undefined : "Your whole screen, notifications too"} onClick={() => more(() => toggle("screen"))} />}
           {allow("chat") && <MoreTile icon={<MessageSquare />} label="Chat" badge={unread > 0 ? String(unread) : undefined} onClick={() => more(() => setPanel("chat"))} />}
           <MoreTile
             icon={<Hand />}
@@ -1053,12 +1053,12 @@ function CallSheet({ open, onClose, label, children }: { open: boolean; onClose:
   );
 }
 
-function MoreTile({ icon, label, badge, onClick, danger }: { icon: React.ReactNode; label: string; badge?: string; onClick: () => void; danger?: boolean }) {
+function MoreTile({ icon, label, sub, badge, onClick, danger }: { icon: React.ReactNode; label: string; sub?: string; badge?: string; onClick: () => void; danger?: boolean }) {
   // Flow 4 step 3: More is rows, matching every other sheet. Each row has a tinted icon tile.
   return (
     <button onClick={onClick} className="flex min-h-[56px] w-full items-center gap-3 text-left text-[15px] text-[#1f1d2b]">
       <span className={cn("grid size-10 shrink-0 place-items-center rounded-[14px] [&_svg]:size-[18px]", danger ? "bg-[rgba(229,72,77,0.12)] text-[#e5484d]" : "bg-[#eeeefe] text-[#4546d6]")}>{icon}</span>
-      <span className="flex-1">{label}</span>
+      <span className="flex-1">{label}{sub && <span className="block text-[13px] text-[#6f6b80]">{sub}</span>}</span>
       {badge && <span className={cn("text-[13px]", danger && badge !== "Off" ? "text-[#e5484d]" : "text-[#6f6b80]")}>{badge}</span>}
     </button>
   );
@@ -1088,6 +1088,8 @@ function useIsPhone() {
 export function CallLayout({ tracks, hands, saver, onShowPeople, prefs = DEFAULT_CALL_PREFS }: { tracks: TrackReferenceOrPlaceholder[]; hands: Record<string, boolean>; saver: boolean; onShowPeople: () => void; prefs?: CallPrefs }) {
   const phone = useIsPhone();
   const speaking = useSpeakingParticipants();
+  // Flow 13 step 4: double tap makes one person large, for you only.
+  const [large, setLarge] = React.useState<string | null>(null);
 
   // Remember who spoke last and when each hand went up (for ordering).
   const lastSpoke = React.useRef(new Map<string, number>());
@@ -1118,6 +1120,25 @@ export function CallLayout({ tracks, hands, saver, onShowPeople, prefs = DEFAULT
   /* ----- phone ----- */
   if (phone) {
     const list = screen ? [screen, ...others] : others;
+    const big = !screen && large ? cams.find((t) => t.participant.identity === large) : undefined;
+    if (big) {
+      const row = cams.filter((t) => t !== big && (t !== meTrack || me));
+      return (
+        <div className="flex h-full flex-col gap-2" style={{ touchAction: "manipulation" }}>
+          <div className="relative min-h-0 flex-1" onDoubleClick={() => setLarge(null)} aria-label={`${big.participant.name || "Guest"}, large`}>
+            {tile(big)}
+            <button onClick={() => setLarge(null)} aria-label="Back to everyone" className="absolute top-2 left-2 z-10 grid size-8 place-items-center rounded-full bg-black/50 text-white backdrop-blur"><X className="size-4" /></button>
+          </div>
+          {row.length > 0 && (
+            <div className="flex h-28 shrink-0 gap-2 overflow-x-auto scrollbar-none">
+              {row.map((t) => (
+                <div key={key(t)} onDoubleClick={() => setLarge(t.participant.identity)} className="h-full w-24 shrink-0">{tile(t, { compact: true })}</div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
     if (list.length === 0) return <div className="h-full">{(me ?? meTrack) && tile((me ?? meTrack)!)}</div>;
     if (prefs.layout === "speaker" || prefs.layout === "focus") {
       const byTalk = [...others].sort((a, b) => (lastSpoke.current.get(b.participant.identity) ?? 0) - (lastSpoke.current.get(a.participant.identity) ?? 0));
@@ -1140,7 +1161,7 @@ export function CallLayout({ tracks, hands, saver, onShowPeople, prefs = DEFAULT
         </div>
       );
     }
-    return <PhoneLayout pages={chunk(list, 6)} me={me} tile={tile} />;
+    return <PhoneLayout pages={chunk(list, 6)} me={me} tile={tile} onLarge={screen ? undefined : setLarge} />;
   }
 
   /* ----- desktop ----- */
@@ -1241,10 +1262,42 @@ function chunk<T>(list: T[], size: number) {
   return out;
 }
 
-function PhoneLayout({ pages, me, tile }: { pages: TrackReferenceOrPlaceholder[][]; me?: TrackReferenceOrPlaceholder; tile: (t: TrackReferenceOrPlaceholder, extra?: { className?: string; compact?: boolean }) => React.ReactNode }) {
+function PhoneLayout({ pages, me, tile, onLarge }: { pages: TrackReferenceOrPlaceholder[][]; me?: TrackReferenceOrPlaceholder; tile: (t: TrackReferenceOrPlaceholder, extra?: { className?: string; compact?: boolean }) => React.ReactNode; onLarge?: (id: string) => void }) {
   const box = React.useRef<HTMLDivElement>(null);
   const scroller = React.useRef<HTMLDivElement>(null);
   const [page, setPage] = React.useState(0);
+  const paged = pages.length > 1;
+  const turnTo = (i: number) => scroller.current?.scrollTo({ left: i * (scroller.current?.clientWidth ?? 0), behavior: "smooth" });
+  // Flow 13 step 2: someone on another page speaks. Shows after ~3 s of speech, stays at least 4 s, goes 2 s after they stop.
+  const speaking = useSpeakingParticipants();
+  const [elsewhere, setElsewhere] = React.useState<{ id: string; name: string; page: number } | null>(null);
+  const [hiddenFor, setHiddenFor] = React.useState<string | null>(null);
+  const started = React.useRef<{ id: string; at: number } | null>(null);
+  const shownAt = React.useRef(0);
+  React.useEffect(() => {
+    if (!paged) return;
+    const top = speaking.find((p) => !p.isLocal);
+    const where = top ? pages.findIndex((pg) => pg.some((t) => t.participant.identity === top.identity)) : -1;
+    const off = top && where >= 0 && where !== page;
+    if (off) {
+      if (started.current?.id !== top!.identity) started.current = { id: top!.identity, at: Date.now() };
+      const wait = Math.max(0, 3000 - (Date.now() - started.current.at));
+      const t = setTimeout(() => {
+        if (hiddenFor === top!.identity) return;
+        shownAt.current = shownAt.current || Date.now();
+        setElsewhere({ id: top!.identity, name: top!.name || "Guest", page: where });
+      }, wait);
+      return () => clearTimeout(t);
+    }
+    started.current = null;
+    if (!elsewhere) return;
+    const onScreen = where === page;
+    const t = setTimeout(() => { setElsewhere(null); shownAt.current = 0; }, onScreen ? 0 : Math.max(2000, 4000 - (Date.now() - shownAt.current)));
+    return () => clearTimeout(t);
+  }, [speaking, page, pages, paged, hiddenFor, elsewhere]);
+  // Dots: at most five; the end dot is smaller when more pages lie that way.
+  const first = Math.min(Math.max(0, page - 2), Math.max(0, pages.length - 5));
+  const dots = pages.slice(first, first + 5).map((_, k) => first + k);
   return (
     <div ref={box} className="relative flex h-full flex-col gap-2">
       <div
@@ -1253,11 +1306,11 @@ function PhoneLayout({ pages, me, tile }: { pages: TrackReferenceOrPlaceholder[]
         className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto scrollbar-none"
       >
         {pages.map((p, i) => {
-          const one = p.length === 1;
+          const one = p.length === 1 && !paged;
           return (
-            <div key={i} className={cn("grid h-full w-full shrink-0 snap-center gap-1.5", one ? "grid-cols-1" : "grid-cols-2")} style={{ gridTemplateRows: `repeat(${one ? 1 : Math.min(3, Math.ceil(p.length / 2))}, minmax(0, 1fr))` }}>
+            <div key={i} className={cn("grid h-full w-full shrink-0 snap-center content-start gap-1.5", one ? "grid-cols-1" : "grid-cols-2")} style={{ touchAction: "manipulation", gridTemplateRows: `repeat(${one ? 1 : paged ? 3 : Math.min(3, Math.ceil(p.length / 2))}, minmax(0, 1fr))` }}>
               {p.map((t) => (
-                <div key={`${t.participant.identity}-${t.source}`} className={cn("min-h-0", t.source === Track.Source.ScreenShare && !one && "col-span-2")}>
+                <div key={`${t.participant.identity}-${t.source}`} onDoubleClick={() => t.source === Track.Source.Camera && onLarge?.(t.participant.identity)} className={cn("min-h-0", t.source === Track.Source.ScreenShare && !one && "col-span-2")}>
                   {tile(t, { compact: !one })}
                 </div>
               ))}
@@ -1265,18 +1318,38 @@ function PhoneLayout({ pages, me, tile }: { pages: TrackReferenceOrPlaceholder[]
           );
         })}
       </div>
-      {pages.length > 1 && (
-        <div className="flex justify-center gap-1.5" aria-label={`Page ${page + 1} of ${pages.length}`}>
-          {pages.map((_, i) => (
-            <button
-              key={i}
-              aria-label={`Page ${i + 1}`}
-              onClick={() => scroller.current?.scrollTo({ left: i * (scroller.current?.clientWidth ?? 0), behavior: "smooth" })}
-              className={cn("h-1.5 rounded-full transition-all", i === page ? "w-5 bg-accent" : "w-1.5 bg-white/30")}
-            />
-          ))}
+      {paged && (
+        <div className="flex items-center justify-center gap-1.5" aria-label={`Page ${page + 1} of ${pages.length}`}>
+          {dots.map((i, k) => {
+            const small = (k === 0 && i > 0) || (k === dots.length - 1 && i < pages.length - 1);
+            return (
+              <button
+                key={i}
+                aria-label={`Page ${i + 1} of ${pages.length}`}
+                onClick={() => turnTo(i)}
+                className={cn("rounded-full transition-all", i === page ? "h-1.5 w-5 bg-accent" : small ? "size-1 bg-white/30" : "size-1.5 bg-white/30")}
+              />
+            );
+          })}
         </div>
       )}
+      <AnimatePresence>
+        {elsewhere && (
+          <motion.button
+            key="elsewhere"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            drag="y"
+            dragConstraints={{ top: 0, bottom: 0 }}
+            onDragEnd={(_, info) => { if (info.offset.y > 30) { setHiddenFor(elsewhere.id); setElsewhere(null); } }}
+            onClick={() => turnTo(elsewhere.page)}
+            className="absolute inset-x-6 bottom-6 z-20 mx-auto flex max-w-[320px] items-center justify-center gap-2 rounded-full bg-[#18162e]/85 px-4 py-2.5 text-[13px] font-semibold text-white backdrop-blur"
+          >
+            <span className="size-2 rounded-full bg-[#5b5cf0]" /> {elsewhere.name} is speaking · page {elsewhere.page + 1}
+          </motion.button>
+        )}
+      </AnimatePresence>
       {me && (
         <motion.div
           drag

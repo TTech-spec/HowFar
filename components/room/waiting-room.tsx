@@ -13,6 +13,7 @@ type Req = { id: string; name: string; created_at: string };
 export function WaitingRequests({ room }: { room: string }) {
   const [reqs, setReqs] = React.useState<Req[]>([]);
   const seen = React.useRef(new Set<string>());
+  const [open, setOpen] = React.useState(false);
 
   const load = React.useCallback(async () => {
     const supabase = getSupabase();
@@ -65,10 +66,20 @@ export function WaitingRequests({ room }: { room: string }) {
   }
 
   if (!reqs.length) return null;
+  // Flow 13 step 7: more than one waiting shows a count with See; See opens the list with Let all in.
+  if (reqs.length > 1 && !open)
+    return (
+      <div className="pointer-events-none fixed inset-x-0 top-16 z-40 flex justify-center px-3">
+        <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[22px] bg-white p-3 pl-4 text-[#1f1d2b] shadow-[var(--shadow-pop)]">
+          <span className="flex-1 text-[15px] font-semibold">{reqs.length} people are asking to join</span>
+          <button onClick={() => setOpen(true)} className="h-11 rounded-full bg-[#5b5cf0] px-[18px] text-sm font-semibold text-white">See</button>
+        </motion.div>
+      </div>
+    );
   return (
     <div className="pointer-events-none fixed inset-x-0 top-16 z-40 flex flex-col items-center gap-2 px-3">
       <AnimatePresence>
-        {reqs.slice(0, 3).map((r) => (
+        {(open ? reqs : reqs.slice(0, 1)).map((r) => (
           <motion.div
             key={r.id}
             layout
@@ -81,21 +92,22 @@ export function WaitingRequests({ room }: { room: string }) {
             <PersonAvatar name={r.name} size={40} />
             <span className="min-w-0 flex-1">
               <b className="block truncate text-[15px] font-semibold">{r.name.split(" ")[0]} wants to join</b>
-              <span className="text-[13px] text-[#67637b]">From your link</span>
+              <span className="text-[13px] text-[#6f6b80]">Came from your link</span>
             </span>
             <button onClick={() => decide(r, "rejected")} aria-label={`Not now, ${r.name}`} className="h-10 px-2 text-sm text-[#67637b]">
               Not now
             </button>
-            <button onClick={() => decide(r, "admitted")} className="h-11 rounded-full bg-[#c2512a] px-[18px] text-sm font-semibold text-white">
+            <button onClick={() => decide(r, "admitted")} className="h-11 rounded-full bg-[#5b5cf0] px-[18px] text-sm font-semibold text-white">
               Let in
             </button>
           </motion.div>
         ))}
       </AnimatePresence>
-      {reqs.length > 1 && (
-        <motion.button initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={admitAll} className="pointer-events-auto rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#1f1d2b]">
-          Admit all {reqs.length}
-        </motion.button>
+      {open && reqs.length > 1 && (
+        <div className="pointer-events-auto flex gap-2">
+          <button onClick={() => setOpen(false)} className="rounded-full bg-white px-4 py-2 text-[13px] font-semibold text-[#6f6b80]">Hide</button>
+          <button onClick={admitAll} className="rounded-full bg-white px-4 py-2 text-[13px] font-semibold text-[#5b5cf0]">Let all in</button>
+        </div>
       )}
     </div>
   );
