@@ -5,7 +5,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronsUpDown, Moon, Settings, Sun, Check, LogOut, ExternalLink, Palette, Sparkles, Home, List, Users, Search, Plus } from "lucide-react";
+import { ChevronsUpDown, Moon, Settings, Sun, Check, LogOut, ExternalLink, Palette, Sparkles, Home, List, Users, Search, Plus, Ticket } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { industryToVertical, verticalOrder, verticalToIndustry, verticals, type Vertical } from "@/lib/verticals";
 import { useApp } from "@/components/providers";
@@ -36,11 +36,11 @@ type NavItem = { href: string; label: string; icon: string; also?: string[] };
 
 // The Figma tab bar: Meetings, Items, the raised Meet button, People, Groups.
 // Booking links, bookings, attendance, payments, messages and settings live under You — tap your face.
-const TAB_ROOTS = ["/dashboard", "/items", "/people", "/groups", "/search"];
+const TAB_ROOTS = ["/dashboard", "/items", "/people", "/groups", "/booking", "/search"];
 // Soft glass: the tab bar also floats over a meeting's own page and a request.
 const withTabs = (p: string) => TAB_ROOTS.includes(p) || /^\/(meetings|requests)\/[^/]+$/.test(p);
 type TabIcon = React.ComponentType<{ className?: string; strokeWidth?: number; fill?: string }>;
-const ICONS: Record<string, TabIcon> = { meetings: Home, items: List, people: Users, search: Search };
+const ICONS: Record<string, TabIcon> = { meetings: Home, items: List, people: Users, booking: Ticket, search: Search };
 // Soft glass: four places. Groups live inside People; the calendar is a view of Meetings.
 function useNav(): NavItem[] {
   const { vertical } = useApp();
@@ -49,6 +49,7 @@ function useNav(): NavItem[] {
     { href: "/dashboard", label: t.meetings, icon: "meetings", also: ["/meetings", "/meet", "/requests", "/calendar"] },
     { href: "/items", label: "Items", icon: "items" },
     { href: "/people", label: "People", icon: "people", also: ["/groups"] },
+    { href: "/booking", label: "Booking", icon: "booking", also: ["/bookings", "/event-types", "/availability"] },
     { href: "/search", label: "Search", icon: "search" },
   ];
 }

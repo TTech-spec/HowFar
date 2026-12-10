@@ -45,7 +45,7 @@ import { ZIcon } from "@/components/app/zora";
 import { updateMeeting, useZora } from "@/lib/zora";
 import { canRecord, clock as recClock, download, useCallRecorder } from "@/components/room/recorder";
 import { getSupabase } from "@/lib/supabase/client";
-import { Circle } from "lucide-react";
+import { Circle, Maximize2, Minimize2 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -1262,6 +1262,38 @@ function chunk<T>(list: T[], size: number) {
   return out;
 }
 
+/** Flow 13 step 5-6: the corner button fills the screen with the share; a wide share turns sideways. */
+function ShareFill({ children }: { children: React.ReactNode }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [full, setFull] = React.useState(false);
+  React.useEffect(() => {
+    const on = () => setFull(document.fullscreenElement === ref.current);
+    document.addEventListener("fullscreenchange", on);
+    return () => document.removeEventListener("fullscreenchange", on);
+  }, []);
+  const canFill = typeof document !== "undefined" && !!document.fullscreenEnabled;
+  async function toggle() {
+    const el = ref.current;
+    if (!el) return;
+    if (document.fullscreenElement) { await document.exitFullscreen().catch(() => {}); return; }
+    await el.requestFullscreen().catch(() => {});
+    const v = el.querySelector("video");
+    const wide = v ? v.videoWidth >= v.videoHeight : true;
+    const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+    if (wide) await o.lock?.("landscape").catch(() => {});
+  }
+  return (
+    <div ref={ref} className={cn("relative size-full", full && "bg-black")}>
+      {children}
+      {canFill && (
+        <button onClick={toggle} aria-label={full ? "Back to the room" : "Fill the screen"} className="absolute right-2 bottom-2 z-10 grid size-9 place-items-center rounded-full bg-black/55 text-white backdrop-blur">
+          {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function PhoneLayout({ pages, me, tile, onLarge }: { pages: TrackReferenceOrPlaceholder[][]; me?: TrackReferenceOrPlaceholder; tile: (t: TrackReferenceOrPlaceholder, extra?: { className?: string; compact?: boolean }) => React.ReactNode; onLarge?: (id: string) => void }) {
   const box = React.useRef<HTMLDivElement>(null);
   const scroller = React.useRef<HTMLDivElement>(null);
@@ -1309,8 +1341,10 @@ function PhoneLayout({ pages, me, tile, onLarge }: { pages: TrackReferenceOrPlac
           const one = p.length === 1 && !paged;
           return (
             <div key={i} className={cn("grid h-full w-full shrink-0 snap-center content-start gap-1.5", one ? "grid-cols-1" : "grid-cols-2")} style={{ touchAction: "manipulation", gridTemplateRows: `repeat(${one ? 1 : paged ? 3 : Math.min(3, Math.ceil(p.length / 2))}, minmax(0, 1fr))` }}>
-              {p.map((t) => (
-                <div key={`${t.participant.identity}-${t.source}`} onDoubleClick={() => t.source === Track.Source.Camera && onLarge?.(t.participant.identity)} className={cn("min-h-0", t.source === Track.Source.ScreenShare && !one && "col-span-2")}>
+              {p.map((t) => t.source === Track.Source.ScreenShare ? (
+                <div key={`${t.participant.identity}-${t.source}`} className={cn("min-h-0", !one && "col-span-2")}><ShareFill>{tile(t, { compact: !one })}</ShareFill></div>
+              ) : (
+                <div key={`${t.participant.identity}-${t.source}`} onDoubleClick={() => t.source === Track.Source.Camera && onLarge?.(t.participant.identity)} className="min-h-0">
                   {tile(t, { compact: !one })}
                 </div>
               ))}
