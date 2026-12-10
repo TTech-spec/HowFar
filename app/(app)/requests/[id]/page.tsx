@@ -2,12 +2,13 @@
 import * as React from "react";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
-import { Check, Clock } from "lucide-react";
+import { Check, Clock, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { GlassCard, PersonAvatar } from "@/components/app/zora";
 import { MeetingTopBar, Sheet } from "@/components/app/meeting-views";
 import { Button } from "@/components/ui/button";
 import { useFinish } from "@/lib/nav";
+import { WindowSheet } from "@/components/app/find-a-time";
 import { answerRequest, first, fmtDate, fmtTime, useZora } from "@/lib/zora";
 
 /* Soft glass · Flow 2 — the request, from both sides. */
@@ -45,6 +46,9 @@ export default function RequestPage() {
   const r = z.meet_requests.find((x) => x.id === id);
   const [pick, setPick] = React.useState<string | null>(null);
   const [cant, setCant] = React.useState(false);
+  const [note, setNote] = React.useState("");
+  const [myTime, setMyTime] = React.useState<{ from: number; until: number } | null>(null);
+  const [suggestOpen, setSuggestOpen] = React.useState(false);
   const [confirmCancel, setConfirmCancel] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const mine = !!r && r.from_id === z.me?.id;
@@ -149,35 +153,57 @@ export default function RequestPage() {
         <span><span className="block text-lg font-bold">{first(r.from_name)} wants to meet</span><span className="block text-sm text-white/90">{r.from_name} · {r.duration_min} min call</span></span>
       </div>
       {r.about && <GlassCard className="mt-3 p-4 text-[17px] leading-[24px]">{r.about}</GlassCard>}
-      <div className="mt-5 mb-2 flex justify-between px-0.5 text-sm text-ink-muted"><span>Pick a time</span><span>Your time · {tz()}</span></div>
-      <GlassCard className="overflow-hidden">
-        {r.status !== "pending" ? (
-          <p className="px-4 py-4 text-[15px] text-ink-muted">You said none of these work.</p>
-        ) : (
-          r.options.map((o) => {
-            const on = pick === o;
-            return (
-              <button key={o} onClick={() => setPick(o)} aria-pressed={on} className="flex min-h-[64px] w-full items-center gap-4 border-b border-line/70 px-4 text-left last:border-b-0">
-                {dayCol(Date.parse(o))}
-                <span className="flex-1 text-[17px] tabular-nums">{range(Date.parse(o), r.duration_min)}</span>
-                <span className={cn("grid size-6 place-items-center rounded-full transition-colors", on ? "bg-brand text-white" : "border-2 border-line-strong")}>{on && <Check className="size-3.5" strokeWidth={3} />}</span>
-              </button>
-            );
-          })
-        )}
-      </GlassCard>
-      {z.me?.email && <p className="mt-6 text-center text-sm text-ink-muted">Answering as {z.me.email}</p>}
-      {r.status === "pending" && (
-        <>
-          <Button size="lg" className="mt-3 w-full" disabled={!pick || busy} onClick={accept}>{pick ? `Accept ${new Date(pick).toLocaleDateString(undefined, { weekday: "short" })} ${fmtTime(pick)}` : "Pick a time"}</Button>
-          <Button size="lg" variant="secondary" className="mt-2 w-full" onClick={() => setCant(true)}>Can’t make these</Button>
-        </>
+      {r.status !== "pending" ? (
+        <GlassCard className="mt-5 px-4 py-4 text-[15px] text-ink-muted">You said none of these work.</GlassCard>
+      ) : (
+        Object.entries(
+          r.options.reduce<Record<string, string[]>>((g, o) => {
+            const k = new Date(o).toDateString();
+            (g[k] ??= []).push(o);
+            return g;
+          }, {})
+        ).map(([k, opts]) => (
+          <div key={k}>
+            <p className="mt-5 mb-2 px-1 text-[13px] text-ink-muted">{new Date(k).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}</p>
+            <GlassCard className="overflow-hidden px-4">
+              {opts.map((o) => {
+                const on = pick === o;
+                return (
+                  <button key={o} onClick={() => setPick(o)} aria-pressed={on} className="flex min-h-[52px] w-full items-center gap-3 border-b border-line/70 text-left last:border-b-0">
+                    <span className="flex-1 text-[15px] tabular-nums">{range(Date.parse(o), r.duration_min)}</span>
+                    <span className={cn("grid size-[22px] place-items-center rounded-full", on ? "bg-brand text-white" : "border-2 border-line-strong")}>{on && <Check className="size-3.5" strokeWidth={3} />}</span>
+                  </button>
+                );
+              })}
+            </GlassCard>
+          </div>
+        ))
       )}
-      <Sheet open={cant} onClose={() => setCant(false)} title="Can’t make these">
-        <p className="mt-1 flex items-center gap-3 py-3 text-base"><span className="grid size-6 place-items-center rounded-full bg-brand text-white"><Check className="size-3.5" strokeWidth={3} /></span> None of these times work</p>
-        <p className="pb-2 text-sm text-ink-muted">{first(r.from_name)} is told, and can offer new times.</p>
-        <Button size="lg" className="mt-3 w-full" disabled={busy} onClick={() => run(() => answerRequest(r.id, null), () => (setCant(false), toast(`${first(r.from_name)} has been told`), back()))}>Tell {first(r.from_name)}</Button>
+      {r.status === "pending" && (
+        <GlassCard className="mt-3 px-4">
+          <button onClick={() => setCant(true)} className="flex min-h-[52px] w-full items-center text-left text-[15px]">None of these work</button>
+        </GlassCard>
+      )}
+      <p className="mt-3 px-1 text-[13px] text-ink-muted">Your time · {tz()}</p>
+      {r.status === "pending" && (
+        <div className="sticky bottom-[calc(max(env(safe-area-inset-bottom),1.5rem)+74px)] z-20 mt-6">
+          <Button size="lg" className="w-full" disabled={!pick || busy} onClick={accept}>{pick ? `Accept ${new Date(pick).toLocaleDateString(undefined, { weekday: "short" })} ${fmtTime(pick)}` : "Pick a time"}</Button>
+        </div>
+      )}
+      <Sheet open={cant} onClose={() => setCant(false)} title="None of these work">
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} placeholder={`Add a note for ${first(r.from_name)}`} aria-label="Note" className="mt-3 w-full resize-none rounded-[16px] bg-[#f3f2f8] px-4 py-3 text-[15px] outline-none placeholder:text-ink-faint" />
+        {myTime ? (
+          <div className="mt-2 flex min-h-[52px] items-center gap-3 text-[15px]">
+            <span className="flex-1">{new Date(myTime.from).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}, {fmtTime(myTime.from)} – {fmtTime(myTime.until)}</span>
+            <button aria-label="Remove time" onClick={() => setMyTime(null)} className="text-ink-faint"><X className="size-4" /></button>
+          </div>
+        ) : (
+          <button onClick={() => setSuggestOpen(true)} className="mt-2 flex min-h-[52px] w-full items-center gap-3 text-left text-[15px] text-accent-text"><Plus className="size-[18px]" /> Suggest a time</button>
+        )}
+        <Button size="lg" className="mt-3 w-full" disabled={busy} onClick={() => run(() => answerRequest(r.id, null), () => (setCant(false), toast(`${first(r.from_name)} has been told`), back()))}>Send</Button>
+        <button onClick={() => run(() => answerRequest(r.id, null), () => (setCant(false), toast("Declined"), back()))} className="mt-3 w-full py-2 text-center text-[13px] text-ink-muted">Decline the meeting</button>
       </Sheet>
+      <WindowSheet open={suggestOpen} onClose={() => setSuggestOpen(false)} length={r.duration_min} title="Suggest a time" onAdd={setMyTime} />
     </div>
   );
 }

@@ -339,7 +339,7 @@ export function ScheduleMeeting() {
   );
 }
 
-function PeopleSheet({ open, onClose, picked, setPicked, groupIds, setGroupIds }: { open: boolean; onClose: () => void; picked: Contact[]; setPicked: React.Dispatch<React.SetStateAction<Contact[]>>; groupIds: string[]; setGroupIds: React.Dispatch<React.SetStateAction<string[]>> }) {
+export function PeopleSheet({ open, onClose, picked, setPicked, groupIds, setGroupIds }: { open: boolean; onClose: () => void; picked: Contact[]; setPicked: React.Dispatch<React.SetStateAction<Contact[]>>; groupIds: string[]; setGroupIds: React.Dispatch<React.SetStateAction<string[]>> }) {
   const z = useZora();
   const [q, setQ] = React.useState("");
   const term = q.trim().toLowerCase().replace(/^@/, "");
