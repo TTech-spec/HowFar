@@ -233,7 +233,7 @@ function NewMeetingFab() {
   }, [pathname]);
   if (pathname !== "/dashboard") return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(max(env(safe-area-inset-bottom),1.5rem)+74px)] z-40 px-6 lg:hidden">
+    <div className="fab-lift pointer-events-none fixed inset-x-0 bottom-[calc(max(env(safe-area-inset-bottom),1.5rem)+74px)] z-40 px-6 lg:hidden">
       <div className="mx-auto flex max-w-md justify-end">
         <NewActionSheet>
           <motion.button layout aria-label="New meeting" whileTap={{ scale: 0.94 }} transition={{ type: "spring", stiffness: 420, damping: 30 }} className="pointer-events-auto flex h-14 items-center gap-2.5 rounded-full bg-brand px-5 text-[17px] font-semibold text-white shadow-[var(--shadow-fab)] ring-2 ring-white/40">

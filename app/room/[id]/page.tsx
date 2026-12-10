@@ -49,7 +49,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Logo } from "@/components/logo";
 import { ChatPanel, MusicPanel, PeoplePanel, PollCard, QAPanel } from "@/components/room/panels";
-import { LiveRoom } from "@/components/room/live-room";
+import { restoreCall, startCall, useCall } from "@/lib/call-store";
 import { useParams } from "next/navigation";
 
 type Panel = "chat" | "qa" | "polls" | "people" | "music";
@@ -288,7 +288,12 @@ function ToolButton({
 
 export default function RoomPage() {
   const { id: roomId } = useParams<{ id: string }>();
-  const [live, setLive] = React.useState<{ token: string; url: string; mic: boolean; cam: boolean; saver: boolean; isHost: boolean } | null>(null);
+  const call = useCall();
+  const setLive = (l: { token: string; url: string; mic: boolean; cam: boolean; saver: boolean; isHost: boolean }) => startCall({ ...l, roomName: roomId, title: "Zora meeting" });
+  // Return from the minimised bar lands here: show the room again.
+  React.useEffect(() => {
+    if (call.live?.roomName === roomId && call.minimised) restoreCall();
+  }, [call.live?.roomName, call.minimised, roomId]);
   type JoinOpts = { mic: boolean; cam: boolean; saver: boolean; name: string };
   const [waiting, setWaiting] = React.useState<{ id: string; opts: JoinOpts } | null>(null);
   const [rejected, setRejected] = React.useState(false);
@@ -366,7 +371,8 @@ export default function RoomPage() {
     setTimeout(() => setFloaters((fs) => fs.filter((x) => x.id !== f.id)), 2600);
   }
 
-  if (live) return <LiveRoom token={live.token} serverUrl={live.url} roomName={roomId} title="Zora meeting" mic={live.mic} cam={live.cam} saver={live.saver} isHost={live.isHost} />;
+  // The call itself is drawn by <CallHost /> in the root layout, so it survives leaving this page.
+  if (call.live?.roomName === roomId) return null;
 
   // Figma 3.5: link guests wait until the host says yes.
   if (waiting || rejected)

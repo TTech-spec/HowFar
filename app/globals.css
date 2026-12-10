@@ -488,3 +488,7 @@ body[data-flow] nav[data-tabs] { display: none; }
 @keyframes route-in { from { opacity: 0; transform: translateY(8px); } }
 .route-in { animation: route-in 260ms cubic-bezier(0.22, 1, 0.36, 1); }
 @media (prefers-reduced-motion: reduce) { .route-in { animation: none; } }
+
+/* Flow 15 step 13: with the call minimised, the add button moves up so the bar never covers it. */
+body[data-callbar] .fab-lift { transform: translateY(-72px); transition: transform 200ms ease; }
+body[data-callbar] main { padding-bottom: calc(var(--callbar-pad, 0px) + 13rem); }

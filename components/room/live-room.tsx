@@ -10,6 +10,8 @@ import { DEFAULT_CALL_PREFS, type CallPrefs } from "@/lib/call-prefs";
 import { FriendlyFace } from "@/components/ui/friendly-face";
 import { WaitingRequests } from "@/components/room/waiting-room";
 import { shareLink } from "@/lib/share";
+import { endCall, minimiseCall, restoreCall } from "@/lib/call-store";
+import { useRouter, usePathname } from "next/navigation";
 import { AddPeopleSheet } from "@/components/room/add-people";
 import * as React from "react";
 import Link from "next/link";
@@ -51,7 +53,7 @@ const reactionSet = ["🙏", "🙌", "❤️", "🔥", "👏", "😂"];
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, isHost = false }: { token: string; serverUrl: string; roomName: string; title: string; mic: boolean; cam: boolean; saver: boolean; isHost?: boolean }) {
+export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, isHost = false, minimised = false }: { token: string; serverUrl: string; roomName: string; title: string; mic: boolean; cam: boolean; saver: boolean; isHost?: boolean; minimised?: boolean }) {
   const wasConnected = React.useRef(false);
   const callPrefs = useCallPrefs();
   const [failed, setFailed] = React.useState<string | null>(null);
@@ -92,7 +94,10 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, i
       }}
       onDisconnected={() => {
         // Only leave the page if we were actually in the call (not when connecting failed).
-        if (wasConnected.current) window.location.href = isHost ? `/meetings/${roomName}?wrap=1` : "/dashboard";
+        if (wasConnected.current) {
+          endCall();
+          window.location.href = isHost ? `/meetings/${roomName}?wrap=1` : "/dashboard";
+        }
       }}
       onError={(e) => {
         const m = e.message || "";
@@ -103,16 +108,19 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, i
           setFailed(`Couldn’t reach the call server at ${serverUrl}. Check LIVEKIT_URL in Vercel matches your LiveKit project URL (it starts with wss://).`);
         else setFailed(m || "Something went wrong joining the call.");
       }}
-      className="flex h-dvh flex-col overflow-hidden bg-stage text-white transition-colors duration-500"
+      className={minimised ? "contents" : "fixed inset-0 z-[60] flex h-dvh flex-col overflow-hidden bg-stage text-white transition-colors duration-500"}
       style={themeVars(callPrefs.prefs)}
       data-call-theme={callPrefs.prefs.theme}
     >
       <RoomAudioRenderer />
       {/* Some phones (mostly iPhone) block video/sound until the person taps once. */}
+      {minimised && <MiniCallBar roomName={roomName} title={title} />}
+      <div className={minimised ? "hidden" : "contents"}>
       <StartMediaButton label="Tap to start video and sound" className="fixed inset-x-0 bottom-28 z-50 mx-auto w-fit rounded-full bg-accent px-5 py-3 text-sm font-semibold text-[#1f1d2b] shadow-lg" />
       <StartAudio label="Tap to hear the call" className="fixed inset-x-0 bottom-40 z-50 mx-auto w-fit rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#1f1d2b] shadow-lg" />
       <HostGate room={roomName} initial={isHost} />
       <Stage roomName={roomName} title={title} initialSaver={saver} wantCam={cam} callPrefs={callPrefs} />
+      </div>
     </LiveKitRoom>
   );
 }
@@ -581,7 +589,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
     <>
       {/* Figma: the bar at the top shows where the agenda is, and the time. Hosts tap it to move to the next topic. */}
       <header className="grid grid-cols-[44px_1fr_44px] items-center gap-2 px-4 pt-3 pb-3 sm:px-5" data-call-top>
-        <button onClick={() => setWrap(true)} aria-label="Leave or minimise" className="glass grid size-11 place-items-center rounded-full text-[#1f1d2b]">
+        <button onClick={() => { minimiseCall(); if (window.history.length > 1) window.history.back(); else window.location.assign("/dashboard"); }} aria-label="Minimise the call" className="glass grid size-11 place-items-center rounded-full text-[#1f1d2b]">
           <ChevronDown className="size-5" />
         </button>
         <button
@@ -1336,6 +1344,48 @@ function PeopleList({ room, participants, hands }: { room: string; participants:
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+/* Flow 15 steps 11–13: the call, minimised. A dark bar above the tab bar on every screen. */
+function MiniCallBar({ roomName, title }: { roomName: string; title: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const participants = useParticipants();
+  const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
+  const [since] = React.useState(() => Date.now());
+  const [now, setNow] = React.useState(() => Date.now());
+  const [tabs, setTabs] = React.useState(false);
+  React.useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  // Sits above the tab bar where there is one, at the bottom of a pushed screen otherwise. The add button moves up.
+  React.useEffect(() => {
+    const t = setTimeout(() => {
+      const nav = document.querySelector("nav[data-tabs]") as HTMLElement | null;
+      setTabs(!!nav && nav.offsetParent !== null);
+    }, 50);
+    document.body.dataset.callbar = "1";
+    return () => {
+      clearTimeout(t);
+      delete document.body.dataset.callbar;
+    };
+  }, [pathname]);
+  const speaker = participants.find((p) => p.isSpeaking && !p.isLocal);
+  const secs = Math.floor((now - since) / 1000);
+  const time = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  return (
+    <div className={cn("fixed inset-x-3 z-50 mx-auto flex max-w-[560px] items-center gap-3 rounded-[22px] bg-[#18162e] py-2.5 pr-2.5 pl-4 text-white shadow-[0_14px_30px_rgba(24,22,46,0.28)]", tabs ? "bottom-[calc(max(env(safe-area-inset-bottom),0.75rem)+80px)]" : "bottom-[max(env(safe-area-inset-bottom),0.75rem)]")}>
+      <button type="button" onClick={() => (restoreCall(), router.push(`/room/${roomName}`))} className="min-w-0 flex-1 text-left">
+        <span className="block truncate text-[15px] font-semibold">{title}</span>
+        <span className="block truncate text-[13px] text-white/65">{time}{speaker ? ` · ${speaker.name || speaker.identity} speaking` : ` · ${participants.length} here`}</span>
+      </button>
+      <button type="button" aria-label={isMicrophoneEnabled ? "Mute" : "Unmute"} onClick={() => void localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled)} className={cn("grid size-10 place-items-center rounded-full", isMicrophoneEnabled ? "bg-white/12" : "bg-[#e5484d]")}>
+        {isMicrophoneEnabled ? <Mic className="size-[18px]" /> : <MicOff className="size-[18px]" />}
+      </button>
+      <button type="button" onClick={() => (restoreCall(), router.push(`/room/${roomName}`))} className="h-10 rounded-full bg-white px-4 text-[15px] font-semibold text-[#1f1d2b]">Return</button>
     </div>
   );
 }

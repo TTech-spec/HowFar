@@ -3,6 +3,7 @@ import { PwaSetup } from "@/components/install-app";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Providers } from "@/components/providers";
+import { CallHost } from "@/components/room/call-host";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/plus-jakarta-sans";
@@ -37,7 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-dvh font-sans">
         <Providers><PwaSetup />
-        {children}</Providers>
+        {children}<CallHost /></Providers>
       </body>
     </html>
   );

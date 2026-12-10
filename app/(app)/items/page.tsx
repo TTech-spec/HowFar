@@ -169,7 +169,7 @@ export default function ItemsPage() {
         </>
       )}
 
-      <button type="button" aria-label="Add an item" onClick={() => setAddOpen(true)} className="fixed right-6 bottom-[calc(max(env(safe-area-inset-bottom),1rem)+84px)] z-30 grid size-14 place-items-center rounded-full bg-brand text-white shadow-[var(--shadow-fab)] lg:bottom-10">
+      <button type="button" aria-label="Add an item" onClick={() => setAddOpen(true)} className="fab-lift fixed right-6 bottom-[calc(max(env(safe-area-inset-bottom),1rem)+84px)] z-30 grid size-14 place-items-center rounded-full bg-brand text-white shadow-[var(--shadow-fab)] lg:bottom-10">
         <Plus className="size-6" />
       </button>
 
