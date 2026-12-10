@@ -40,7 +40,33 @@ const item = { hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transitio
 
 export function LayoutPanel({ prefs, set, saveDefault, inCall = true, phone = false }: { prefs: CallPrefs; set: (p: Partial<CallPrefs>) => void; saveDefault?: (p: CallPrefs) => Promise<{ synced: boolean }>; inCall?: boolean; phone?: boolean }) {
   const [saving, setSaving] = React.useState(false);
-  const shown = phone ? layouts.filter((l) => l.id !== "gallery") : layouts;
+  if (phone) {
+    // Flow 4 step 15: four layouts as rows, then three switches for your own view.
+    return (
+      <div className="flex flex-col gap-3 text-[#1f1d2b]" style={{ ["--accent" as string]: prefs.accent }}>
+        <h2 className="text-[17px] font-semibold">Layout</h2>
+        <p className="-mt-2 text-[13px] text-[#6f6b80]">These change only what you see.</p>
+        <div role="radiogroup" aria-label="Layout" className="overflow-hidden rounded-[18px] bg-white/55 ring-1 ring-white/90">
+          {layouts.map((l) => {
+            const on = prefs.layout === l.id;
+            return (
+              <button key={l.id} type="button" role="radio" aria-checked={on} onClick={() => set({ layout: l.id })} className="flex w-full items-center gap-3 border-b border-[#eceaf2] px-4 py-3 text-left last:border-0">
+                <span className="w-12 shrink-0"><LayoutPic id={l.id} on={on} /></span>
+                <span className="flex-1"><span className="block text-[15px]">{l.label}</span><span className="block text-[13px] text-[#6f6b80]">{l.hint}</span></span>
+                {on && <Check className="size-5 text-[#5b5cf0]" strokeWidth={2.5} />}
+              </button>
+            );
+          })}
+        </div>
+        <div className="rounded-[18px] bg-white/55 px-4 py-2 ring-1 ring-white/90">
+          <Switch label="Show my own video" on={prefs.selfView} onChange={(v) => set({ selfView: v })} />
+          <Switch label="Hide people without video" on={prefs.hideNoVideo} onChange={(v) => set({ hideNoVideo: v })} />
+          <Switch label="Mirror my video" on={prefs.mirror} onChange={(v) => set({ mirror: v })} />
+        </div>
+      </div>
+    );
+  }
+  const shown = layouts;
   return (
     <motion.div initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.04 } } }} className="flex flex-col gap-3 text-[#1f1d2b]" style={{ ["--accent" as string]: prefs.accent }}>
       <motion.div variants={item}>
@@ -60,7 +86,7 @@ export function LayoutPanel({ prefs, set, saveDefault, inCall = true, phone = fa
                 className={cn("relative flex flex-col gap-1.5 rounded-[14px] border-2 p-1.5 text-center text-xs font-medium transition-colors", on ? "border-brand bg-[#e6e6fe]" : "border-transparent bg-[#f5f3fa]")}
               >
                 <LayoutPic id={l.id} on={on} />
-                {phone && l.id === "auto" ? "Grid" : l.label}
+                {l.label}
                 {on && (
                   <motion.span layoutId="layout-tick" className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-[#5b5cf0] text-white">
                     <Check className="size-3" strokeWidth={3} />

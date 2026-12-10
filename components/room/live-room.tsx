@@ -615,8 +615,8 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
       </header>
 
       <div className="flex min-h-0 flex-1 gap-3 px-3 pb-3 sm:px-5">
-        <div data-call-stage className="relative min-w-0 flex-1">
-          <CallLayout tracks={tracks} hands={hands} saver={saver} onShowPeople={() => setPanel("people")} prefs={callPrefs.prefs} />
+        <div data-call-stage className="relative flex min-w-0 flex-1 flex-col">
+          <div className="relative min-h-0 flex-1"><CallLayout tracks={tracks} hands={hands} saver={saver} onShowPeople={() => setPanel("people")} prefs={callPrefs.prefs} /></div>
           <NotesRelay />
           <Copilot open={copilot} onClose={() => setCopilot(false)} roomName={roomName} sharing={isScreenShareEnabled} auto={autoNotes} onCount={setNoteCount} />
           {poll && !poll.closed && panel !== "poll" && (() => {
@@ -624,7 +624,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
             const total = Object.keys(poll.votes).length;
             const myVote = poll.votes[me];
             return (
-              <div className="absolute inset-x-3 bottom-3 z-20 mx-auto max-w-[520px] rounded-[22px] bg-white/90 p-4 text-[#1f1d2b] shadow-[0_8px_24px_rgba(60,50,140,0.12)] backdrop-blur">
+              <div className="relative z-20 mx-auto mt-3 w-full max-w-[520px] shrink-0 rounded-[22px] bg-white/90 p-4 text-[#1f1d2b] shadow-[0_8px_24px_rgba(60,50,140,0.12)] backdrop-blur">
                 <p className="text-[15px] font-semibold">{poll.question}</p>
                 <div className="mt-2 grid gap-2">
                   {poll.options.map((o, i) => {
@@ -993,7 +993,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
         </button>
       </CallSheet>
 
-      <CallSheet open={layoutSheet} onClose={() => setLayoutSheet(false)} label="Layout and colours">
+      <CallSheet open={layoutSheet} onClose={() => setLayoutSheet(false)} label="Layout">
         <LayoutPanel prefs={callPrefs.prefs} set={callPrefs.set} saveDefault={callPrefs.saveDefault} phone />
       </CallSheet>
 
