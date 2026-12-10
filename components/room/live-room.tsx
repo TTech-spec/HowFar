@@ -445,6 +445,8 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
     [roomName]
   );
   const [addOpen, setAddOpen] = React.useState(false);
+  // Flow 4 steps 4, 5 and 14: People, Chat and Questions are screens, not sheets.
+  const fullScreen = panel === "people" || panel === "chat" || panel === "qa";
   // Flow 4 step 8: a weak connection gets one quiet notice.
   const [weak, setWeak] = React.useState(false);
   React.useEffect(() => {
@@ -668,26 +670,23 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 30 }}
               transition={{ type: "spring", stiffness: 380, damping: 34 }}
-              className="call-panel fixed inset-x-0 bottom-0 z-30 flex h-[72dvh] flex-col rounded-t-[34px] bg-background text-foreground lg:static lg:h-auto lg:w-[360px] lg:rounded-[28px]"
+              className={cn("call-panel fixed z-30 flex flex-col bg-background text-foreground lg:static lg:h-auto lg:w-[360px] lg:rounded-[28px]", fullScreen ? "inset-0 h-dvh pt-[env(safe-area-inset-top)]" : "inset-x-0 bottom-0 h-[72dvh] rounded-t-[34px]")}
             >
-              <span className="mx-auto mt-3 block h-[5px] w-10 shrink-0 rounded-full bg-line-strong lg:hidden" />
+              {!fullScreen && <span className="mx-auto mt-3 block h-[5px] w-10 shrink-0 rounded-full bg-line-strong lg:hidden" />}
+              {fullScreen ? (
+                <div className="flex items-center gap-3 px-4 pt-3 pb-2">
+                  <button onClick={() => setPanel(null)} aria-label="Back to the call" className="glass grid size-10 shrink-0 place-items-center rounded-full"><ChevronDown className="size-5 rotate-90" /></button>
+                  <span className="flex-1 text-[17px] font-semibold">{panel === "people" ? `People · ${participants.length}` : panel === "chat" ? "Chat" : "Questions"}</span>
+                  {panel === "people" && <button onClick={() => (setPanel(null), setAddOpen(true))} className="h-9 rounded-full bg-[#eeeefe] px-4 text-[15px] font-medium text-[#4546d6]">Invite</button>}
+                </div>
+              ) : (
               <div className="flex items-center gap-2 px-4 pt-3 pb-2">
-                {panel === "chat" || panel === "qa" ? (
-                  <div role="tablist" className="flex flex-1 rounded-full bg-surface-sunk p-1">
-                    <button role="tab" aria-selected={panel === "qa"} onClick={() => setPanel("qa")} className={cn("h-10 flex-1 rounded-full text-sm", panel === "qa" ? "bg-surface font-semibold" : "text-ink-muted")}>
-                      Questions · {questions.length}
-                    </button>
-                    <button role="tab" aria-selected={panel === "chat"} onClick={() => setPanel("chat")} className={cn("h-10 flex-1 rounded-full text-sm", panel === "chat" ? "bg-surface font-semibold" : "text-ink-muted")}>
-                      Chat · {chatMessages.length}
-                    </button>
-                  </div>
-                ) : (
-                  <span className="flex-1 font-display text-[22px] font-bold tracking-[-0.4px]">{panel === "poll" ? "Poll" : panel === "music" ? "Music" : `People · ${participants.length}`}</span>
-                )}
+                  <span className="flex-1 font-display text-[22px] font-bold tracking-[-0.4px]">{panel === "poll" ? "Poll" : "Music"}</span>
                 <button onClick={() => setPanel(null)} aria-label="Close panel" className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-surface">
                   <X className="size-5" />
                 </button>
               </div>
+              )}
               {panel === "music" ? (
                 <MusicPanel music={music} />
               ) : panel === "qa" ? (
