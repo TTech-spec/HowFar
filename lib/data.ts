@@ -287,11 +287,11 @@ export function useBookings() {
 }
 
 export const defaultWeekly: WeeklyHours = {
-  Monday: [{ from: "09:00", to: "12:00" }, { from: "14:00", to: "17:00" }],
+  Monday: [{ from: "09:00", to: "17:00" }],
   Tuesday: [{ from: "09:00", to: "17:00" }],
   Wednesday: [{ from: "09:00", to: "17:00" }],
-  Thursday: [{ from: "09:00", to: "13:00" }],
-  Friday: [{ from: "10:00", to: "16:00" }],
+  Thursday: [{ from: "09:00", to: "17:00" }],
+  Friday: [{ from: "09:00", to: "17:00" }],
   Saturday: [],
   Sunday: [],
 };
