@@ -32,7 +32,7 @@ import {
   useTracks,
   type TrackReferenceOrPlaceholder,
 } from "@livekit/components-react";
-import { ConnectionState, RoomEvent, Track, type LocalAudioTrack, type LocalVideoTrack, type Participant, type RemoteTrackPublication } from "livekit-client";
+import { ConnectionQuality, ConnectionState, RoomEvent, Track, type LocalAudioTrack, type LocalVideoTrack, type Participant, type RemoteTrackPublication } from "livekit-client";
 import { NoiseFilter, noiseFilterSupported } from "@/lib/noise-filter";
 import { Copilot, NotesRelay, canTakeNotes } from "@/components/room/copilot";
 import { BellRing, ChevronDown, Phone, NotebookPen, LayoutGrid, MoreHorizontal, Share2, Music2, ArrowBigUp, ChartColumn, Copy, Hand, Loader2, MessageCircleQuestion, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, Plus, Send, SmilePlus, Trash2, Users, Video, VideoOff, WifiLow, X, AudioLines, Sparkles } from "lucide-react";
@@ -445,6 +445,13 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
     [roomName]
   );
   const [addOpen, setAddOpen] = React.useState(false);
+  // Flow 4 step 8: a weak connection gets one quiet notice.
+  const [weak, setWeak] = React.useState(false);
+  React.useEffect(() => {
+    const on = (q: ConnectionQuality, p: Participant) => p.isLocal && setWeak(q === ConnectionQuality.Poor || q === ConnectionQuality.Lost);
+    room.on(RoomEvent.ConnectionQualityChanged, on);
+    return () => void room.off(RoomEvent.ConnectionQualityChanged, on);
+  }, [room]);
   // Flow 11: people added from inside the call show as dashed tiles until they arrive.
   const here = new Set(participants.map((p) => p.name));
   const told = zora.meeting_invites.filter((i) => i.room === roomName && i.status !== "declined" && !here.has(i.name));
@@ -588,7 +595,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
               </span>
             )}
             {state === ConnectionState.Reconnecting ? "Reconnecting…" : `${clock} · ${participants.length} here`}
-            {agenda.length > 0 && <span className="truncate">· {agenda[topic]?.title}</span>}
+            {agenda.length > 0 && <span className="truncate">· {agenda[topic]?.title} · {topic + 1} of {agenda.length}</span>}
           </span>
         </button>
         <button onClick={() => setMoreOpen(true)} aria-label="More" className="glass relative grid size-11 place-items-center rounded-full text-[#1f1d2b]">
@@ -611,6 +618,12 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
                   <span className="text-[11px] text-[#6f6b80]">{i.email ? "Ringing" : "Invited"}</span>
                 </div>
               ))}
+            </div>
+          )}
+          {weak && !stillWaiting && (
+            <div className="absolute inset-x-4 top-4 z-20 mx-auto flex max-w-[420px] items-center gap-3 rounded-[22px] bg-white/85 px-4 py-3 text-[15px] text-[#1f1d2b] shadow-[0_8px_24px_rgba(60,50,140,0.07)]">
+              <WifiLow className="size-[18px] text-[#6f6b80]" />
+              {isCameraEnabled ? "Video paused to protect sound" : "Sound may break up"}
             </div>
           )}
           {stillWaiting && (
@@ -919,7 +932,7 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
 
       {/* Figma 4.5 "Everything else": every other control, in one sheet. */}
       <CallSheet open={moreOpen} onClose={() => setMoreOpen(false)} label="Everything else">
-        <div className="grid grid-cols-3 gap-2">
+        <div className="max-h-[60vh] divide-y divide-line overflow-y-auto">
           {canShare && <MoreTile icon={<MonitorUp />} label={isScreenShareEnabled ? "Stop sharing" : "Share screen"} onClick={() => more(() => toggle("screen"))} />}
           {allow("chat") && <MoreTile icon={<MessageSquare />} label="Chat" badge={unread > 0 ? String(unread) : undefined} onClick={() => more(() => setPanel("chat"))} />}
           <MoreTile
@@ -933,18 +946,16 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
               })
             }
           />
-          {allow("qa") && <MoreTile icon={<MessageCircleQuestion />} label="Questions" badge={questions.length ? String(questions.length) : undefined} onClick={() => more(() => setPanel("qa"))} />}
+          {allow("qa") && participants.length > 6 && <MoreTile icon={<MessageCircleQuestion />} label="Questions" badge={questions.length ? String(questions.length) : undefined} onClick={() => more(() => setPanel("qa"))} />}
           {amHost && <MoreTile icon={<BellRing />} label="Ring everyone" onClick={() => more(() => void ringEveryone(true))} />}
           <MoreTile icon={<Users />} label="People" onClick={() => more(() => setPanel("people"))} />
-          {allow("music") && <MoreTile icon={<Music2 />} label="Music" badge={music.nowPlaying?.playing ? "On" : undefined} onClick={() => more(() => setPanel("music"))} />}
           {(amHost || roleOf(localParticipant) === "cohost") && (
-            <MoreTile icon={<Circle className={recorder.on ? "fill-destructive text-destructive" : undefined} />} label={saving ? "Saving…" : recorder.on ? "Stop recording" : "Record"} badge={recorder.on ? recClock(recorder.secs) : undefined} onClick={() => more(() => (recorder.on ? stopRecording() : startRecording()))} />
+            <MoreTile icon={<Circle className={recorder.on ? "fill-destructive text-destructive" : undefined} />} label={saving ? "Saving…" : "Record"} badge={recorder.on ? recClock(recorder.secs) : "Off"} danger onClick={() => more(() => (recorder.on ? stopRecording() : startRecording()))} />
           )}
-          {allow("polls") && <MoreTile icon={<ChartColumn />} label="Polls" badge={poll && !poll.closed ? "Live" : undefined} onClick={() => more(() => setPanel("poll"))} />}
+          {allow("polls") && participants.length > 6 && <MoreTile icon={<ChartColumn />} label="Polls" badge={poll && !poll.closed ? "Live" : undefined} onClick={() => more(() => setPanel("poll"))} />}
           <MoreTile icon={<Sparkles />} label="Ask Zora" onClick={() => more(() => setCopilot(true))} />
           <MoreTile icon={<NotebookPen />} label={autoNotes && noteCount > 0 ? `Notes · ${noteCount}` : "Notes"} badge={autoNotes ? "On" : undefined} onClick={toggleNotes} />
           <MoreTile icon={<WifiLow />} label="Data saver" badge={saver ? "On" : undefined} onClick={() => setSaver((v) => !v)} />
-          {noiseFilterSupported() && <MoreTile icon={<AudioLines />} label="Noise filter" badge={callPrefs.prefs.noise ? "On" : undefined} onClick={() => callPrefs.set({ noise: !callPrefs.prefs.noise })} />}
           <MoreTile icon={<LayoutGrid />} label="Layout" onClick={() => more(() => setLayoutSheet(true))} />
           <MoreTile icon={<Share2 />} label="Share link" onClick={() => more(() => shareLink(title))} />
         </div>
@@ -1013,12 +1024,13 @@ function CallSheet({ open, onClose, label, children }: { open: boolean; onClose:
   );
 }
 
-function MoreTile({ icon, label, badge, onClick }: { icon: React.ReactNode; label: string; badge?: string; onClick: () => void }) {
+function MoreTile({ icon, label, badge, onClick, danger }: { icon: React.ReactNode; label: string; badge?: string; onClick: () => void; danger?: boolean }) {
+  // Flow 4 step 3: More is rows, matching every other sheet. Each row has a tinted icon tile.
   return (
-    <button onClick={onClick} className="relative flex h-[88px] flex-col items-center justify-center gap-2 rounded-lg bg-surface text-[13px] [&_svg]:size-[22px]">
-      {icon}
-      {label}
-      {badge && <span className="absolute top-2 right-2 rounded-full bg-success-soft px-1.5 py-0.5 text-[10px] font-semibold text-success">{badge}</span>}
+    <button onClick={onClick} className="flex min-h-[56px] w-full items-center gap-3 text-left text-[15px] text-[#1f1d2b]">
+      <span className={cn("grid size-10 shrink-0 place-items-center rounded-[14px] [&_svg]:size-[18px]", danger ? "bg-[rgba(229,72,77,0.12)] text-[#e5484d]" : "bg-[#eeeefe] text-[#4546d6]")}>{icon}</span>
+      <span className="flex-1">{label}</span>
+      {badge && <span className={cn("text-[13px]", danger && badge !== "Off" ? "text-[#e5484d]" : "text-[#6f6b80]")}>{badge}</span>}
     </button>
   );
 }
