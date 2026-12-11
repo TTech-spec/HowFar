@@ -30,7 +30,7 @@ export async function middleware(request: NextRequest) {
   const user = data?.claims?.sub ? { id: data.claims.sub } : null;
   if (isApp && !user) {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
+    url.pathname = "/start";
     url.searchParams.set("next", path);
     return NextResponse.redirect(url);
   }

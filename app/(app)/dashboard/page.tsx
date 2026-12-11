@@ -3,7 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, List, ListFilter, Plus, Repeat, Square, Sun, Ticket } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, List, ListFilter, Plus, Repeat, Square, Sun, Ticket, Video } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { verticals } from "@/lib/verticals";
 import { useBookings, useEventTypes } from "@/lib/data";
@@ -190,9 +190,35 @@ export default function MeetingsHome() {
   const dayKeys = [...byDay.keys()].filter((k) => k !== -1).sort((a, b) => a - b);
   const nextUp = rest.find((r) => r.start !== null);
   const sentWaiting = z.meet_requests.filter((r) => r.status === "pending" && r.from_id === me?.id);
+  const pastAllCount = live.filter((m) => isPast(m, now)).length;
   const nothingAtAll = !z.loading && upcoming.length === 0 && waiting.length === 0 && sentWaiting.length === 0;
 
   const upcomingList = nothingAtAll ? (
+    pastAllCount === 0 ? (
+      <section className="pt-2">
+        <SectionLabel className="mb-2 px-0.5 text-sm font-medium">Start here</SectionLabel>
+        <GlassCard className="overflow-hidden">
+          <NewActionSheet>
+            <button className="flex min-h-[64px] w-full items-center gap-3 border-b border-[#eceaf2] px-4 text-left">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#eeeefe] text-[#4546d6]"><Video className="size-[18px]" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-base font-semibold">Start a meeting now</span><span className="block truncate text-sm text-ink-muted">Share the link and talk straight away</span></span>
+              <ChevronRight className="size-5 shrink-0 text-[#a29eb0]" />
+            </button>
+          </NewActionSheet>
+          {[
+            { href: "/meet/new", icon: CalendarDays, t: "Schedule a meeting", s: "Pick a time and invite people" },
+            { href: "/meet/ask", icon: Clock, t: "Find a time", s: "Offer times and let people choose" },
+            { href: "/booking", icon: Ticket, t: "Let people book you", s: "One link, your hours, paid or free" },
+          ].map((r) => (
+            <Link key={r.href} href={r.href} className="flex min-h-[64px] items-center gap-3 border-b border-[#eceaf2] px-4 last:border-0">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#eeeefe] text-[#4546d6]"><r.icon className="size-[18px]" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-base font-semibold">{r.t}</span><span className="block truncate text-sm text-ink-muted">{r.s}</span></span>
+              <ChevronRight className="size-5 shrink-0 text-[#a29eb0]" />
+            </Link>
+          ))}
+        </GlassCard>
+      </section>
+    ) : (
     <div className="flex flex-col items-center pt-[8vh] text-center">
       <motion.span initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 160, damping: 16 }} className="bg-attention block size-[120px] rounded-full shadow-[0_24px_60px_rgba(242,112,158,0.45)]" style={{ backgroundImage: "radial-gradient(circle at 32% 28%, #ffb38f, #f2709e 62%, #e06aa8)" }} />
       <h2 className="mt-9 text-[22px] leading-[27px] font-bold">Your calendar is clear</h2>
@@ -204,6 +230,7 @@ export default function MeetingsHome() {
         Share your booking link
       </Link>
     </div>
+    )
   ) : (
     <div className="space-y-5">
       {!focus && !byDay.has(today) && (

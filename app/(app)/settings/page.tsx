@@ -63,7 +63,7 @@ export default function YouPage() {
 
   async function signOut() {
     await getSupabase()?.auth.signOut();
-    router.push("/login");
+    router.push("/start");
     router.refresh();
   }
 
