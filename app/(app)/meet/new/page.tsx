@@ -316,8 +316,7 @@ function NewMeeting() {
               <div key={i} className="flex h-[58px] items-center gap-3 rounded-lg bg-surface pr-3 pl-4">
                 <span className="w-4 font-display text-lg font-bold text-accent-text">{i + 1}</span>
                 <input value={t.title} onChange={(e) => setAgenda((a) => a.map((x, k) => (k === i ? { ...x, title: e.target.value } : x)))} className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none" />
-                <button onClick={() => setAgenda((a) => a.map((x, k) => (k === i ? { ...x, mins: x.mins >= 30 ? 5 : x.mins + 5 } : x)))} className="rounded-full bg-surface-sunk px-2.5 py-1 text-xs font-semibold text-ink-muted tabular-nums">{t.mins}m</button>
-                <button aria-label="Remove topic" onClick={() => setAgenda((a) => a.filter((_, k) => k !== i))} className="text-ink-faint"><X className="size-4" /></button>
+                                <button aria-label="Remove topic" onClick={() => setAgenda((a) => a.filter((_, k) => k !== i))} className="text-ink-faint"><X className="size-4" /></button>
                 <GripVertical className="size-4 text-ink-faint" />
               </div>
             ))}
@@ -354,7 +353,7 @@ function NewMeeting() {
           {repeats === "never" ? (
             <div className="mt-5 border-t border-line">
               <ReviewRow icon={<ZIcon name="calendar-sm" className="size-5" />} label={fmtDayTime(when)} value={`${duration} min`} onClick={() => setStep(5)} />
-              <ReviewRow icon={<GripVertical className="size-5" strokeWidth={1.6} />} label="Agenda" value={`${agenda.filter((a) => a.title.trim()).length} topics`} onClick={() => setStep(4)} />
+              <ReviewRow icon={<GripVertical className="size-5" strokeWidth={1.6} />} label="Topics" value={`${agenda.filter((a) => a.title.trim()).length} topics`} onClick={() => setStep(4)} />
               <ReviewRow icon={<Repeat className="size-5" strokeWidth={1.6} />} label="Repeats" value="Never" onClick={() => setOften(true)} />
               <ReviewRow icon={<ZIcon name="link" className="size-5" />} label="Share by link" value={byLink ? "On" : "Off"} onClick={() => setByLink((v) => !v)} />
             </div>
@@ -364,7 +363,7 @@ function NewMeeting() {
                 <ReviewRow chevron icon={<ZIcon name="tab-groups" className="size-5" />} label={groupName ?? "People"} value={String(picked.length)} onClick={() => setStep(1)} />
                 <ReviewRow chevron icon={<Repeat className="size-5" strokeWidth={1.6} />} label={repeats === "monthly" ? "Every month" : `${repeats === "biweekly" ? "Every other" : "Every"} ${when.toLocaleDateString(undefined, { weekday: "long" })}`} value={`${fmtTime(when)} · ${duration === 60 ? "1 hr" : `${duration} min`}`} onClick={() => setOften(true)} />
                 <ReviewRow chevron icon={<ZIcon name="calendar-sm" className="size-5" />} label="Starts" value={fmtDayTime(when).split(",")[0]} onClick={() => setStep(5)} />
-                <ReviewRow chevron last icon={<ZIcon name="tab-items" className="size-5" />} label="Agenda" value={agenda.filter((a) => a.title.trim()).length ? `${agenda.length} topics` : "Set each week"} onClick={() => setStep(4)} />
+                <ReviewRow chevron last icon={<ZIcon name="tab-items" className="size-5" />} label="Topics" value={agenda.filter((a) => a.title.trim()).length ? `${agenda.length} topics` : "Set each week"} onClick={() => setStep(4)} />
               </div>
               <div className="mt-3 flex gap-3 rounded-lg bg-surface p-4 text-[15px] leading-snug">
                 <ZIcon name="bell" className="mt-0.5 size-5 shrink-0 text-brand" />

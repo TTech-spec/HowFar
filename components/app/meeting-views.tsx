@@ -657,7 +657,6 @@ export function UpcomingMeetingView(p: {
   const names = invites.map((i) => first(i.name));
   const who = [first(p.hostName), ...names.filter((n) => n !== first(p.hostName))];
   const whoLine = who.length <= 3 ? who.join(", ") : `${who.slice(0, 3).join(", ")} +${who.length - 3} others`;
-  const agendaMins = m.agenda.reduce((s, a) => s + a.mins, 0);
 
   // The next few dates of a series, with this person's skips.
   const skipped = myInvite?.status === "declined" && myInvite.only_for ? Date.parse(myInvite.only_for) : null;
@@ -693,14 +692,13 @@ export function UpcomingMeetingView(p: {
   );
   const agenda = m.agenda.length > 0 && (
     <section>
-      <Label right={`${agendaMins || m.duration_min}m`}>Agenda</Label>
+      <Label>Topics</Label>
       <GlassCard className="overflow-hidden">
         {m.agenda.map((a, i) => (
           <div key={i} className="flex h-12 items-center gap-4 border-b border-line/70 px-4 last:border-b-0">
             <span className="w-3 text-base text-accent-text">{i + 1}</span>
             <span className="flex-1 truncate text-[17px]">{a.title}</span>
-            <span className="text-sm text-ink-muted">{a.mins}m</span>
-          </div>
+                      </div>
         ))}
       </GlassCard>
     </section>
@@ -708,7 +706,7 @@ export function UpcomingMeetingView(p: {
   const topicsRow = m.agenda.length > 0 && (
     <GlassCard className="overflow-hidden">
       <button onClick={() => setAgendaOpen((o) => !o)} aria-expanded={agendaOpen} className="flex h-14 w-full items-center justify-between px-4 text-left">
-        <span className="text-[17px]">{m.agenda.length} {m.agenda.length === 1 ? "topic" : "topics"} · {agendaMins || m.duration_min}m</span>
+        <span className="text-[17px]">{m.agenda.length} {m.agenda.length === 1 ? "topic" : "topics"}</span>
         <ChevronRight className={cn("size-[18px] text-ink-muted transition-transform", agendaOpen && "rotate-90")} />
       </button>
       <AnimatePresence initial={false}>
@@ -718,8 +716,7 @@ export function UpcomingMeetingView(p: {
               <div key={i} className="flex h-11 items-center gap-4 px-4">
                 <span className="w-3 text-accent-text">{i + 1}</span>
                 <span className="flex-1 truncate">{a.title}</span>
-                <span className="text-sm text-ink-muted">{a.mins}m</span>
-              </div>
+                              </div>
             ))}
           </motion.div>
         )}

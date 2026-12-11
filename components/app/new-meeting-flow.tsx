@@ -225,7 +225,6 @@ export function SoftNewMeeting() {
     setSending(false);
   }
 
-  const totalAgenda = (agenda ?? []).reduce((s, a) => s + a.mins, 0);
   const link = made ? meetingUrl(made.room) : "";
 
   /* ---------- the screens ---------- */
@@ -408,7 +407,7 @@ export function SoftNewMeeting() {
           {agendaFailed && <p className="mt-3 flex items-center gap-2 rounded-[18px] bg-white px-4 py-3 text-[15px] shadow-[var(--shadow-card)]"><AlertCircle className="size-4 fill-danger text-white" /> Couldn’t make an agenda</p>}
           {(making || agenda) && (
             <section className="mt-6">
-              <div className="mb-2 flex items-center justify-between px-0.5 text-sm"><span className="flex items-center gap-1.5 text-ink-muted"><Sparkles className="size-3.5 text-brand" /> Agenda</span><span className="text-ink-muted">{making ? `${length}m` : `${totalAgenda} of ${length}m`}</span></div>
+              <div className="mb-2 flex items-center justify-between px-0.5 text-sm"><span className="flex items-center gap-1.5 text-ink-muted"><Sparkles className="size-3.5 text-brand" /> Topics</span></div>
               <GlassCard className="overflow-hidden">
                 {making
                   ? [0, 1, 2].map((i) => <div key={i} className="flex h-12 items-center gap-4 border-b border-line/70 px-4 last:border-b-0"><span className="h-2.5 w-1/2 animate-pulse rounded-full bg-line" /><span className="ml-auto h-7 w-12 animate-pulse rounded-full bg-line" /></div>)
@@ -416,8 +415,7 @@ export function SoftNewMeeting() {
                       <div key={i} className="flex h-12 items-center gap-3 border-b border-line/70 px-4">
                         <span className="w-3 text-accent-text">{i + 1}</span>
                         <input value={a.title} onChange={(e) => setAgenda((g) => g!.map((x, k) => (k === i ? { ...x, title: e.target.value } : x)))} aria-label={`Topic ${i + 1}`} className="min-w-0 flex-1 bg-transparent text-[17px] outline-none" />
-                        <button onClick={() => setAgenda((g) => g!.map((x, k) => (k === i ? { ...x, mins: x.mins >= 30 ? 5 : x.mins + 5 } : x)))} className="h-7 rounded-full bg-surface-sunk px-2.5 text-sm text-ink-muted tabular-nums">{a.mins}m</button>
-                        <button aria-label="Remove topic" onClick={() => setAgenda((g) => g!.filter((_, k) => k !== i))} className="text-ink-faint"><X className="size-4" /></button>
+                                                <button aria-label="Remove topic" onClick={() => setAgenda((g) => g!.filter((_, k) => k !== i))} className="text-ink-faint"><X className="size-4" /></button>
                       </div>
                     ))}
                 {!making && (
@@ -458,7 +456,7 @@ export function SoftNewMeeting() {
               <ChevronRight className="size-[18px] text-ink-muted" />
             </button>
             <button onClick={() => go(3)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
-              <span className="flex-1 text-[17px]">{agenda?.length ? `${agenda.length} ${agenda.length === 1 ? "topic" : "topics"} · ${totalAgenda || length}m` : purpose.trim() ? <>Notes only · <span className="text-accent-text">Make agenda</span></> : <span className="text-accent-text">Add what it’s for</span>}</span>
+              <span className="flex-1 text-[17px]">{agenda?.length ? `${agenda.length} ${agenda.length === 1 ? "topic" : "topics"}` : purpose.trim() ? <>Notes only · <span className="text-accent-text">Make agenda</span></> : <span className="text-accent-text">Add what it’s for</span>}</span>
               <ChevronRight className="size-[18px] text-ink-muted" />
             </button>
             {picked.length > 0 && when && (
@@ -484,7 +482,7 @@ export function SoftNewMeeting() {
               <p className="mt-2 text-[15px]">{picked.length} {picked.length === 1 ? "invite" : "invites"} on their way</p>
             </div>
           )}
-          {agenda?.length ? <p className="border-b border-line/70 px-4 py-3.5 text-[17px]">{agenda.length} {agenda.length === 1 ? "topic" : "topics"} · {totalAgenda || length}m</p> : null}
+          {agenda?.length ? <p className="border-b border-line/70 px-4 py-3.5 text-[17px]">{agenda.length} {agenda.length === 1 ? "topic" : "topics"}</p> : null}
           {picked.length > 0 && when && (
             <div className="flex items-center gap-3 bg-attention-soft px-4 py-3.5">
               <Bell className="size-5 shrink-0 fill-danger text-danger" />

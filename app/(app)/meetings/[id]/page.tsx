@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 import { AvatarStack, PersonAvatar, SectionLabel, ZIcon, useIsDesktop } from "@/components/app/zora";
 import { Chip, DayStrip, Done, FlowScreen, FlowTitle, Primary, Rings, Secondary, TimeGrid } from "@/components/app/flow";
 import { ItemRow } from "@/components/app/item-row";
-import { PastMeetingView, UpcomingMeetingView } from "@/components/app/meeting-views";
+import { PastMeetingView, Sheet, UpcomingMeetingView } from "@/components/app/meeting-views";
+import { TopicsEditor } from "@/components/app/topics-editor";
 import { type RingMode, useRingMode } from "@/components/app/ring";
 import { useFinish } from "@/lib/nav";
 import { getSupabase } from "@/lib/supabase/client";
@@ -22,7 +23,7 @@ import { type Meeting, type Repeats, addItem, answerInvite, createMeeting, cance
 
 const REPEATS: Repeats[] = ["never", "weekly", "biweekly", "monthly"];
 const REPEAT_LABEL: Record<Repeats, string> = { never: "Never", daily: "Every day", weekly: "Every week", biweekly: "Every 2 weeks", monthly: "Every month" };
-type Mode = "page" | "who" | "move" | "moved" | "edit" | "suggest" | "in" | "wrap" | "yours" | "recap" | "next" | "came";
+type Mode = "page" | "topics" | "who" | "move" | "moved" | "edit" | "suggest" | "in" | "wrap" | "yours" | "recap" | "next" | "came";
 
 function MeetingPageInner() {
   const { id } = useParams<{ id: string }>();
@@ -35,6 +36,8 @@ function MeetingPageInner() {
   // Arriving straight from the call: start on "That's a wrap".
   const [mode, setMode] = React.useState<Mode>(search.get("wrap") ? "wrap" : "page");
   const [resched, setResched] = React.useState(false);
+  const [renameOpen, setRenameOpen] = React.useState(false);
+  const [newName, setNewName] = React.useState("");
   React.useEffect(() => {
     if (mode === "page") return;
     document.body.dataset.flow = "1";
@@ -213,6 +216,23 @@ function MeetingPageInner() {
       </FlowScreen>
     );
 
+  /* ----- Flow 12.2: topics ----- */
+  if (mode === "topics")
+    return (
+      <TopicsEditor
+        title={m.title}
+        initial={m.agenda.map((a) => a.title)}
+        series={m.repeats !== "never"}
+        onBack={() => setMode("page")}
+        onSave={(titles) => {
+          // The start counts as a change: a save after it is refused.
+          if (m.started_at) return void toast.error("This meeting changed. Look again.");
+          const old = new Map(m.agenda.map((a) => [a.title, a]));
+          run(() => updateMeeting(m.room, { agenda: titles.map((t) => old.get(t) ?? { title: t, mins: 0 }) }), () => { toast.success("Topics saved"); setMode("page"); });
+        }}
+      />
+    );
+
   /* ----- Flow 7.6–7.7: edit and cancel ----- */
   if (mode === "edit") {
     const d = { ...m, ...draft };
@@ -228,7 +248,7 @@ function MeetingPageInner() {
           </label>
           <EditRow icon={<ZIcon name="calendar-sm" className="size-5" />} label="When" value={start ? `${fmtDay(start)} · ${fmtTime(start)}` : "Anytime"} onClick={() => setMode("move")} />
           <EditRow icon={<ZIcon name="tab-groups" className="size-5" />} label="People" value={String(invites.length)} onClick={() => setMode("who")} />
-          <EditRow icon={<ZIcon name="tab-items" className="size-5" />} label="Agenda" value={`${d.agenda.length} ${d.agenda.length === 1 ? "topic" : "topics"}`} onClick={() => setMode("page")} />
+          <EditRow icon={<ZIcon name="tab-items" className="size-5" />} label="Topics" value={`${d.agenda.length} ${d.agenda.length === 1 ? "topic" : "topics"}`} onClick={() => setMode("topics")} />
           <EditRow icon={<RefreshCw className="size-5" strokeWidth={1.6} />} label="Repeats" value={REPEAT_LABEL[d.repeats]} onClick={() => setDraft({ ...draft, repeats: REPEATS[(REPEATS.indexOf(d.repeats) + 1) % REPEATS.length] })} />
           <EditRow last icon={<ZIcon name="link" className="size-5" />} label="Join by link" value={d.share_by_link ? "On" : "Off"} onClick={() => setDraft({ ...draft, share_by_link: !d.share_by_link })} />
         </div>
@@ -278,7 +298,7 @@ function MeetingPageInner() {
 
   /* ----- The meeting page: past (soft glass · Past meeting) ----- */
   const menu = [
-    ...(host && !m.cancelled_at && !past ? [{ label: "Edit", on: () => setMode("edit") }, { label: "Reschedule", on: () => setResched(true) }] : []),
+    ...(host && !m.cancelled_at && !past ? [{ label: "Edit", on: () => setMode("edit") }, { label: "Rename", on: () => (setNewName(m.title), setRenameOpen(true)) }, ...(m.started_at ? [] : [{ label: "Topics", on: () => setMode("topics") }]), { label: "Reschedule", on: () => setResched(true) }] : []),
     ...(!past ? [{ label: "Share link", on: share }] : []),
     { label: "Who’s coming", on: () => setMode("who") },
     ...(host && !m.cancelled_at && !past ? [{ label: "Cancel meeting", on: () => setMode("edit"), danger: true }] : []),
@@ -295,6 +315,29 @@ function MeetingPageInner() {
   const occ = nextOccurrence(m) ?? (m.scheduled_for ? Date.parse(m.scheduled_for) : null);
   return (
     <>
+    <Sheet open={renameOpen} onClose={() => setRenameOpen(false)} title={m.repeats !== "never" ? "Rename the series" : "Rename"}>
+      <form
+        className="mt-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const n = newName.trim();
+          if (!n || n === m.title) return;
+          run(() => updateMeeting(m.room, { title: n }), () => { setRenameOpen(false); toast.success("Renamed"); });
+        }}
+      >
+        <input
+          autoFocus
+          maxLength={60}
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
+          aria-label="Meeting name"
+          className="h-14 w-full rounded-2xl border-2 border-[#e7e4f0] bg-white px-4 text-[17px] outline-none focus:border-[#5b5cf0]"
+        />
+        <p className="mt-2 text-[13px] text-[#a29eb0]">{m.repeats !== "never" ? "Every date uses this name. Nobody is told." : "Nobody is told."}</p>
+        <button type="submit" disabled={!newName.trim() || newName.trim() === m.title} className="pressable mt-5 h-[52px] w-full rounded-full bg-[#5b5cf0] text-[17px] font-bold text-white disabled:opacity-40">Save</button>
+      </form>
+    </Sheet>
     {host && occ !== null && <RescheduleSheet open={resched} onClose={() => setResched(false)} meeting={m} occurrence={new Date(occ)} />}
     <UpcomingMeetingView
       m={m}
