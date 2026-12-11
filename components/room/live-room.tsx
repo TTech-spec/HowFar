@@ -56,6 +56,13 @@ const decoder = new TextDecoder();
 export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, isHost = false, minimised = false }: { token: string; serverUrl: string; roomName: string; title: string; mic: boolean; cam: boolean; saver: boolean; isHost?: boolean; minimised?: boolean }) {
   const wasConnected = React.useRef(false);
   const callPrefs = useCallPrefs();
+  // In the room, the tab title is the meeting name.
+  React.useEffect(() => {
+    if (minimised) return;
+    const before = document.title;
+    document.title = title;
+    return () => void (document.title = before);
+  }, [title, minimised]);
   const [failed, setFailed] = React.useState<string | null>(null);
   if (failed)
     return (

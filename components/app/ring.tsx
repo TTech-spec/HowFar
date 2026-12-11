@@ -3,7 +3,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
-import { Clock, Phone } from "lucide-react";
+import { Phone } from "lucide-react";
 import { type Item, first, isIn, nextStart, toggleItem, updateItem, useZora } from "@/lib/zora";
 
 export type RingMode = "ring" | "vibrate" | "notify";
@@ -31,6 +31,37 @@ export function useRingMode(): [RingMode, (m: RingMode) => void] {
     return () => window.removeEventListener("hf-ring-mode", on);
   }, []);
   return [mode, setRingMode];
+}
+
+/** A browser tab can't ring; only the installed app can. `?ring=1` forces it for previews. */
+function canRing() {
+  try {
+    if (new URLSearchParams(window.location.search).get("ring") === "1") return true;
+    return window.matchMedia("(display-mode: standalone)").matches || !!(navigator as Navigator & { standalone?: boolean }).standalone;
+  } catch {
+    return false;
+  }
+}
+
+/** One short chime, where the browser allows sound. */
+function chime() {
+  try {
+    const ctx = new AudioContext();
+    if (ctx.state === "suspended") return void ctx.close();
+    [880, 1175].forEach((f, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = f;
+      const t = ctx.currentTime + i * 0.18;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.1, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + 0.55);
+    });
+    setTimeout(() => ctx.close().catch(() => {}), 1200);
+  } catch {}
 }
 
 const seenKey = (room: string, start: number) => `hf-rang-${room}-${start}`;
@@ -74,6 +105,33 @@ export function RingWatcher() {
   const z = useZora();
   const router = useRouter();
   const [ringing, setRinging] = React.useState<{ room: string; title: string; start: number; who: string; others: number } | null>(null);
+  // Flow 14.3: in a browser, a "has started" notice instead of a ring, for 30 seconds.
+  const [started, setStarted] = React.useState<{ room: string; title: string } | null>(null);
+  const pathname = typeof window !== "undefined" ? window.location.pathname : "";
+  React.useEffect(() => {
+    if (!started) return;
+    const before = document.title;
+    document.title = `${started.title} · now`;
+    chime();
+    const id = setTimeout(() => setStarted(null), 30000);
+    return () => {
+      clearTimeout(id);
+      document.title = before;
+    };
+  }, [started]);
+  // Rings for 30 seconds, then leaves the silent "has started · Join" notice.
+  React.useEffect(() => {
+    if (!ringing) return;
+    const r = ringing;
+    const id = setTimeout(() => {
+      try {
+        localStorage.setItem(seenKey(r.room, r.start), "1");
+      } catch {}
+      setRinging(null);
+      toast(`${r.title} has started`, { duration: 60000, action: { label: "Join", onClick: () => router.push(`/room/${r.room}`) } });
+    }, 30000);
+    return () => clearTimeout(id);
+  }, [ringing, router]);
 
   // The host just started a call I'm invited to: ring straight away, whatever the schedule says.
   React.useEffect(() => {
@@ -82,6 +140,7 @@ export function RingWatcher() {
       const room = n?.href?.replace("/room/", "");
       if (!room || window.location.pathname.startsWith("/room/")) return;
       const [who, title] = n.title.split(" is calling · ");
+      if (!canRing()) return void setStarted({ room, title: title ?? n.title });
       if (getRingMode() === "notify") return void toast(n.title, { duration: 20000, action: { label: "Join", onClick: () => router.push(`/room/${room}`) } });
       setRinging({ room, title: title ?? n.title, start: Date.now(), who: who || "The host", others: 0 });
     };
@@ -110,6 +169,13 @@ export function RingWatcher() {
           if (localStorage.getItem(k)) continue;
         } catch {}
         const mode = getRingMode();
+        if (!canRing()) {
+          try {
+            localStorage.setItem(k, "1");
+          } catch {}
+          setStarted({ room: m.room, title: m.title });
+          return;
+        }
         if (mode === "notify") {
           try {
             localStorage.setItem(k, "1");
@@ -118,7 +184,7 @@ export function RingWatcher() {
           return;
         }
         const others = invites.filter((i) => i !== mine);
-        setRinging({ room: m.room, title: m.title, start, who: host ? others[0]?.name ?? m.title : "The host", others: Math.max(0, others.length - (host ? 1 : 0)) });
+        setRinging({ room: m.room, title: m.title, start, who: host ? z.me!.name ?? "You" : "Your host", others: others.length });
         return;
       }
     };
@@ -149,15 +215,6 @@ export function RingWatcher() {
     setRinging(null);
     if (join) router.push(`/room/${room}`);
   };
-  const later = () => {
-    if (!ringing) return;
-    // Ring again in a few minutes, as long as it is still inside the start window.
-    try {
-      sessionStorage.setItem(`hf-snooze-${ringing.room}`, String(Date.now() + 3 * 60000));
-    } catch {}
-    setRinging(null);
-    toast("We’ll ring again in a few minutes");
-  };
 
   // Gentle nudge: one reminder a day for the item that is due soonest.
   React.useEffect(() => {
@@ -186,22 +243,32 @@ export function RingWatcher() {
   }, [z.loading, z.me, z.items]);
 
   return (
+    <>
+    <AnimatePresence>
+      {started && pathname !== "/dashboard" && (
+        <motion.div initial={{ y: -80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -80, opacity: 0 }} role="status" className="fixed inset-x-3 top-[max(env(safe-area-inset-top),10px)] z-[70] mx-auto flex max-w-[420px] items-center gap-3 rounded-[22px] bg-[#1f1d2b] py-2.5 pr-2.5 pl-4 text-white shadow-[0_12px_30px_rgba(0,0,0,0.25)]">
+          <span className="relative flex size-2.5 shrink-0"><span className="absolute inset-0 animate-ping rounded-full bg-[#34c759]" /><span className="relative size-2.5 rounded-full bg-[#34c759]" /></span>
+          <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{started.title}</span><span className="block text-[13px] text-white/60">has started</span></span>
+          <button onClick={() => setStarted(null)} className="px-2 text-[14px] text-white/60">Hide</button>
+          <button onClick={() => { const r = started.room; setStarted(null); router.push(`/room/${r}`); }} className="pressable h-10 rounded-full bg-[#5b5cf0] px-5 text-[15px] font-bold">Join</button>
+        </motion.div>
+      )}
+    </AnimatePresence>
     <AnimatePresence>
       {ringing && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} role="alertdialog" aria-label={`${ringing.title} is calling`} className="fixed inset-0 z-[80] flex flex-col items-center bg-[linear-gradient(180deg,#343740_0%,#1d1f24_55%,#0f1013_100%)] px-6 pt-[16vh] pb-[max(env(safe-area-inset-bottom),40px)] text-white">
-          <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="text-[17px] text-white/55">Zora Audio</motion.p>
-          <motion.h1 initial={{ opacity: 0, y: 12, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ delay: 0.18, duration: 0.5 }} className="mt-1.5 max-w-[340px] text-center text-[28px] leading-[34px] font-semibold tracking-[-0.4px]">
-            {ringing.title}
-            {ringing.who !== "The host" && ringing.who !== ringing.title ? ` · ${first(ringing.who)}` : ""}
+          <motion.span initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="grid size-24 place-items-center rounded-full bg-[#5b5cf0] text-[34px] font-bold">
+            {ringing.who.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+          </motion.span>
+          <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }} className="mt-6 max-w-[340px] text-center text-[32px] leading-[38px] font-semibold tracking-[-0.4px]">
+            {ringing.who}
           </motion.h1>
-          {ringing.others > 0 && <p className="mt-1.5 text-[15px] text-white/55">and {ringing.others} {ringing.others === 1 ? "other" : "others"}</p>}
-          <button onClick={later} className="mt-6 flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-[13px] text-white/75">
-            <Clock className="size-3.5" /> Remind me in 5 min
-          </button>
+          <p className="mt-1.5 max-w-[320px] text-center text-[18px] text-white/70">{ringing.title}</p>
+          <p className="mt-1 text-[14px] text-white/45">Zora meeting{ringing.others > 0 ? ` · ${ringing.others + 1} people` : ""}</p>
           <div className="mt-auto flex w-full max-w-[310px] items-start justify-between">
             {[
               { label: "Decline", on: () => done(false), bg: "bg-[#ff3b30]", icon: <Phone className="size-7 rotate-[135deg] fill-white" strokeWidth={0} /> },
-              { label: "Accept", on: () => done(true), bg: "bg-[#34c759]", icon: <Phone className="size-7 fill-white" strokeWidth={0} />, pulse: true },
+              { label: "Join", on: () => done(true), bg: "bg-[#34c759]", icon: <Phone className="size-7 fill-white" strokeWidth={0} />, pulse: true },
             ].map((b) => (
               <button key={b.label} onClick={b.on} className="flex w-[76px] flex-col items-center gap-2.5 text-[15px] text-white/85">
                 <span className="relative grid size-[76px] place-items-center">
@@ -215,5 +282,6 @@ export function RingWatcher() {
         </motion.div>
       )}
     </AnimatePresence>
+    </>
   );
 }
