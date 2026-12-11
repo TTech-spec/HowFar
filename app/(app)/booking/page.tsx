@@ -107,7 +107,7 @@ export default function BookingTab() {
             <Row icon={<Clock />} label="Hours" value={hours} href="/availability" />
             <Row icon={<CalendarOff />} label="Days off" value={daysOff ? `${daysOff} coming` : "None"} href="/availability#days-off" />
             <Row icon={<Gauge />} label="Daily limit" value={limit === "No limit" ? limit : `${limit} a day`} onClick={() => setLimitOpen(true)} />
-            <Row icon={<CalendarDays />} label="Calendars" href="/settings" />
+            <Row icon={<CalendarDays />} label="Calendars" href="/settings/calendars" />
           </div>
         </>
       )}
