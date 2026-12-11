@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { Phone } from "lucide-react";
-import { type Item, first, isIn, nextStart, toggleItem, updateItem, useZora } from "@/lib/zora";
+import { type Item, first, isIn, nextStart, toggleItem, useZora } from "@/lib/zora";
 
 export type RingMode = "ring" | "vibrate" | "notify";
 const KEY = "hf-ring-mode";
@@ -216,31 +216,36 @@ export function RingWatcher() {
     if (join) router.push(`/room/${room}`);
   };
 
-  // Gentle nudge: one reminder a day for the item that is due soonest.
+  // Flow 17.5: one reminder at 9:00 on the day your own items are due; several are bundled. Late items aren't chased.
   React.useEffect(() => {
     if (z.loading || !z.me) return;
-    const today = new Date().toISOString().slice(0, 10);
-    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    let on = true;
     try {
-      if (localStorage.getItem("hf-nudged") === today) return;
+      on = JSON.parse(localStorage.getItem("zora:notify") ?? "{}").items !== false;
     } catch {}
-    const due = z.items.filter((i: Item) => !i.assignee_name && !i.done_at && i.due_on && i.due_on <= tomorrow).sort((a, b) => a.due_on!.localeCompare(b.due_on!))[0];
-    if (!due) return;
-    try {
-      localStorage.setItem("hf-nudged", today);
-    } catch {}
-    const t = setTimeout(
-      () =>
-        toast(due.due_on! < today ? "Overdue" : due.due_on === today ? "Due today" : "Due tomorrow", {
-          description: due.title,
-          duration: 15000,
-          action: { label: "Mark done", onClick: () => void toggleItem(due) },
-          cancel: { label: "Tomorrow", onClick: () => void updateItem(due.id, { due_on: tomorrow }) },
-        }),
-      2500
-    );
+    if (!on) return;
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const nine = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9).getTime();
+    const fire = () => {
+      try {
+        if (localStorage.getItem("hf-nudged") === today) return;
+      } catch {}
+      const due = z.items.filter((i: Item) => !i.assignee_name && !i.done_at && i.due_on === today);
+      if (!due.length) return;
+      try {
+        localStorage.setItem("hf-nudged", today);
+      } catch {}
+      toast(due.length === 1 ? "Due today" : `${due.length} items due today`, {
+        description: due.length === 1 ? due[0].title : due.map((i) => i.title).join(" · "),
+        duration: 15000,
+        ...(due.length === 1 ? { action: { label: "Mark done", onClick: () => void toggleItem(due[0]) } } : { action: { label: "Open", onClick: () => router.push("/items") } }),
+      });
+    };
+    const wait = nine - Date.now();
+    const t = setTimeout(fire, Math.max(2500, wait));
     return () => clearTimeout(t);
-  }, [z.loading, z.me, z.items]);
+  }, [z.loading, z.me, z.items, router]);
 
   return (
     <>

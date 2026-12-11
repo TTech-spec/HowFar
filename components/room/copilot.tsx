@@ -443,12 +443,10 @@ export function Copilot({ open, onClose, roomName, sharing, auto = false, onCoun
           exit={{ opacity: 0, y: 40 }}
           transition={{ type: "spring", stiffness: 380, damping: 34 }}
           aria-label="Ask Zora, only you can see this"
-          className="fixed inset-x-2 bottom-2 z-40 flex max-h-[74dvh] flex-col gap-3 overflow-hidden rounded-[34px] bg-background p-5 text-foreground shadow-[var(--shadow-pop)] sm:inset-x-auto sm:right-5 sm:bottom-24 sm:w-[400px]"
+          className="fixed inset-0 z-[60] flex flex-col gap-3 overflow-hidden bg-background px-5 pt-[max(env(safe-area-inset-top),14px)] pb-[max(env(safe-area-inset-bottom),14px)] text-foreground sm:inset-x-auto sm:right-0 sm:w-[420px] sm:shadow-[var(--shadow-pop)]"
         >
-          <span className="mx-auto -mt-1 block h-[5px] w-10 shrink-0 rounded-full bg-line-strong sm:hidden" />
           <div className="flex items-center gap-2 text-[13px] text-ink-muted">
-            <Lock className="size-4" strokeWidth={1.75} />
-            <span className="flex-1">Only you can see this</span>
+            <span className="flex-1 text-[22px] font-bold tracking-[-0.4px] text-foreground">Ask Zora</span>
             <button onClick={() => setMode((m) => (m === "meeting" ? "interview" : "meeting"))} title="Switch between meeting help and interviewer help" className="rounded-full bg-surface-sunk px-2.5 py-1 text-xs font-semibold text-ink-muted">
               {mode === "meeting" ? "Meeting" : "Interviewing"}
             </button>
@@ -474,6 +472,14 @@ export function Copilot({ open, onClose, roomName, sharing, auto = false, onCoun
             </button>
           )}
 
+          {!notes && lines.length > 0 && (
+            <div className="space-y-2">
+              {["What did I miss?", "What has been decided so far?", "Which topics haven’t come up yet?"].map((q) => (
+                <button key={q} onClick={() => (q === "What did I miss?" ? run("catchup") : run("ask", q))} className="block w-full rounded-2xl bg-[#eeeefe] px-4 py-3 text-left text-[15px] font-medium text-[#4546d6]">{q}</button>
+              ))}
+            </div>
+          )}
+          {lines.length === 0 && !notes && <p className="rounded-2xl bg-surface px-4 py-3 text-[14px] text-ink-muted">Nothing has been said yet. Answers come only from what’s said in this meeting, once notes are on.</p>}
           <div ref={listRef} className="flex min-h-[120px] flex-1 flex-col gap-2 overflow-y-auto">
             {tab === "live" && (
               <>
@@ -568,9 +574,10 @@ export function Copilot({ open, onClose, roomName, sharing, auto = false, onCoun
               run("ask", ask.trim());
               setAsk("");
             }}
-            className="flex h-14 items-center gap-2 rounded-full bg-surface pr-2 pl-5"
+            className="flex h-14 items-center gap-2 rounded-full bg-surface pr-2 pl-4"
           >
-            <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={dictating ? "Listening…" : "Ask about this call"} aria-label="Ask about this call" className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-muted" />
+            <Lock className="size-4 shrink-0 text-ink-muted" strokeWidth={1.75} />
+            <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={dictating ? "Listening…" : "Ask privately. Only you see this."} aria-label="Ask about this call" className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-muted" />
             {ask.trim() ? (
               <button type="submit" aria-label="Ask" className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-background"><Send className="size-4" /></button>
             ) : (

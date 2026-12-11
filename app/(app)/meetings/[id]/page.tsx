@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { type AttendanceRow, loadAttendance, meetingUrl } from "@/lib/meetings";
 import { RescheduleSheet } from "@/components/app/reschedule-sheet";
-import { type Meeting, type Repeats, addItem, answerInvite, createMeeting, cancelMeeting, dismissSuggestion, first, fmtDate, fmtDay, fmtDayTime, fmtTime, isIn, isPast, moveMeeting, moveOneDate, nextOccurrence, nextStart, repeatLabel, sendNote, skipDate, suggestTime, updateMeeting, useZora } from "@/lib/zora";
+import { type Meeting, type Repeats, addItem, answerInvite, createMeeting, cancelMeeting, dismissSuggestion, first, fmtDate, fmtDay, fmtDayTime, fmtTime, isIn, isPast, moveMeeting, moveOneDate, nextOccurrence, removeInvite, nextStart, repeatLabel, sendNote, skipDate, suggestTime, updateMeeting, useZora } from "@/lib/zora";
 
 const REPEATS: Repeats[] = ["never", "weekly", "biweekly", "monthly"];
 const REPEAT_LABEL: Record<Repeats, string> = { never: "Never", daily: "Every day", weekly: "Every week", biweekly: "Every 2 weeks", monthly: "Every month" };
@@ -37,6 +37,23 @@ function MeetingPageInner() {
   const [mode, setMode] = React.useState<Mode>(search.get("wrap") ? "wrap" : "page");
   const [resched, setResched] = React.useState(false);
   const [renameOpen, setRenameOpen] = React.useState(false);
+  const [personSheet, setPersonSheet] = React.useState<string | null>(null);
+  // Co-hosts chosen before the meeting; kept on this device until the server keeps them.
+  const coKey = `zora:cohosts:${id}`;
+  const [cohosts, setCohosts] = React.useState<string[]>([]);
+  React.useEffect(() => {
+    try {
+      setCohosts(JSON.parse(localStorage.getItem(coKey) ?? "[]"));
+    } catch {}
+  }, [coKey]);
+  const toggleCohost = (inviteId: string) =>
+    setCohosts((c) => {
+      const next = c.includes(inviteId) ? c.filter((x) => x !== inviteId) : [...c, inviteId];
+      try {
+        localStorage.setItem(coKey, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
   const [newName, setNewName] = React.useState("");
   React.useEffect(() => {
     if (mode === "page") return;
@@ -181,7 +198,7 @@ function MeetingPageInner() {
     return (
       <FlowScreen onBack={() => setMode("page")}>
         <p className="text-sm text-ink-muted">{m.title}{start ? ` · ${fmtDay(start)}, ${fmtTime(start)}` : ""}</p>
-        <FlowTitle>Who’s coming</FlowTitle>
+        <FlowTitle>People</FlowTitle>
         <div className="mt-2 flex gap-1.5">
           {invites.map((i) => <span key={i.id} className={cn("h-1 flex-1 rounded-full", i.status === "accepted" ? "bg-brand" : i.status === "declined" ? "bg-line-strong" : "bg-accent-tint")} />)}
         </div>
@@ -204,15 +221,38 @@ function MeetingPageInner() {
         <SectionLabel className="mt-5">Invited</SectionLabel>
         {invites.length === 0 && <p className="mt-3 text-sm text-ink-muted">No one is invited yet. Share the link.</p>}
         {invites.map((i) => (
-          <div key={i.id} className="flex items-center gap-3 border-b border-line py-3 last:border-b-0">
+          <div key={i.id} role={host ? "button" : undefined} onClick={host ? () => setPersonSheet(i.id) : undefined} className={cn("flex items-center gap-3 border-b border-line py-3 last:border-b-0", host && "cursor-pointer")}>
             <PersonAvatar name={i.name} size={36} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] font-medium">{i.name}</p>
+              {cohosts.includes(i.id) && <p className="text-[13px] font-medium text-[#4546d6]">Co-host</p>}
               <p className={cn("text-[13px]", i.note ? "text-accent-text" : "text-ink-muted")}>{i.note ?? (i.status === "accepted" ? `Accepted ${i.responded_at ? fmtDay(i.responded_at) : ""}` : i.status === "declined" ? (i.only_for ? "Skipping one date" : "Can’t make it") : "No reply yet")}</p>
             </div>
             <Badge variant={i.status === "accepted" ? "success" : i.status === "declined" ? "secondary" : "accent"}>{i.status === "accepted" ? "Coming" : i.status === "declined" ? "Declined" : "Waiting"}</Badge>
           </div>
         ))}
+        {(() => {
+          const p = invites.find((x) => x.id === personSheet);
+          const can = p && p.status === "accepted" && !!p.contact_id;
+          const isCo = p ? cohosts.includes(p.id) : false;
+          return (
+            <Sheet open={!!p} onClose={() => setPersonSheet(null)} title={p?.name}>
+              <div className="mt-3 overflow-hidden rounded-2xl bg-[#f7f6fb]">
+                {p && (isCo || can) && (
+                  <button onClick={() => { toggleCohost(p.id); setPersonSheet(null); toast.success(isCo ? `${first(p.name)} is no longer a co-host` : `${first(p.name)} is a co-host`, isCo ? undefined : { description: "They can let people in and run the meeting if you aren’t there." }); }} className="flex min-h-[56px] w-full items-center border-b border-[#eceaf2] px-4 text-left text-[17px]">
+                    {isCo ? "Remove co-host" : "Make co-host"}
+                  </button>
+                )}
+                {p && !can && !isCo && <p className="border-b border-[#eceaf2] px-4 py-3 text-[14px] text-ink-muted">Only someone who’s coming and has a Zora account can be a co-host.</p>}
+                {p && (
+                  <button onClick={() => { const id = p.id; setPersonSheet(null); if (isCo) toggleCohost(id); run(() => removeInvite(id), () => toast("Removed")); }} className="flex min-h-[56px] w-full items-center px-4 text-left text-[17px] text-[#e5484d]">
+                    Remove
+                  </button>
+                )}
+              </div>
+            </Sheet>
+          );
+        })()}
       </FlowScreen>
     );
 
@@ -300,7 +340,7 @@ function MeetingPageInner() {
   const menu = [
     ...(host && !m.cancelled_at && !past ? [{ label: "Edit", on: () => setMode("edit") }, { label: "Rename", on: () => (setNewName(m.title), setRenameOpen(true)) }, ...(m.started_at ? [] : [{ label: "Topics", on: () => setMode("topics") }]), { label: "Reschedule", on: () => setResched(true) }] : []),
     ...(!past ? [{ label: "Share link", on: share }] : []),
-    { label: "Who’s coming", on: () => setMode("who") },
+    { label: "People", on: () => setMode("who") },
     ...(host && !m.cancelled_at && !past ? [{ label: "Cancel meeting", on: () => setMode("edit"), danger: true }] : []),
   ];
   if (past)

@@ -27,7 +27,7 @@ const TASKS = {
       : `Reply ONLY with JSON: {"suggestion": "...", "heads_up": "..."}.
 "suggestion": if the latest line asks the user something or is a question the user could answer, a short natural reply the user could say, in first person. Use facts from the transcript; if a fact is unknown, say so honestly in the reply (e.g. "I'll check and get back to you"). Never invent prices, dates or promises that aren't in the transcript.
 "heads_up": one short reminder from earlier in the call that matters right now (something someone said, a promise, a number). Empty string if nothing useful.`,
-  ask: () => `Answer the user's private question about the call in 1-3 short sentences, using only the transcript. If it isn't in the transcript, say so.`,
+  ask: () => `Answer the user's private question about the call in 1-3 short sentences, using only the transcript. If the transcript holds no answer, reply exactly: That hasn’t come up yet. Never answer about anything outside this meeting. Use a person's name only if the transcript makes clear who said it; otherwise say Someone.`,
   summary: (mode: string) =>
     mode === "interview"
       ? `Write an interview summary with these headings on their own lines: Strengths, Concerns, Evidence they gave, Not covered yet, Overall. Short bullet lines starting with "- ". Be fair and specific; no score unless asked.`

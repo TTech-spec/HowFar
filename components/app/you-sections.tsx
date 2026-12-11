@@ -26,9 +26,9 @@ function SwitchRow({ label, sub, on, set }: { label: string; sub?: string; on: b
   );
 }
 
-/** Flow 9 step 5: the four things Zora tells you about outside the app. */
+/** Flow 9 step 5: the five things Zora tells you about outside the app. */
 export function NotificationSettings() {
-  const [f, set] = useLocalFlags("zora:notify", { meet: true, replies: true, booked: true, recap: true });
+  const [f, set] = useLocalFlags("zora:notify", { meet: true, replies: true, booked: true, recap: true, items: true });
   return (
     <>
       <div className={`${cardCls} overflow-hidden`}>
@@ -36,6 +36,7 @@ export function NotificationSettings() {
         <SwitchRow label="Replies and changes" sub="Accepted, declined, moved, cancelled" on={f.replies} set={(v) => set("replies", v)} />
         <SwitchRow label="Someone books you" on={f.booked} set={(v) => set("booked", v)} />
         <SwitchRow label="Recap is ready" on={f.recap} set={(v) => set("recap", v)} />
+        <SwitchRow label="Items due" sub="At 9:00 on the day one of yours is due" on={f.items} set={(v) => set("items", v)} />
       </div>
       <p className="mt-3 px-1 text-[13px] text-[#6f6b80]">Each switch covers the notification and the email that stands in for it. Turning one off never hides the thing in the app.</p>
     </>
