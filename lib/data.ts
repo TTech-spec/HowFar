@@ -360,8 +360,14 @@ export async function loadPublicHost(username: string): Promise<PublicHost | nul
         live: true,
       };
     }
+    return null;
   }
-  return null;
+  // Preview mode (no database): a sample host so the visitor's pages can be seen.
+  const ev = (id: string, slug: string, title: string, duration: number, price: number, settings: Record<string, unknown> = {}): EventTypeRow => ({ id, slug, title, duration, location: "Zora call", kind: "one_on_one", price, currency: "GBP", active: true, description: "A first chat to see how I can help.", settings });
+  return {
+    id: null, name: "Joshua Adeyemi", username, timezone: "Europe/London", live: false, headline: "Product designer", weekly: defaultWeekly, daysOff: [],
+    events: [ev("p1", "intro", "Intro call", 30, 0), ev("p2", "consult", "Design consultation", 60, 5000, { approval: true, refund: "Up to 24 hours before", questions: [{ text: "What would you like to talk about?", kind: "long", required: true }] })],
+  };
 }
 
 export async function loadBusy(hostId: string | null, from: Date, to: Date): Promise<{ start: number; end: number }[]> {
