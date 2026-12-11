@@ -3,10 +3,11 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, List, ListFilter, Plus, Repeat, Square, Sun } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, List, ListFilter, Plus, Repeat, Square, Sun, Ticket } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { verticals } from "@/lib/verticals";
-import { useBookings } from "@/lib/data";
+import { useBookings, useEventTypes } from "@/lib/data";
+import { typeColour } from "@/lib/booking-colour";
 import { NewActionSheet } from "@/components/app/new-action-sheet";
 import { HeaderAvatar } from "@/components/app/header-avatar";
 import { GlassCard, PersonAvatar, SectionLabel, Segmented } from "@/components/app/zora";
@@ -32,7 +33,7 @@ const away = (start: number, now: number, short = false) => {
   return `in ${Math.round(mins / 60)}h`;
 };
 
-type Row = { key: string; start: number | null; mins: number; title: string; sub: string; href: string; room?: string; repeats: boolean; live: boolean };
+type Row = { key: string; start: number | null; mins: number; title: string; sub: string; href: string; room?: string; repeats: boolean; live: boolean; color?: string };
 type Waiting = { key: string; name: string; href: string };
 
 export default function MeetingsHome() {
@@ -41,6 +42,7 @@ export default function MeetingsHome() {
   const t = verticals[vertical];
   const z = useZora();
   const { rows: bookings } = useBookings();
+  const { rows: eventTypes } = useEventTypes();
   const [mode, setMode] = React.useState<"list" | "calendar">("list");
   const [view, setView] = React.useState<"upcoming" | "past">("upcoming");
   const [filter, setFilter] = React.useState<"all" | "items" | "recurring">("all");
@@ -91,7 +93,7 @@ export default function MeetingsHome() {
       }),
     ...bookings
       .filter((b) => ["confirmed", "pending_payment"].includes(b.status) && Date.parse(b.start) > now - 1800000)
-      .map((b) => ({ key: `b-${b.id}`, start: Date.parse(b.start), mins: 30, title: b.event, sub: b.name, href: `/bookings/${b.id}`, room: b.id, repeats: false, live: Date.parse(b.start) <= now })),
+      .map((b) => ({ key: `b-${b.id}`, start: Date.parse(b.start), mins: 30, title: b.event, sub: b.name, href: `/bookings/${b.id}`, room: b.id, repeats: false, live: Date.parse(b.start) <= now, color: typeColour(eventTypes, b.event) })),
   ].sort((a, b) => (a.start ?? Infinity) - (b.start ?? Infinity));
 
   // Links with no time (Meet now, link-only). Figma has no list for these, so keep it short:
@@ -116,7 +118,7 @@ export default function MeetingsHome() {
 
   const attention = waiting.length > 0 && (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
-      <Link href={waiting[0].href} className="bg-attention flex min-h-[60px] items-center gap-2.5 rounded-[22px] py-2.5 pr-2.5 pl-3 text-white shadow-[var(--shadow-attention)] transition-transform active:scale-[0.985]">
+      <Link href={waiting.length > 1 ? "/requests" : waiting[0].href} className="bg-attention flex min-h-[60px] items-center gap-2.5 rounded-[22px] py-2.5 pr-2.5 pl-3 text-white shadow-[var(--shadow-attention)] transition-transform active:scale-[0.985]">
         <span className="flex shrink-0">
           {waiting.slice(0, 2).map((w, i) => (
             <PersonAvatar key={w.key} name={w.name} size={34} className={cn("ring-2 ring-white/70", i && "-ml-3")} />
@@ -152,13 +154,16 @@ export default function MeetingsHome() {
   /** One meeting inside a glass group: time, title and who, how long. */
   const row = (r: Row, opts: { soon?: boolean } = {}) => (
     <Link key={r.key} href={r.href} className="flex min-h-[72px] items-center gap-3 border-b border-line/70 px-4 py-3 transition-colors last:border-b-0 active:bg-white/50">
-      <span className="w-[52px] shrink-0">
+      <span className="relative w-[52px] shrink-0">
+        {/* Flow 8 step 7: a booked meeting has a bar in its type's colour beside the time. */}
+        {r.color && <span aria-hidden className="absolute top-0.5 bottom-0.5 -left-2.5 w-[3px] rounded-full" style={{ background: r.color }} />}
         <span className="block text-base font-semibold tabular-nums">{r.start !== null ? fmtTime(r.start) : "Any"}</span>
         {opts.soon && r.start !== null && r.start - now < 3600000 && r.start > now && <span className="block text-xs font-semibold text-attention-text">{away(r.start, now, true)}</span>}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
           <span className="truncate text-[17px] leading-[22px] font-medium">{r.title}</span>
+          {r.color && <Ticket className="size-4 shrink-0" style={{ color: r.color }} aria-label="Booked" />}
           {r.repeats && <Repeat className="size-3.5 shrink-0 text-ink-faint" strokeWidth={2} aria-label="Repeats" />}
           {!opts.soon && r.start !== null && r.start > now && r.start - now < 6 * 3600000 && startOfDay(r.start) === today && (
             <span className="shrink-0 rounded-full bg-attention-soft px-1.5 py-0.5 text-[11px] leading-none font-semibold text-attention-text">{away(r.start, now, true)}</span>
