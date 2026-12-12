@@ -7,6 +7,9 @@ import { toast } from "sonner";
 import * as React from "react";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase/client";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { currentFbUser, fbDb } from "@/lib/firebase/client";
+import { doc, getDoc } from "firebase/firestore";
 import { currentOwnerId, useWorkspace } from "@/lib/team";
 import { type BookingStatus } from "@/lib/mock-data";
 
@@ -106,9 +109,25 @@ export function reportDbError(what: string, error: { message: string; code?: str
 export function useSession() {
   const [state, setState] = React.useState<{ user: User | null; profile: Profile | null; loading: boolean }>({ user: null, profile: null, loading: true });
   React.useEffect(() => {
+    let alive = true;
+    if (isFirebaseConfigured) {
+      // Firebase: the signed-in person plus their profiles/{uid} doc, shaped like the old Supabase user.
+      void currentFbUser().then(async (u) => {
+        let profile: Profile | null = null;
+        if (u) {
+          const snap = await getDoc(doc(fbDb()!, "profiles", u.uid)).catch(() => null);
+          profile = { id: u.uid, full_name: null, username: null, timezone: null, ...((snap?.data() as Partial<Profile>) ?? {}) } as Profile;
+          if (!profile.full_name) profile = { ...profile, full_name: u.displayName || u.email?.split("@")[0] || null };
+        }
+        const user = u ? ({ id: u.uid, email: u.email ?? undefined, user_metadata: { full_name: u.displayName ?? undefined }, app_metadata: {}, aud: "authenticated", created_at: u.metadata.creationTime ?? "" } as unknown as User) : null;
+        if (alive) setState({ user, profile, loading: false });
+      });
+      return () => {
+        alive = false;
+      };
+    }
     const supabase = getSupabase();
     if (!supabase) return setState({ user: null, profile: null, loading: false });
-    let alive = true;
     supabase.auth.getUser().then(async ({ data }) => {
       const user = data.user;
       let profile: Profile | null = null;

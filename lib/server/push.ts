@@ -1,6 +1,8 @@
 import "server-only";
 import webpush from "web-push";
 import { getAdmin } from "@/lib/server/admin";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { fbPushToUser, fbVapidKeys } from "@/lib/server/fb-notify";
 
 type Keys = { publicKey: string; privateKey: string };
 let keys: Keys | null = null;
@@ -10,6 +12,7 @@ let keys: Keys | null = null;
  * and kept in the database (app_config), so alerts work without anyone creating keys by hand.
  */
 export async function vapidKeys(): Promise<Keys | null> {
+  if (isFirebaseConfigured) return fbVapidKeys().catch(() => null);
   if (keys) return keys;
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
   const priv = process.env.VAPID_PRIVATE_KEY?.trim();
@@ -42,6 +45,7 @@ export async function vapidKeys(): Promise<Keys | null> {
 
 /** Sends a phone/browser alert to every device the user turned alerts on for. */
 export async function pushToUser(userId: string, payload: { title: string; body?: string | null; href?: string | null; tag?: string; kind?: string | null }) {
+  if (isFirebaseConfigured) return { sent: await fbPushToUser(userId, { ...payload, kind: payload.kind ?? "" }), skipped: false };
   // A ringing call is only worth showing while it is fresh.
   const ttl = payload.kind === "calling" ? 90 : 3600;
   const admin = getAdmin();
@@ -81,6 +85,8 @@ export async function pushNotification(r: Row) {
 
 /** Send every recent notification that hasn't reached a phone yet. Safe to call often. */
 export async function flushPushes(): Promise<{ sent: number; waiting: number; skipped: boolean; reason?: string }> {
+  // Firebase sends each alert the moment it is made (/api/notify), so nothing waits here.
+  if (isFirebaseConfigured) return { sent: 0, waiting: 0, skipped: false };
   const admin = getAdmin();
   if (!admin) return { sent: 0, waiting: 0, skipped: true, reason: "SUPABASE_SERVICE_ROLE_KEY is not set for this deployment" };
   if (!(await vapidKeys())) return { sent: 0, waiting: 0, skipped: true, reason: "no alert keys (run migration 0021)" };
@@ -100,6 +106,7 @@ export async function flushPushes(): Promise<{ sent: number; waiting: number; sk
 let savedSite = "";
 /** Remember the live site's address in the database, so the database can ask it to send alerts by itself. */
 export async function rememberSite(requestUrl: string) {
+  if (isFirebaseConfigured) return;
   if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production") return;
   const origin = new URL(requestUrl).origin;
   if (origin === savedSite || /localhost|127\.0\.0\.1/.test(origin)) return;

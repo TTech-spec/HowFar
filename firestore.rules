@@ -67,5 +67,14 @@ service cloud.firestore {
       allow read, update, delete: if owns('owner_id');
       allow create: if willOwn('owner_id');
     }
+
+    // Notifications: made by the server only; you read yours and mark them read.
+    match /notifications/{id} {
+      allow read: if signedIn() && resource.data.user_id == me();
+      allow update: if signedIn() && resource.data.user_id == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read_at']);
+    }
+    // Server only: phone alert devices and app keys.
+    match /push_subscriptions/{id} { allow read, write: if false; }
+    match /app_config/{id} { allow read, write: if false; }
   }
 }

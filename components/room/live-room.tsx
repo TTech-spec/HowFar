@@ -42,8 +42,9 @@ import { toast } from "sonner";
 import { MusicPanel, NowPlayingBar, useRoomMusic } from "@/components/room/music";
 import { cn, initials } from "@/lib/utils";
 import { ZIcon } from "@/components/app/zora";
-import { updateMeeting, useZora } from "@/lib/zora";
+import { fbTell, updateMeeting, useZora } from "@/lib/zora";
 import { canRecord, clock as recClock, download, useCallRecorder } from "@/components/room/recorder";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
 import { getSupabase } from "@/lib/supabase/client";
 import { Circle, Maximize2, Minimize2 } from "lucide-react";
 import { Logo } from "@/components/logo";
@@ -449,9 +450,17 @@ function Stage({ roomName, title, initialSaver, wantCam, callPrefs }: { roomName
   const rang = React.useRef(false);
   const ringEveryone = React.useCallback(
     async (manual = false) => {
-      const supabase = getSupabase();
-      if (!supabase) return;
-      const { data, error } = await supabase.rpc("ring_meeting", { p_room: roomName });
+      let data: unknown = 0;
+      let error: { message: string } | null = null;
+      if (isFirebaseConfigured) {
+        const r = await fbTell({ ring: roomName });
+        if (!r?.ok) error = { message: r?.reason === "not_host" ? "Only the host can ring everyone." : "Try again in a moment." };
+        data = r?.rang ?? 0;
+      } else {
+        const supabase = getSupabase();
+        if (!supabase) return;
+        ({ data, error } = await supabase.rpc("ring_meeting", { p_room: roomName }));
+      }
       if (error) return void (manual && toast.error("Couldn’t ring everyone", { description: error.message }));
       fetch("/api/push/flush", { method: "POST", keepalive: true }).catch(() => {});
       const n = Number(data ?? 0);

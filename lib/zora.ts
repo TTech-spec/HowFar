@@ -7,6 +7,17 @@ import { loadTeams } from "@/lib/team";
 import { isFirebaseConfigured } from "@/lib/firebase/config";
 import { fbInsert, fbLoad, fbProfileByUsername, fbRemove, fbUpdate } from "@/lib/firebase/store";
 
+/** Firebase: tell the server what was saved, so it alerts the people it concerns. */
+const NOTIFY_TABLES = ["meeting_invites", "meet_requests", "items"];
+export async function fbTell(body: Record<string, unknown>) {
+  const { fbAuth } = await import("@/lib/firebase/client");
+  const token = await fbAuth()?.currentUser?.getIdToken().catch(() => null);
+  if (!token) return null;
+  return fetch("/api/notify", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(body) })
+    .then((r) => r.json() as Promise<{ ok: boolean; rang?: number; sent?: number; reason?: string }>)
+    .catch(() => null);
+}
+
 /** After a save, ask the server to send any alerts it created to people's phones. */
 const nudge = () => {
   if (typeof window !== "undefined") setTimeout(() => void fetch("/api/push/flush", { method: "POST", keepalive: true }).catch(() => {}), 900);
@@ -283,7 +294,8 @@ async function insert<T extends TableName>(table: T, rows: Tables[T]) {
   if (isFirebaseConfigured) {
     await fbInsert(table, KEY(table), rows as unknown as Record<string, unknown>[]).catch((e: Error) => (dbError("save", e), Promise.reject(e)));
     set({ [table]: [...rows, ...state[table]] } as Partial<State>);
-    return nudge();
+    if (NOTIFY_TABLES.includes(table)) void fbTell({ table, event: "insert", ids: (rows as unknown as Record<string, unknown>[]).map((r) => String(r[KEY(table)])) });
+    return;
   }
   const { error } = await getSupabase()!.from(table).insert(rows as unknown as Record<string, unknown>[]);
   if (error) {
@@ -303,7 +315,8 @@ async function update<T extends TableName>(table: T, key: string, patch: Partial
   if (isFirebaseConfigured) {
     await fbUpdate(table, key, patch as Record<string, unknown>).catch((e: Error) => (dbError("save", e), Promise.reject(e)));
     apply();
-    return nudge();
+    if (table === "meeting_invites" || table === "meet_requests") void fbTell({ table, event: "update", ids: [key] });
+    return;
   }
   const { error } = await getSupabase()!.from(table).update(patch as Record<string, unknown>).eq(k, key);
   if (error) {

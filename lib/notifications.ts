@@ -3,6 +3,9 @@ import * as React from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { fbAuth, fbDb } from "@/lib/firebase/client";
+import { collection, doc, getDoc, onSnapshot, query, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
 import { first, fmtDay, fmtTime, nextStart, reload as reloadZora, useZora } from "@/lib/zora";
 
 export type Notif = { id: string; kind: "booked" | "cancelled" | "joined" | "message" | "starting" | "request" | "invite" | "reply" | "moved" | "calling" | "item"; title: string; body: string | null; href: string | null; read_at: string | null; created_at: string; live?: boolean };
@@ -14,6 +17,8 @@ const DEFAULT_PREFS: NotifPrefs = { bookings: true, meetings: true, starting: tr
  * messages) plus live "starts soon" items worked out from their next 15 minutes.
  * Updates instantly via Supabase Realtime, and every minute as a fallback.
  */
+const LIVE = isSupabaseConfigured || isFirebaseConfigured;
+
 export function useNotifications() {
   const { user } = useSession();
   const [rows, setRows] = React.useState<Notif[]>([]);
@@ -22,6 +27,14 @@ export function useNotifications() {
   const [loading, setLoading] = React.useState(true);
 
   const load = React.useCallback(async () => {
+    if (isFirebaseConfigured) {
+      // Stored notifications arrive through the listener below; here only prefs and "starts soon".
+      if (!user) return setLoading(false);
+      const p = await getDoc(doc(fbDb()!, "profiles", user.id)).catch(() => null);
+      const np = p?.data()?.notify_prefs as Partial<NotifPrefs> | undefined;
+      if (np) setPrefsState({ ...DEFAULT_PREFS, ...np });
+      return setLoading(false);
+    }
     const supabase = getSupabase();
     if (!supabase || !user) return setLoading(false);
     const now = Date.now();
@@ -56,7 +69,24 @@ export function useNotifications() {
     const t = setInterval(load, 60e3);
     const supabase = getSupabase();
     let channel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;
-    if (supabase && user) {
+    let unsub: (() => void) | null = null;
+    if (isFirebaseConfigured && user) {
+      let firstSnap = true;
+      unsub = onSnapshot(
+        query(collection(fbDb()!, "notifications"), where("user_id", "==", user.id)),
+        (snap) => {
+          const all = snap.docs.map((d) => ({ ...(d.data() as Omit<Notif, "id">), id: d.id })).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+          setRows(all.slice(0, 50));
+          if (!firstSnap) {
+            const added = snap.docChanges().filter((c) => c.type === "added").map((c) => ({ ...(c.doc.data() as Omit<Notif, "id">), id: c.doc.id }));
+            for (const n of added) if (n.kind === "calling") window.dispatchEvent(new CustomEvent("zora:calling", { detail: n }));
+            if (added.length) void reloadZora();
+          }
+          firstSnap = false;
+        },
+        () => {}
+      );
+    } else if (supabase && user) {
       try {
         channel = supabase
           .channel(`notifications-${user.id}`)
@@ -73,6 +103,7 @@ export function useNotifications() {
     return () => {
       clearInterval(t);
       if (channel) supabase?.removeChannel(channel);
+      unsub?.();
     };
   }, [load, user]);
 
@@ -86,7 +117,7 @@ export function useNotifications() {
     } catch {}
   }, []);
   const demo = React.useMemo<Notif[]>(() => {
-    if (isSupabaseConfigured || !z.me) return [];
+    if (LIVE || !z.me) return [];
     const now = Date.now();
     const at = (iso: string) => iso;
     const list: Notif[] = [
@@ -109,27 +140,45 @@ export function useNotifications() {
     } catch {}
   };
 
-  const items = React.useMemo(() => (isSupabaseConfigured ? [...soon, ...rows] : demo), [soon, rows, demo]);
+  // Firebase: work "starts soon" out from the meetings already loaded.
+  const fbSoon = React.useMemo<Notif[]>(() => {
+    if (!isFirebaseConfigured || !z.me) return [];
+    const now = Date.now();
+    return z.meetings
+      .filter((m) => !m.cancelled_at && !m.ended_at && m.scheduled_for)
+      .map((m) => ({ m, start: nextStart(m, now) }))
+      .filter((x) => x.start !== null && x.start - now < 15 * 60e3 && x.start - now > -10 * 60e3)
+      .map((x) => ({ id: `soon-${x.m.room}`, kind: "starting" as const, title: `${x.m.title} ${x.start! <= now ? "is starting now" : `starts in ${Math.round((x.start! - now) / 60e3)} min`}`, body: null, href: `/room/${x.m.room}`, read_at: null, created_at: new Date(x.start!).toISOString(), live: true }));
+  }, [z.me, z.meetings]);
+  const items = React.useMemo(() => (isFirebaseConfigured ? [...fbSoon, ...rows] : isSupabaseConfigured ? [...soon, ...rows] : demo), [fbSoon, soon, rows, demo]);
   const unread = items.filter((x) => !x.read_at).length;
 
   async function markRead(id: string) {
     if (id.startsWith("soon-")) return;
     if (id.startsWith("d-")) return saveDemoRead([...new Set([...demoRead, id])]);
     setRows((r) => r.map((x) => (x.id === id && !x.read_at ? { ...x, read_at: new Date().toISOString() } : x)));
+    if (isFirebaseConfigured) return void updateDoc(doc(fbDb()!, "notifications", id), { read_at: new Date().toISOString() }).catch(() => {});
     await getSupabase()?.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id).is("read_at", null);
   }
   async function markAllRead() {
-    if (!isSupabaseConfigured) return saveDemoRead(demo.map((n) => n.id));
+    if (!LIVE) return saveDemoRead(demo.map((n) => n.id));
     if (!user) return;
     const at = new Date().toISOString();
+    const unreadIds = rows.filter((x) => !x.read_at).map((x) => x.id);
     setRows((r) => r.map((x) => (x.read_at ? x : { ...x, read_at: at })));
+    if (isFirebaseConfigured) {
+      const b = writeBatch(fbDb()!);
+      unreadIds.forEach((id) => b.update(doc(fbDb()!, "notifications", id), { read_at: at }));
+      return void b.commit().catch(() => {});
+    }
     await getSupabase()?.from("notifications").update({ read_at: at }).eq("user_id", user.id).is("read_at", null);
   }
   async function setPrefs(next: NotifPrefs) {
     setPrefsState(next);
+    if (user && isFirebaseConfigured) return void setDoc(doc(fbDb()!, "profiles", user.id), { notify_prefs: next }, { merge: true }).catch(() => {});
     if (user) await getSupabase()?.from("profiles").update({ notify_prefs: next }).eq("id", user.id);
   }
-  return { items, unread, loading: isSupabaseConfigured ? loading : z.loading, prefs, setPrefs, markRead, markAllRead, signedIn: !!user, userId: user?.id ?? null, reload: load };
+  return { items, unread, loading: LIVE ? loading : z.loading, prefs, setPrefs, markRead, markAllRead, signedIn: !!user, userId: user?.id ?? null, reload: load };
 }
 
 /* ---------- Phone alerts (web push) ---------- */
@@ -154,7 +203,7 @@ export function pushSupported() {
 /** Ask the server to send any waiting alerts to people's phones now. */
 let flushTimer: ReturnType<typeof setTimeout> | undefined;
 export function flushPushes(delay = 900) {
-  if (typeof window === "undefined" || !isSupabaseConfigured) return;
+  if (typeof window === "undefined" || !isSupabaseConfigured) return; // Firebase alerts go out as they are made
   clearTimeout(flushTimer);
   flushTimer = setTimeout(() => void fetch("/api/push/flush", { method: "POST", keepalive: true }).catch(() => {}), delay);
 }
@@ -183,6 +232,12 @@ export async function turnOnPush(userId: string) {
   await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(pushKey) }));
   const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
+  if (isFirebaseConfigured) {
+    const token = await fbAuth()?.currentUser?.getIdToken();
+    const r = await fetch("/api/push/subscribe", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth }) });
+    if (!r.ok) throw new Error("Couldn’t save alerts for this device. Sign in again and retry.");
+    return;
+  }
   const { error } = await getSupabase()!.from("push_subscriptions").upsert({ user_id: userId, endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth }, { onConflict: "endpoint" });
   if (error) throw new Error(error.message);
 }
@@ -191,7 +246,10 @@ export async function turnOffPush() {
   const reg = await navigator.serviceWorker.getRegistration();
   const sub = await reg?.pushManager.getSubscription();
   if (!sub) return;
-  await getSupabase()?.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
+  if (isFirebaseConfigured) {
+    const token = await fbAuth()?.currentUser?.getIdToken().catch(() => "");
+    await fetch("/api/push/subscribe", { method: "DELETE", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {});
+  } else await getSupabase()?.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
   await sub.unsubscribe();
 }
 

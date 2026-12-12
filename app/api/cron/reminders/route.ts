@@ -4,6 +4,9 @@ import { appUrl, formatWhen, sendEmail, sendSms } from "@/lib/server/notify";
 import { sendTelegram } from "@/lib/server/telegram";
 import { safeEqual } from "@/lib/server/security";
 import { flushPushes } from "@/lib/server/push";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { adminDb, isFirebaseAdminConfigured } from "@/lib/firebase/admin";
+import { fbNotify, fbUidByEmail, fbWants } from "@/lib/server/fb-notify";
 
 type Prefs = { email?: boolean; day?: boolean; hour?: boolean; ten?: boolean };
 type Host = { full_name: string | null; email: string | null; timezone: string | null; notify_prefs?: { starting?: boolean } | null; reminder_prefs?: Prefs | null; telegram_chat_id?: number | null };
@@ -19,6 +22,7 @@ export async function GET(request: Request) {
   if (!safeEqual(given, secret)) {
     return NextResponse.json({ error: { code: "unauthorized", message: "Missing or wrong cron secret" } }, { status: 401 });
   }
+  if (isFirebaseConfigured) return firebaseReminders();
   const admin = getAdmin();
   if (!admin) return NextResponse.json({ error: { code: "not_configured", message: "SUPABASE_SERVICE_ROLE_KEY is not set" } }, { status: 503 });
 
@@ -81,4 +85,61 @@ export async function GET(request: Request) {
   const alerts = await admin.rpc("hf_meeting_alerts");
   await flushPushes().catch(() => {});
   return NextResponse.json({ sent, meetingAlerts: alerts.error ? 0 : alerts.data, whatsappReady: Object.fromEntries(waReady) });
+}
+
+/**
+ * Firebase: meetings starting in the next 15 minutes ring a "starts soon" alert for the host and
+ * everyone invited (email for people without Zora), once per meeting time; items due tomorrow nudge
+ * the person doing them, once a day.
+ */
+async function firebaseReminders() {
+  if (!isFirebaseAdminConfigured) return NextResponse.json({ error: { code: "not_configured", message: "FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY are not set" } }, { status: 503 });
+  const db = adminDb();
+  const now = Date.now();
+  let meetingAlerts = 0;
+  let emails = 0;
+  const soon = await db
+    .collection("meetings")
+    .where("scheduled_for", ">=", new Date(now - 60e3).toISOString())
+    .where("scheduled_for", "<=", new Date(now + 15 * 60e3).toISOString())
+    .limit(300)
+    .get();
+  for (const d of soon.docs) {
+    const m = d.data() as { title?: string; host_id?: string; scheduled_for: string; ended_at?: string | null; cancelled_at?: string | null; alerted_for?: string | null };
+    if (m.ended_at || m.cancelled_at || m.alerted_for === m.scheduled_for) continue;
+    await d.ref.update({ alerted_for: m.scheduled_for }); // first, so a slow run never sends twice
+    const mins = Math.max(0, Math.round((Date.parse(m.scheduled_for) - now) / 60e3));
+    const label = mins <= 1 ? "is starting now" : `starts in ${mins} minutes`;
+    const title = m.title ?? "Your meeting";
+    const note = { kind: "starting", title: `${title} ${label}`, body: null, href: `/room/${d.id}` };
+    const people = new Set<string>();
+    if (m.host_id) people.add(m.host_id);
+    const invites = await db.collection("meeting_invites").where("room", "==", d.id).get();
+    for (const i of invites.docs) {
+      const inv = i.data() as { email?: string | null; name?: string | null; status?: string };
+      if (inv.status === "declined" || !inv.email) continue;
+      const uid = await fbUidByEmail(inv.email);
+      if (uid) people.add(uid);
+      else {
+        const join = `${appUrl()}/room/${d.id}`;
+        await sendEmail(inv.email, `${title} ${label}`, `Hi ${(inv.name ?? "there").split(" ")[0]},\n\n${title} ${label} (${formatWhen(m.scheduled_for, "Africa/Lagos")}).\n\nJoin: ${join}`, { button: { text: "Join the call", url: join } }).catch(() => null);
+        emails++;
+      }
+    }
+    for (const uid of people) if (await fbWants(uid, "starting")) meetingAlerts += +(await fbNotify(uid, note, `soon-${d.id}-${uid}-${m.scheduled_for}`.replace(/[/:.]/g, "")));
+  }
+
+  // Items due tomorrow → the person doing them, once.
+  const today = new Date(now).toISOString().slice(0, 10);
+  const tomorrow = new Date(now + 86400e3).toISOString().slice(0, 10);
+  let itemNudges = 0;
+  const due = await db.collection("items").where("due_on", "==", tomorrow).limit(500).get();
+  for (const d of due.docs) {
+    const it = d.data() as { title?: string; owner_id?: string; assignee_email?: string | null; assignee_name?: string | null; done_at?: string | null; nudged_on?: string | null };
+    if (it.done_at || it.nudged_on === today) continue;
+    await d.ref.update({ nudged_on: today });
+    const who = (await fbUidByEmail(it.assignee_email)) ?? (it.assignee_name ? null : it.owner_id ?? null);
+    if (who && (await fbWants(who, "meetings"))) itemNudges += +(await fbNotify(who, { kind: "item", title: "Due tomorrow", body: it.title ?? null, href: `/items?item=${d.id}` }, `due-${d.id}-${today}`));
+  }
+  return NextResponse.json({ meetingAlerts, emails, itemNudges });
 }
