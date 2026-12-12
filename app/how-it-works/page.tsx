@@ -123,7 +123,7 @@ export default function HowItWorksPage() {
                 {s.rest}
               </h2>
               <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted-foreground">{s.body}</p>
-              <Link href="/signup" className="pressable mt-7 inline-block rounded-full bg-foreground px-7 py-3.5 text-base font-bold text-background">
+              <Link href="/start" className="pressable mt-7 inline-block rounded-full bg-foreground px-7 py-3.5 text-base font-bold text-background">
                 {s.cta}
               </Link>
             </Reveal>
@@ -137,7 +137,7 @@ export default function HowItWorksPage() {
       <section className="bg-accent px-4 py-20 text-center text-[#1f1d2b]">
         <Reveal>
           <h2 className="text-[clamp(40px,5.5vw,68px)] leading-none font-bold tracking-[-0.035em]">Your page could be live tonight</h2>
-          <Link href="/signup" className="pressable mt-8 inline-block rounded-full bg-[#1f1d2b] px-8 py-4 text-lg font-bold text-white">
+          <Link href="/start" className="pressable mt-8 inline-block rounded-full bg-[#1f1d2b] px-8 py-4 text-lg font-bold text-white">
             Get Zora
           </Link>
         </Reveal>

@@ -265,7 +265,7 @@ function ConnectionBanner() {
     return (
       <div role="alert" className="mb-4 rounded-lg bg-accent-soft p-3 text-sm">
         You’re not logged in, so there’s nothing to show.{" "}
-        <Link href="/login" className="font-bold underline">
+        <Link href="/start" className="font-bold underline">
           Log in
         </Link>
       </div>

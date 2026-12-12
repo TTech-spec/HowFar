@@ -5,6 +5,10 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, Bell, Mic, Phone, PhoneOff } from "lucide-react";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase/client";
+import { signInWithCustomToken } from "firebase/auth";
+import { doc, setDoc } from "firebase/firestore";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { fbAuth, fbDb, fbSignOut, startServerSession } from "@/lib/firebase/client";
 import { OrDivider, SocialButtons } from "@/components/auth/auth-scene";
 
 /* Flow 10 · First time: Welcome, Email, Code, Your name, Ringing, Your first ring. */
@@ -128,7 +132,15 @@ export default function StartPage() {
   async function send() {
     setBusy(true);
     const supabase = getSupabase();
-    if (supabase) {
+    if (isFirebaseConfigured) {
+      const res = await fetch("/api/auth/code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email.trim() }) });
+      const j = (await res.json().catch(() => ({}))) as { error?: string; devCode?: string };
+      if (!res.ok) {
+        setBusy(false);
+        return void toast.error(j.error ?? "Couldn’t send the code. Try again.");
+      }
+      if (j.devCode) toast("Test mode: email isn’t set up", { description: `Your code is ${j.devCode}`, duration: 30000 });
+    } else if (supabase) {
       const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
       // Never say whether the address has an account; only a sending limit is worth reporting.
       if (error && /rate|seconds|many/i.test(error.message)) {
@@ -148,7 +160,19 @@ export default function StartPage() {
     setBusy(true);
     const supabase = getSupabase();
     let isNew = true;
-    if (supabase) {
+    if (isFirebaseConfigured) {
+      const res = await fetch("/api/auth/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email.trim(), code: token }) });
+      const j = (await res.json().catch(() => ({}))) as { token?: string; isNew?: boolean; error?: string; used?: boolean };
+      if (!res.ok || !j.token) {
+        setBusy(false);
+        setBad(true);
+        setTries(j.used ? 5 : tries + 1);
+        return;
+      }
+      await signInWithCustomToken(fbAuth()!, j.token);
+      await startServerSession();
+      isNew = !!j.isNew;
+    } else if (supabase) {
       const { data, error } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: "email" });
       if (error || !data.user) {
         setBusy(false);
@@ -176,7 +200,10 @@ export default function StartPage() {
     if (!n) return;
     setBusy(true);
     const supabase = getSupabase();
-    if (supabase) {
+    const fu = fbAuth()?.currentUser;
+    if (isFirebaseConfigured && fu) {
+      await setDoc(doc(fbDb()!, "profiles", fu.uid), { id: fu.uid, full_name: n, email: fu.email, onboarded_at: new Date().toISOString() }, { merge: true });
+    } else if (supabase) {
       const { data } = await supabase.auth.getUser();
       if (data.user) await supabase.from("profiles").update({ full_name: n, onboarded_at: new Date().toISOString() }).eq("id", data.user.id);
     }
@@ -191,7 +218,11 @@ export default function StartPage() {
   // Leaving at Your name throws the new account away.
   async function backFromName() {
     localStorage.removeItem(PENDING_NAME);
-    await getSupabase()?.auth.signOut();
+    if (isFirebaseConfigured) {
+      // Left without a name: the new account is thrown away.
+      await fbAuth()?.currentUser?.delete().catch(() => {});
+      await fbSignOut();
+    } else await getSupabase()?.auth.signOut();
     setStep("email");
   }
 

@@ -45,7 +45,7 @@ export default function SignUpDetailsPage() {
 
   return (
     <AuthScene panelTitle="Almost there" panelText="We use your phone number for WhatsApp and SMS reminders before every call and appointment." scene="dusk" pill={{ href: "/login", label: "Log in", prompt: "Already have an account?" }} step={2} steps={2} photoLabel="PHOTO: host holding phone, warm light">
-      <Link href="/signup" aria-label="Back" className="absolute top-4 left-4 lg:top-8 lg:left-auto lg:right-8 grid size-10 place-items-center rounded-full transition-colors hover:bg-black/5">
+      <Link href="/start" aria-label="Back" className="absolute top-4 left-4 lg:top-8 lg:left-auto lg:right-8 grid size-10 place-items-center rounded-full transition-colors hover:bg-black/5">
         <ArrowLeft className="size-5" />
       </Link>
       <h1 className="text-center text-[30px] font-bold tracking-[-0.02em]">Tell us about you</h1>

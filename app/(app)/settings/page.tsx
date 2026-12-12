@@ -1,4 +1,5 @@
 "use client";
+import { fbSignOut } from "@/lib/firebase/client";
 import { useBack } from "@/lib/nav";
 import * as React from "react";
 import Link from "next/link";
@@ -63,6 +64,7 @@ export default function YouPage() {
 
   async function signOut() {
     await getSupabase()?.auth.signOut();
+    await fbSignOut();
     router.push("/start");
     router.refresh();
   }

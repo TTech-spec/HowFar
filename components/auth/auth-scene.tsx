@@ -7,6 +7,10 @@ import { X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { getSupabase } from "@/lib/supabase/client";
+import { GoogleAuthProvider, OAuthProvider, signInWithPopup } from "firebase/auth";
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { fbAuth, fbDb, startServerSession } from "@/lib/firebase/client";
 
 /**
  * Cleo-style auth layout: full-bleed photo background, a frosted pill top-right,
@@ -131,6 +135,25 @@ export function AuthScene({
 
 export function SocialButtons({ verb }: { verb: "Sign up" | "Continue" }) {
   async function oauth(provider: "google" | "apple") {
+    if (isFirebaseConfigured) {
+      try {
+        const auth = fbAuth()!;
+        const p = provider === "google" ? new GoogleAuthProvider() : new OAuthProvider("apple.com");
+        const { user } = await signInWithPopup(auth, p);
+        await startServerSession();
+        // Google gives the name and photo, so nothing else is asked.
+        const ref = doc(fbDb()!, "profiles", user.uid);
+        const snap = await getDoc(ref);
+        if (!snap.exists() || !snap.data()?.full_name)
+          await setDoc(ref, { id: user.uid, full_name: user.displayName ?? user.email?.split("@")[0] ?? "You", email: user.email, avatar_url: user.photoURL ?? null, onboarded_at: new Date().toISOString() }, { merge: true });
+        const next = new URLSearchParams(window.location.search).get("next");
+        window.location.href = next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+      } catch (e) {
+        const code = (e as { code?: string }).code ?? "";
+        if (!/popup-closed|cancelled-popup/.test(code)) toast.error("Couldn’t sign in", { description: code.includes("unauthorized-domain") ? "Add this site’s address in Firebase → Authentication → Settings → Authorized domains." : (e as Error).message });
+      }
+      return;
+    }
     const supabase = getSupabase();
     if (!supabase) {
       toast("Demo mode: add your Supabase keys to turn on social sign-in");

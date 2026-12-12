@@ -61,10 +61,10 @@ export function SiteHeader({ overHero = false }: { overHero?: boolean }) {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <Link href="/login" className="hidden rounded-full px-4 py-2 text-[15px] font-bold hover:bg-muted sm:block">
+          <Link href="/start" className="hidden rounded-full px-4 py-2 text-[15px] font-bold hover:bg-muted sm:block">
             Log in
           </Link>
-          <Link href="/signup" className="rounded-full border border-current px-4 py-2 text-[15px] font-bold transition-opacity hover:opacity-80 md:px-5 md:py-2.5">
+          <Link href="/start" className="rounded-full border border-current px-4 py-2 text-[15px] font-bold transition-opacity hover:opacity-80 md:px-5 md:py-2.5">
             get zora
           </Link>
         </div>
@@ -80,7 +80,7 @@ export function SiteHeader({ overHero = false }: { overHero?: boolean }) {
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
             className="absolute top-20 left-4 w-60 origin-top-left rounded-3xl bg-card p-2 shadow-2xl ring-1 ring-border md:hidden"
           >
-            {[{ href: "/", label: "Home" }, ...marketingLinks, { href: "/privacy", label: "Privacy" }, { href: "/terms", label: "Terms" }, { href: "/login", label: "Log in" }].map((l, i) => (
+            {[{ href: "/", label: "Home" }, ...marketingLinks, { href: "/privacy", label: "Privacy" }, { href: "/terms", label: "Terms" }, { href: "/start", label: "Log in" }].map((l, i) => (
               <motion.div key={l.href} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.03 * i }}>
                 <Link href={l.href} className={cn("block rounded-2xl px-4 py-3 text-lg font-bold hover:bg-muted", pathname === l.href && "bg-accent")}>
                   {l.label}

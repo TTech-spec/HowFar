@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { loadTeams } from "@/lib/team";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { fbInsert, fbLoad, fbProfileByUsername, fbRemove, fbUpdate } from "@/lib/firebase/store";
 
 /** After a save, ask the server to send any alerts it created to people's phones. */
 const nudge = () => {
@@ -61,7 +63,7 @@ const KEY = (t: TableName) => (t === "meetings" ? "room" : "id");
 const DEMO_KEY = "hf-demo-db-v1";
 
 // What the server renders, and what the browser must start from so the two match.
-const INITIAL: State = { ...empty, contact_requests: [], me: null, loading: true, demo: !isSupabaseConfigured };
+const INITIAL: State = { ...empty, contact_requests: [], me: null, loading: true, demo: !isSupabaseConfigured && !isFirebaseConfigured };
 let state: State = INITIAL;
 let started = false;
 const listeners = new Set<() => void>();
@@ -162,7 +164,29 @@ function dbError(what: string, error: { message: string; code?: string }) {
   toast.error(`Couldn’t ${what}`, { description: missing ? "Run the newest files in supabase/migrations (0016 to 0020) in the Supabase SQL Editor, then reload." : error.message, duration: 12000 });
 }
 
+/** Firebase: load what I own and what is addressed to me. Teams come in phase 2. */
+async function reloadFirebase() {
+  try {
+    const got = await fbLoad();
+    if (!got) return set({ ...empty, me: null, loading: false, demo: false });
+    const { user, profile, tables } = got;
+    const email = user.email?.toLowerCase() ?? null;
+    const me: Me = { id: user.uid, self: user.uid, role: "owner", name: profile?.full_name || user.email?.split("@")[0] || "You", email: user.email, username: profile?.username ?? null, avatar: profile?.avatar_url ?? null };
+    const next = { ...empty, ...(tables as unknown as Tables) };
+    next.meetings = (tables.meetings as Partial<Meeting>[]).map(normMeeting);
+    const toMe = (e: string | null | undefined) => !!email && e?.toLowerCase() === email;
+    const contact_requests = next.contacts.filter((c) => c.owner_id !== user.uid && c.status === "pending" && toMe(c.email));
+    next.contacts = next.contacts.filter((c) => c.owner_id === user.uid);
+    next.items = next.items.map((i) => (i.owner_id !== user.uid ? { ...i, assignee_name: null, given_by: i.meeting_title || "someone" } : i));
+    set({ ...next, contact_requests, me, loading: false, demo: false });
+  } catch (e) {
+    toast.error("Couldn’t load your meetings", { description: (e as Error).message });
+    set({ ...empty, me: null, loading: false, demo: false });
+  }
+}
+
 export async function reload() {
+  if (isFirebaseConfigured) return reloadFirebase();
   if (!isSupabaseConfigured) {
     set({ ...demoLoad(), me: { id: "demo", self: "demo", role: "owner", name: "Joshua Olalekan", email: null, username: "joshua", avatar: null }, loading: false, demo: true });
     return;
@@ -256,6 +280,11 @@ async function insert<T extends TableName>(table: T, rows: Tables[T]) {
     set({ [table]: [...rows, ...state[table]] } as Partial<State>);
     return demoSave(tablesOf(state));
   }
+  if (isFirebaseConfigured) {
+    await fbInsert(table, KEY(table), rows as unknown as Record<string, unknown>[]).catch((e: Error) => (dbError("save", e), Promise.reject(e)));
+    set({ [table]: [...rows, ...state[table]] } as Partial<State>);
+    return nudge();
+  }
   const { error } = await getSupabase()!.from(table).insert(rows as unknown as Record<string, unknown>[]);
   if (error) {
     dbError("save", error);
@@ -270,6 +299,11 @@ async function update<T extends TableName>(table: T, key: string, patch: Partial
   if (state.demo) {
     apply();
     return demoSave(tablesOf(state));
+  }
+  if (isFirebaseConfigured) {
+    await fbUpdate(table, key, patch as Record<string, unknown>).catch((e: Error) => (dbError("save", e), Promise.reject(e)));
+    apply();
+    return nudge();
   }
   const { error } = await getSupabase()!.from(table).update(patch as Record<string, unknown>).eq(k, key);
   if (error) {
@@ -286,6 +320,10 @@ async function remove(table: TableName, key: string) {
     apply();
     return demoSave(tablesOf(state));
   }
+  if (isFirebaseConfigured) {
+    await fbRemove(table, key).catch((e: Error) => (dbError("delete", e), Promise.reject(e)));
+    return apply();
+  }
   const { error } = await getSupabase()!.from(table).delete().eq(k, key);
   if (error) {
     dbError("delete", error);
@@ -301,6 +339,14 @@ const meId = () => {
 
 /** Answer someone who added me. Accepting also puts them in my People. */
 export async function answerContact(id: string, accept: boolean) {
+  if (isFirebaseConfigured) {
+    const c = state.contact_requests.find((x) => x.id === id);
+    await fbUpdate("contacts", id, { status: accept ? "accepted" : "declined" });
+    if (accept && c && !state.contacts.some((x) => x.owner_id === meId() && x.name === c.name))
+      await insert("contacts", [{ id: uid(), owner_id: meId(), name: c.name, email: null, phone: null, created_at: now() }]);
+    set({ contact_requests: state.contact_requests.filter((x) => x.id !== id) });
+    return void reload();
+  }
   const { error } = await getSupabase()!.rpc("answer_contact", { p_id: id, p_accept: accept });
   if (error) {
     dbError("answer the request", error);
@@ -322,9 +368,8 @@ export async function ensureContact(text: string): Promise<Contact> {
     const have = state.contacts.find((c) => c.email === tagOf(username));
     if (have) return have;
     if (state.demo) throw new Error("Usernames work once you’re signed in.");
-    const { data, error } = await getSupabase()!.rpc("public_profile", { name: username });
-    const p = (data as { id: string; full_name: string | null; username: string | null }[] | null)?.[0];
-    if (error || !p) throw new Error(`No one on Zora has the username @${username}`);
+    const p = isFirebaseConfigured ? await fbProfileByUsername(username) : ((await getSupabase()!.rpc("public_profile", { name: username })).data as { id: string; full_name: string | null }[] | null)?.[0];
+    if (!p) throw new Error(`No one on Zora has the username @${username}`);
     if (p.id === state.me?.self) throw new Error("That’s your own username.");
     const row: Contact = { id: uid(), owner_id: meId(), name: p.full_name || username, email: tagOf(username), phone: null, created_at: now() };
     await insert("contacts", [row]);
@@ -340,7 +385,7 @@ export async function ensureContact(text: string): Promise<Contact> {
   const row: Contact = { id: uid(), owner_id: meId(), name, email: isEmail ? t.toLowerCase() : null, phone: isPhone ? t : null, created_at: now() };
   await insert("contacts", [row]);
   // If that email belongs to someone on Zora, the database turned this into a request: show it as waiting.
-  if (isEmail && !state.demo) {
+  if (isEmail && !state.demo && !isFirebaseConfigured) {
     const { data } = await getSupabase()!.from("contacts").select("status").eq("id", row.id).maybeSingle();
     const status = (data as { status?: Contact["status"] } | null)?.status ?? null;
     if (status) {
@@ -363,7 +408,7 @@ export async function updateMeeting(room: string, patch: Partial<Meeting>) {
   const m = state.meetings.find((x) => x.room === room);
   const keys = Object.keys(patch);
   // Invited people can fix the recap (decisions and which topics were covered) but nothing else.
-  if (!state.demo && m && m.host_id !== state.me?.id && keys.length > 0 && keys.every((k) => k === "decisions" || k === "agenda")) {
+  if (!state.demo && !isFirebaseConfigured && m && m.host_id !== state.me?.id && keys.length > 0 && keys.every((k) => k === "decisions" || k === "agenda")) {
     const { error } = await getSupabase()!.rpc("save_recap", { p_room: room, p_decisions: patch.decisions ?? null, p_agenda: patch.agenda ?? null });
     if (error) {
       dbError("save the recap", error);

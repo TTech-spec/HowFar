@@ -101,7 +101,7 @@ export default function AboutPage() {
             <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted-foreground">
               Voice chat one-on-one or host a conference call for hundreds. No app to install, no account to make. Tap the link, say hi, and you’re in.
             </p>
-            <Link href="/signup" className="pressable mt-8 inline-block rounded-full bg-foreground px-7 py-4 text-lg font-bold text-background">
+            <Link href="/start" className="pressable mt-8 inline-block rounded-full bg-foreground px-7 py-4 text-lg font-bold text-background">
               Start free
             </Link>
           </div>
@@ -159,7 +159,7 @@ export default function AboutPage() {
         </Reveal>
         <Faq />
         <Reveal className="mt-14 text-center">
-          <Link href="/signup" className="pressable inline-block rounded-full bg-foreground px-8 py-4 text-lg font-bold text-background">
+          <Link href="/start" className="pressable inline-block rounded-full bg-foreground px-8 py-4 text-lg font-bold text-background">
             Get Zora free
           </Link>
         </Reveal>

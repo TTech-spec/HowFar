@@ -40,7 +40,7 @@ export default function ForgotPasswordPage() {
           <button onClick={() => send(getValues("email"))} className="text-[14px] font-bold underline underline-offset-2">
             Send the link again
           </button>
-          <Link href="/login" className="mt-2 text-[14px] font-bold">
+          <Link href="/start" className="mt-2 text-[14px] font-bold">
             Back to log in
           </Link>
         </motion.div>
@@ -55,7 +55,7 @@ export default function ForgotPasswordPage() {
             <PrimaryButton type="submit" loading={formState.isSubmitting}>
               Send reset link
             </PrimaryButton>
-            <Link href="/login" className="pt-1 text-center text-[14px] font-bold text-[#67637b]">
+            <Link href="/start" className="pt-1 text-center text-[14px] font-bold text-[#67637b]">
               Back to log in
             </Link>
           </form>

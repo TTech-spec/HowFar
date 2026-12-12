@@ -1,0 +1,70 @@
+rules_version = '2';
+// Zora on Firebase (phase 1). Deploy with: firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function myEmail() { return request.auth.token.email != null ? request.auth.token.email.lower() : ''; }
+    function owns(field) { return signedIn() && resource.data[field] == me(); }
+    function willOwn(field) { return signedIn() && request.resource.data[field] == me(); }
+
+    // Sign-in codes: only the server touches these.
+    match /auth_codes/{email} { allow read, write: if false; }
+
+    // Profiles: anyone signed in can read a name (to find people by @username); only you write yours.
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && uid == me();
+    }
+
+    // Meetings: room ids are long and random. The host writes; invited people may only fix the recap.
+    match /meetings/{room} {
+      allow read: if signedIn();
+      allow create: if willOwn('host_id');
+      allow delete: if owns('host_id');
+      allow update: if owns('host_id')
+        || (signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['decisions', 'agenda']));
+    }
+
+    // Invites: the host owns them; the invited person can read and answer their own.
+    match /meeting_invites/{id} {
+      // Anyone signed in who has the room id can see who else is invited.
+      allow read: if signedIn();
+      allow create: if willOwn('owner_id');
+      allow delete: if owns('owner_id');
+      allow update: if owns('owner_id')
+        || (signedIn() && resource.data.email == myEmail()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'suggested_for', 'responded_at', 'only_for', 'note']));
+    }
+
+    match /meet_requests/{id} {
+      allow read: if owns('from_id') || (signedIn() && resource.data.to_email == myEmail());
+      allow create: if willOwn('from_id');
+      allow update, delete: if owns('from_id') || (signedIn() && resource.data.to_email == myEmail());
+    }
+
+    match /items/{id} {
+      allow read: if owns('owner_id') || (signedIn() && resource.data.assignee_email == myEmail());
+      allow create: if willOwn('owner_id');
+      allow update: if owns('owner_id') || (signedIn() && resource.data.assignee_email == myEmail());
+      allow delete: if owns('owner_id');
+    }
+
+    match /contacts/{id} {
+      allow read: if owns('owner_id') || (signedIn() && resource.data.email == myEmail());
+      allow create: if willOwn('owner_id');
+      allow update: if owns('owner_id')
+        || (signedIn() && resource.data.email == myEmail() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
+      allow delete: if owns('owner_id');
+    }
+
+    match /groups/{id} {
+      allow read, update, delete: if owns('owner_id');
+      allow create: if willOwn('owner_id');
+    }
+    match /group_members/{id} {
+      allow read, update, delete: if owns('owner_id');
+      allow create: if willOwn('owner_id');
+    }
+  }
+}

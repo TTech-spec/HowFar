@@ -75,8 +75,8 @@ export default function TeamInvitePage() {
               </button>
             ) : (
               <div className="mt-6 grid gap-2">
-                <Link href="/signup" className="pressable rounded-full bg-brand py-3.5 font-semibold text-white">Create a free account</Link>
-                <Link href="/login" className="rounded-full border py-3 font-bold">I already have an account</Link>
+                <Link href="/start" className="pressable rounded-full bg-brand py-3.5 font-semibold text-white">Create a free account</Link>
+                <Link href="/start" className="rounded-full border py-3 font-bold">I already have an account</Link>
               </div>
             )}
             <p className="mt-4 text-xs text-muted-foreground">You keep your own Zora account. You can leave the team any time in Settings.</p>
