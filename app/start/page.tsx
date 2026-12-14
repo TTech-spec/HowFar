@@ -115,6 +115,7 @@ export default function StartPage() {
   const [name, setName] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [bad, setBad] = React.useState(false);
+  const [testCode, setTestCode] = React.useState("");
   const [wait, setWait] = React.useState(30);
   const [tries, setTries] = React.useState(0);
 
@@ -139,7 +140,7 @@ export default function StartPage() {
         setBusy(false);
         return void toast.error(j.error ?? "Couldn’t send the code. Try again.");
       }
-      if (j.devCode) toast("Test mode: email isn’t set up", { description: `Your code is ${j.devCode}`, duration: 30000 });
+      setTestCode(j.devCode ?? "");
     } else if (supabase) {
       const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
       // Never say whether the address has an account; only a sending limit is worth reporting.
@@ -300,8 +301,15 @@ export default function StartPage() {
           <Shell onBack={() => setStep("email")}>
             <h1 className="mt-4 text-[26px] leading-[32px] font-bold tracking-[-0.6px]">Enter the code</h1>
             <p className="mt-2 text-[16px] text-[#6f6b80]">
-              Sent to <span className="font-semibold text-[#1f1d2b]">{email.trim()}</span>
+              {testCode ? "Email isn’t set up yet, so here is the code for " : "Sent to "}
+              <span className="font-semibold text-[#1f1d2b]">{email.trim()}</span>
             </p>
+            {testCode && (
+              <button onClick={() => (setBad(false), setCode(testCode), void verify(testCode))} className="mt-4 rounded-2xl bg-[#eeeefe] px-4 py-3 text-left">
+                <span className="block text-[13px] text-[#6f6b80]">Your code. Tap to use it.</span>
+                <span className="block text-[28px] font-bold tracking-[6px] text-[#1f1d2b]">{testCode}</span>
+              </button>
+            )}
             <div className="mt-7">
               <CodeBoxes
                 value={code}
