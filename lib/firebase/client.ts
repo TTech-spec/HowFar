@@ -25,7 +25,9 @@ export async function startServerSession() {
   const u = fbAuth()?.currentUser;
   if (!u) return;
   const idToken = await u.getIdToken();
-  await fetch("/api/auth/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken }) });
+  const res = await fetch("/api/auth/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken }) }).catch(() => null);
+  // Without the cookie every app page sends the person straight back to sign-in, so say why instead.
+  if (!res?.ok) throw new Error(res?.status === 503 ? "The server’s Firebase key isn’t set up yet (FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY in Vercel)." : "The server couldn’t start your session. Check the Firebase key in Vercel, then try again.");
 }
 export async function fbSignOut() {
   await fetch("/api/auth/session", { method: "DELETE" }).catch(() => {});

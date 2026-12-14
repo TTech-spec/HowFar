@@ -169,8 +169,13 @@ export default function StartPage() {
         setTries(j.used ? 5 : tries + 1);
         return;
       }
-      await signInWithCustomToken(fbAuth()!, j.token);
-      await startServerSession();
+      try {
+        await signInWithCustomToken(fbAuth()!, j.token);
+        await startServerSession();
+      } catch (e) {
+        setBusy(false);
+        return void toast.error("Couldn’t sign in", { description: (e as Error).message });
+      }
       isNew = !!j.isNew;
     } else if (supabase) {
       const { data, error } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: "email" });
