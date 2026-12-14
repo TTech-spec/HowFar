@@ -22,7 +22,22 @@ export async function GET(request: Request) {
   if (!safeEqual(given, secret)) {
     return NextResponse.json({ error: { code: "unauthorized", message: "Missing or wrong cron secret" } }, { status: 401 });
   }
-  if (isFirebaseConfigured) return firebaseReminders();
+  if (isFirebaseConfigured) {
+    try {
+      return await firebaseReminders();
+    } catch (e) {
+      const m = (e as Error).message ?? "";
+      console.error("cron/reminders", m);
+      const why = /NOT_FOUND|does not exist/i.test(m)
+        ? "The Firestore database isn’t created yet (Firebase console → Firestore Database → Create database)."
+        : /private key|DECODER|PEM|invalid_grant|credential|UNAUTHENTICATED/i.test(m)
+          ? "The Firebase key in Vercel is wrong. Check FIREBASE_PRIVATE_KEY and FIREBASE_CLIENT_EMAIL."
+          : /PERMISSION_DENIED|API has not been used|disabled/i.test(m)
+            ? "Firestore isn’t switched on for this Firebase project yet."
+            : "Firebase didn’t answer.";
+      return NextResponse.json({ error: { code: "firebase", message: why, detail: m.slice(0, 300) } }, { status: 500 });
+    }
+  }
   const admin = getAdmin();
   if (!admin) return NextResponse.json({ error: { code: "not_configured", message: "SUPABASE_SERVICE_ROLE_KEY is not set" } }, { status: 503 });
 
