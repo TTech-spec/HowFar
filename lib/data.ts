@@ -106,22 +106,36 @@ export function reportDbError(what: string, error: { message: string; code?: str
   toast.error(`Couldn’t load ${what}`, { description: hint, duration: 12000 });
 }
 
+type Sess = { user: User | null; profile: Profile | null };
+let fbSess: Sess | null = null;
+let fbSessAsked: Promise<Sess> | null = null;
+/** The signed-in person plus their profiles/{uid} doc, shaped like the old Supabase user. */
+function fbSession(): Promise<Sess> {
+  fbSessAsked ??= currentFbUser().then(async (u) => {
+    let profile: Profile | null = null;
+    if (u) {
+      const snap = await getDoc(doc(fbDb()!, "profiles", u.uid)).catch(() => null);
+      profile = { id: u.uid, full_name: null, username: null, timezone: null, ...((snap?.data() as Partial<Profile>) ?? {}) } as Profile;
+      if (!profile.full_name) profile = { ...profile, full_name: u.displayName || u.email?.split("@")[0] || null };
+    }
+    const user = u ? ({ id: u.uid, email: u.email ?? undefined, user_metadata: { full_name: u.displayName ?? undefined }, app_metadata: {}, aud: "authenticated", created_at: u.metadata.creationTime ?? "" } as unknown as User) : null;
+    return (fbSess = { user, profile });
+  });
+  return fbSessAsked;
+}
+/** Call after the profile is edited or the person signs out, so screens read it fresh. */
+export function resetSession() {
+  fbSess = null;
+  fbSessAsked = null;
+}
+
 export function useSession() {
-  const [state, setState] = React.useState<{ user: User | null; profile: Profile | null; loading: boolean }>({ user: null, profile: null, loading: true });
+  const [state, setState] = React.useState<{ user: User | null; profile: Profile | null; loading: boolean }>(() => (fbSess ? { ...fbSess, loading: false } : { user: null, profile: null, loading: true }));
   React.useEffect(() => {
     let alive = true;
     if (isFirebaseConfigured) {
-      // Firebase: the signed-in person plus their profiles/{uid} doc, shaped like the old Supabase user.
-      void currentFbUser().then(async (u) => {
-        let profile: Profile | null = null;
-        if (u) {
-          const snap = await getDoc(doc(fbDb()!, "profiles", u.uid)).catch(() => null);
-          profile = { id: u.uid, full_name: null, username: null, timezone: null, ...((snap?.data() as Partial<Profile>) ?? {}) } as Profile;
-          if (!profile.full_name) profile = { ...profile, full_name: u.displayName || u.email?.split("@")[0] || null };
-        }
-        const user = u ? ({ id: u.uid, email: u.email ?? undefined, user_metadata: { full_name: u.displayName ?? undefined }, app_metadata: {}, aud: "authenticated", created_at: u.metadata.creationTime ?? "" } as unknown as User) : null;
-        if (alive) setState({ user, profile, loading: false });
-      });
+      // Firebase: asked once and shared, so moving between screens never waits on it again.
+      void fbSession().then((v) => alive && setState({ ...v, loading: false }));
       return () => {
         alive = false;
       };

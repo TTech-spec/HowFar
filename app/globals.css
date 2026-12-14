@@ -486,7 +486,7 @@ body[data-flow] nav[data-tabs] { display: none; }
 
 /* Page change: a short fade up. A CSS animation always finishes, so a page can never stay invisible. */
 @keyframes route-in { from { opacity: 0; transform: translateY(8px); } }
-.route-in { animation: route-in 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.route-in { animation: route-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: opacity, transform; }
 @media (prefers-reduced-motion: reduce) { .route-in { animation: none; } }
 
 /* Flow 15 step 13: with the call minimised, the add button moves up so the bar never covers it. */

@@ -1,6 +1,7 @@
 "use client";
 import { SearchHost } from "@/components/app/search";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -255,7 +256,7 @@ function NewMeetingFab() {
 
 function ConnectionBanner() {
   const { user, loading } = useSession();
-  if (!isSupabaseConfigured)
+  if (!isSupabaseConfigured && !isFirebaseConfigured)
     return (
       <div role="status" className="mb-4 rounded-lg bg-accent-soft px-4 py-2.5 text-[13px] leading-snug text-accent-text">
         <b>Preview mode.</b> No database is connected, so this is sample data saved in this browser only.
