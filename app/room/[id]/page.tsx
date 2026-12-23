@@ -4,6 +4,7 @@ import { FriendlyFace } from "@/components/ui/friendly-face";
 import { shareLink } from "@/lib/share";
 import { useSession } from "@/lib/data";
 import { getSupabase } from "@/lib/supabase/client";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -124,6 +125,11 @@ function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (o
   }, [profile]);
   const [info, setInfo] = React.useState<{ title: string; host_name: string | null; starts_at: string | null } | null>(null);
   React.useEffect(() => {
+    if (isFirebaseConfigured)
+      return void fetch(`/api/room?room=${encodeURIComponent(roomId)}`)
+        .then((r) => r.json())
+        .then((j: { info?: { title: string; host_name: string | null; starts_at: string | null } | null }) => setInfo(j.info ?? null))
+        .catch(() => {});
     getSupabase()
       ?.rpc("room_info", { p_room: roomId })
       .then(({ data }) => setInfo(((data as { title: string; host_name: string | null; starts_at: string | null }[] | null) ?? [])[0] ?? null));
@@ -313,7 +319,9 @@ export default function RoomPage() {
     if (!waiting) return;
     let stop = false;
     const tick = async () => {
-      const { data } = (await getSupabase()?.rpc("join_status", { p_id: waiting.id })) ?? { data: null };
+      const { data } = isFirebaseConfigured
+        ? await fetch(`/api/room?status=${waiting.id}`).then((r) => r.json()).then((j: { status?: string | null }) => ({ data: j.status ?? null })).catch(() => ({ data: null }))
+        : ((await getSupabase()?.rpc("join_status", { p_id: waiting.id })) ?? { data: null });
       if (stop) return;
       if (data === "admitted") {
         stop = true;
@@ -419,7 +427,12 @@ export default function RoomPage() {
               if (r === "in") return;
               if (r === "needs_request") {
                 // Not the host: ask to join and wait to be admitted.
-                const { data, error } = (await getSupabase()?.rpc("request_join", { p_room: roomId, p_name: o.name })) ?? { data: null, error: { message: "Not connected" } };
+                const { data, error } = isFirebaseConfigured
+                  ? await fetch("/api/room", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "request", room: roomId, name: o.name }) })
+                      .then((r) => r.json())
+                      .then((j: { id?: string; error?: string }) => ({ data: j.id ?? null, error: j.id ? null : { message: j.error ?? "Couldn’t ask to join" } }))
+                      .catch(() => ({ data: null, error: { message: "Check your connection and try again." } }))
+                  : ((await getSupabase()?.rpc("request_join", { p_room: roomId, p_name: o.name })) ?? { data: null, error: { message: "Not connected" } });
                 if (error || !data) throw new Error(error?.message ?? "Couldn’t ask to join");
                 setWaiting({ id: data as string, opts: o });
                 return;

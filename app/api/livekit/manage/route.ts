@@ -3,6 +3,9 @@ import { z } from "zod";
 import { RoomServiceClient, TrackSource } from "livekit-server-sdk";
 import { liveKitConfig } from "@/lib/server/livekit";
 import { getServerSupabase } from "@/lib/supabase/server";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { FieldValue } from "firebase-admin/firestore";
+import { fbRoomRole } from "@/lib/server/fb-room";
 
 const body = z.object({
   room: z.string().regex(/^[a-zA-Z0-9_-]{3,80}$/),
@@ -30,8 +33,9 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: { code: "invalid", message: "Bad request" } }, { status: 400 });
   const { room, action, identity } = parsed.data;
 
-  const supabase = await getServerSupabase();
-  const { data: myRole } = (await supabase?.rpc("my_room_role", { p_room: room })) ?? { data: null };
+  const supabase = isFirebaseConfigured ? null : await getServerSupabase();
+  const fb = isFirebaseConfigured ? await fbRoomRole(request, room) : null;
+  const { data: myRole } = fb ? { data: fb.role } : ((await supabase?.rpc("my_room_role", { p_room: room })) ?? { data: null });
   if (!myRole) return NextResponse.json({ error: { code: "forbidden", message: "Only the host or a co-host can do that." } }, { status: 403 });
   if ((action === "cohost" || action === "uncohost") && myRole !== "host") return NextResponse.json({ error: { code: "forbidden", message: "Only the host can choose co-hosts." } }, { status: 403 });
 
@@ -66,6 +70,11 @@ export async function POST(request: Request) {
     // co-host on/off: only signed-in people (we need their account to remember it).
     if (!tm.uid) return NextResponse.json({ error: { code: "guest", message: "Only people signed in to Zora can be co-hosts." } }, { status: 400 });
     const on = action === "cohost";
+    if (fb) {
+      await fb.ref.update({ cohosts: on ? FieldValue.arrayUnion(tm.uid) : FieldValue.arrayRemove(tm.uid) });
+      await svc.updateParticipant(room, identity, { metadata: JSON.stringify({ ...tm, role: on ? "cohost" : null }) });
+      return NextResponse.json({ ok: true });
+    }
     const { error } = (await supabase!.rpc("set_cohost", { p_room: room, p_user: tm.uid, p_on: on })) ?? {};
     if (error) return NextResponse.json({ error: { code: "save", message: /set_cohost/.test(error.message) ? "Run migration 0015 in Supabase first." : error.message } }, { status: 500 });
     await svc.updateParticipant(room, identity, { metadata: JSON.stringify({ ...tm, role: on ? "cohost" : null }) });

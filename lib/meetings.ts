@@ -3,6 +3,9 @@ import * as React from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { useSession, reportDbError } from "@/lib/data";
 import { useWorkspace } from "@/lib/team";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { fbDb } from "@/lib/firebase/client";
+import { collection, doc, getDocs, query, setDoc, where } from "firebase/firestore";
 
 export type MeetingRow = { room: string; title: string; booking_id: string | null; started_at: string | null; ended_at: string | null; created_at: string; scheduled_for?: string | null };
 export type AttendanceRow = { id: string; identity: string; display_name: string; joined_at: string; seconds_present: number; status: "present" | "late" | "absent" | "excused"; marked_manually: boolean };
@@ -18,6 +21,14 @@ export function useMeetings() {
   const [tick, setTick] = React.useState(0);
   React.useEffect(() => {
     if (sessionLoading) return;
+    if (isFirebaseConfigured) {
+      if (!user) return setLoading(false);
+      void getDocs(query(collection(fbDb()!, "meetings"), where("host_id", "==", owner)))
+        .then((snap) => setRows((snap.docs.map((d) => d.data()) as MeetingRow[]).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 50)))
+        .catch(() => {})
+        .finally(() => setLoading(false));
+      return;
+    }
     const supabase = getSupabase();
     if (!supabase || !user) return setLoading(false);
     supabase
@@ -37,9 +48,16 @@ export function useMeetings() {
 }
 
 export async function startInstantMeeting(hostId: string, title: string, scheduledFor?: Date | null) {
+  const room = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+  if (isFirebaseConfigured) {
+    // The same shape the rest of the app saves, so the meeting shows on the dashboard too.
+    const at = new Date().toISOString();
+    await setDoc(doc(fbDb()!, "meetings", room), { room, host_id: hostId, title, scheduled_for: scheduledFor ? scheduledFor.toISOString() : null, duration_min: 30, purpose: null, agenda: [], decisions: [], repeats: "never", overrides: {}, share_by_link: true, group_id: null, cancelled_at: null, cancel_note: null, booking_id: null, started_at: null, ended_at: null, created_at: at });
+    void import("@/lib/zora").then((z) => z.reload());
+    return room;
+  }
   const supabase = getSupabase();
   if (!supabase) throw new Error("Not connected to the database");
-  const room = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
   const row: Record<string, unknown> = { room, host_id: hostId, title };
   if (scheduledFor) row.scheduled_for = scheduledFor.toISOString();
   const { error } = await supabase.from("meetings").insert(row);

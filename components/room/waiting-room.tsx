@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase/client";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
 import { initials } from "@/lib/utils";
 
 type Req = { id: string; name: string; created_at: string };
@@ -17,8 +18,10 @@ export function WaitingRequests({ room }: { room: string }) {
 
   const load = React.useCallback(async () => {
     const supabase = getSupabase();
-    if (!supabase) return;
-    const { data } = await supabase.from("join_requests").select("id, name, created_at").eq("room", room).eq("status", "waiting").order("created_at");
+    if (!supabase && !isFirebaseConfigured) return;
+    const { data } = isFirebaseConfigured
+      ? await fetch(`/api/room?room=${encodeURIComponent(room)}&requests=1`).then((r) => r.json()).then((j: { requests?: Req[] }) => ({ data: j.requests ?? [] })).catch(() => ({ data: [] as Req[] }))
+      : await supabase!.from("join_requests").select("id, name, created_at").eq("room", room).eq("status", "waiting").order("created_at");
     const list = (data as Req[]) ?? [];
     for (const r of list)
       if (!seen.current.has(r.id)) {
@@ -55,7 +58,12 @@ export function WaitingRequests({ room }: { room: string }) {
 
   async function decide(r: Req, status: "admitted" | "rejected") {
     setReqs((l) => l.filter((x) => x.id !== r.id));
-    const { error } = (await getSupabase()?.from("join_requests").update({ status, decided_at: new Date().toISOString() }).eq("id", r.id)) ?? { error: null };
+    const { error } = isFirebaseConfigured
+      ? await fetch("/api/room", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "decide", id: r.id, status }) })
+          .then((x) => x.json())
+          .then((j: { ok?: boolean; error?: string }) => ({ error: j.ok ? null : { message: j.error ?? "Try again." } }))
+          .catch(() => ({ error: { message: "Check your connection." } }))
+      : ((await getSupabase()?.from("join_requests").update({ status, decided_at: new Date().toISOString() }).eq("id", r.id)) ?? { error: null });
     if (error) {
       toast.error("Couldn’t update", { description: error.message });
       load();

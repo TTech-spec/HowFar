@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { AccessToken } from "livekit-server-sdk";
 import { liveKitConfig } from "@/lib/server/livekit";
 import { getServerSupabase } from "@/lib/supabase/server";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { adminDb, isFirebaseAdminConfigured } from "@/lib/firebase/admin";
+import { fbRoomRole } from "@/lib/server/fb-room";
 
 /**
  * Issues a short-lived LiveKit token for one room. The API secret never reaches the browser.
@@ -24,8 +27,23 @@ export async function GET(request: Request) {
   // host / cohost come straight in; everyone else needs an admitted join request.
   let role: "host" | "cohost" | null = null;
   let uid: string | null = null;
-  const supabase = await getServerSupabase();
-  if (supabase) {
+  const supabase = isFirebaseConfigured ? null : await getServerSupabase();
+  if (isFirebaseConfigured) {
+    if (!isFirebaseAdminConfigured) return NextResponse.json({ error: { code: "not_configured", message: "Calls need the Firebase server key in Vercel." } }, { status: 503 });
+    const r = await fbRoomRole(request, room);
+    uid = r.me?.uid ?? null;
+    role = r.role;
+    // A room nobody created can't be used: stops strangers running free calls with made-up room names.
+    if (!r.meeting) return NextResponse.json({ error: { code: "bad_room", message: "This meeting link isn’t valid. Ask the host for the right link." } }, { status: 404 });
+    if (!role) {
+      if (!requestId) return NextResponse.json({ error: { code: "needs_request", message: "Ask the host to let you in." } }, { status: 403 });
+      const jr = (await adminDb().collection("join_requests").doc(requestId).get()).data() as { room?: string; status?: string } | undefined;
+      const status = jr?.room === room ? jr.status : null;
+      if (status !== "admitted") {
+        return NextResponse.json({ error: { code: status === "rejected" ? "rejected" : "waiting", message: status === "rejected" ? "The host didn’t let you in." : "Waiting for the host." } }, { status: 403 });
+      }
+    }
+  } else if (supabase) {
     const [{ data: host }, { data: auth }, { data: myRole }] = await Promise.all([
       supabase.rpc("room_host", { p_room: room }),
       supabase.auth.getUser(),
