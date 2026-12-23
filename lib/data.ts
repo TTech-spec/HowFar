@@ -9,6 +9,7 @@ import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase/client";
 import { isFirebaseConfigured } from "@/lib/firebase/config";
 import { currentFbUser, fbDb } from "@/lib/firebase/client";
+import { fbApi } from "@/lib/firebase/api";
 import { doc, getDoc } from "firebase/firestore";
 import { currentOwnerId, useWorkspace } from "@/lib/team";
 import { type BookingStatus } from "@/lib/mock-data";
@@ -106,15 +107,8 @@ export function reportDbError(what: string, error: { message: string; code?: str
   toast.error(`Couldn’t load ${what}`, { description: hint, duration: 12000 });
 }
 
-/** Bookings on Firebase go through the server (/api/booking), signed with the person's sign-in when there is one. */
-export async function fbBooking<T>(body: Record<string, unknown> | null, qs = ""): Promise<T> {
-  const { fbAuth } = await import("@/lib/firebase/client");
-  const token = await fbAuth()?.currentUser?.getIdToken().catch(() => null);
-  const res = await fetch(`/api/booking${qs}`, { method: body ? "POST" : "GET", headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
-  const j = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) throw new Error(j.error === "not_configured" ? "Bookings need the Firebase server key in Vercel." : j.error || "Something went wrong. Try again.");
-  return j;
-}
+/** Bookings on Firebase go through the server (/api/booking). */
+export const fbBooking = <T,>(body: Record<string, unknown> | null, qs = "") => fbApi<T>(`/api/booking${qs}`, body);
 
 type Sess = { user: User | null; profile: Profile | null };
 let fbSess: Sess | null = null;

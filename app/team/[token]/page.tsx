@@ -6,6 +6,9 @@ import { motion } from "framer-motion";
 import { Check, Loader2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase/client";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { fbApi } from "@/lib/firebase/api";
+import { currentFbUser } from "@/lib/firebase/client";
 import { loadTeams, switchWorkspace } from "@/lib/team";
 import { Logo } from "@/components/logo";
 
@@ -19,6 +22,11 @@ export default function TeamInvitePage() {
   const [signedIn, setSignedIn] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   React.useEffect(() => {
+    if (isFirebaseConfigured) {
+      void fbApi<{ info: Info | null }>(`/api/team?invite=${encodeURIComponent(token)}`).then((j) => setInfo(j.info)).catch(() => setInfo(null));
+      void currentFbUser().then((u) => setSignedIn(!!u));
+      return;
+    }
     const supabase = getSupabase();
     if (!supabase || !/^[0-9a-f-]{36}$/.test(token)) return setInfo(null);
     supabase.rpc("team_invite_info", { p_token: token }).then(({ data }) => setInfo(((data as Info[]) ?? [])[0] ?? null));
@@ -27,7 +35,9 @@ export default function TeamInvitePage() {
 
   async function accept() {
     setBusy(true);
-    const { data, error } = (await getSupabase()?.rpc("accept_team_invite", { p_token: token })) ?? { data: null, error: null };
+    const { data, error } = isFirebaseConfigured
+      ? await fbApi<{ ownerId: string }>("/api/team", { action: "accept", token }).then((j) => ({ data: j.ownerId, error: null }), (e: Error) => ({ data: null, error: e }))
+      : ((await getSupabase()?.rpc("accept_team_invite", { p_token: token })) ?? { data: null, error: null });
     if (error) {
       setBusy(false);
       return void toast.error("Couldn’t join the team", { description: error.message });

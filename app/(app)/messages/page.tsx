@@ -22,6 +22,8 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useBookings, useSession } from "@/lib/data";
 import { getSupabase } from "@/lib/supabase/client";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { fbApi } from "@/lib/firebase/api";
 
 const channels = [
   { id: "whatsapp", label: "WhatsApp", icon: MessageCircle, cost: 1 },
@@ -53,6 +55,7 @@ export default function MessagesPage() {
   const { rows: bookings } = useBookings();
   const [history, setHistory] = React.useState<Sent[]>([]);
   const loadHistory = React.useCallback(() => {
+    if (isFirebaseConfigured) return void (user && fbApi<{ rows: Sent[] }>("/api/host?get=messages").then((j) => setHistory(j.rows)).catch(() => {}));
     const supabase = getSupabase();
     if (!supabase || !user) return;
     supabase

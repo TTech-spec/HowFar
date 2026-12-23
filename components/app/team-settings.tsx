@@ -4,6 +4,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Copy, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase/client";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { fbApi } from "@/lib/firebase/api";
 import { useSession } from "@/lib/data";
 import { loadTeams, switchWorkspace, useWorkspace } from "@/lib/team";
 import { PersonAvatar, SectionLabel, Segmented } from "@/components/app/zora";
@@ -26,6 +28,7 @@ export function TeamSettings() {
 
   const load = React.useCallback(async () => {
     if (!user) return setMembers(readDemo().rows);
+    if (isFirebaseConfigured) return void setMembers(await fbApi<{ rows: Member[] }>("/api/team?list=members").then((j) => j.rows).catch(() => []));
     const { data, error } = (await getSupabase()?.from("team_members").select("*, profiles!team_members_member_id_fkey(full_name, avatar_url)").eq("owner_id", user.id).order("created_at")) ?? { data: null, error: null };
     if (error) setMissing(/team_members/.test(error.message));
     setMembers((data as Member[]) ?? []);
@@ -47,9 +50,7 @@ export function TeamSettings() {
     }
     setBusy(true);
     try {
-      const res = await fetch("/api/team/invite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j?.error?.message ?? "Something went wrong.");
+      const j = await fbApi<{ link: string; emailed: boolean }>("/api/team/invite", form);
       setLast({ link: j.link, emailed: j.emailed });
       setForm({ name: "", email: "", role: form.role });
       load();
@@ -61,19 +62,19 @@ export function TeamSettings() {
   async function setRole(m: Member, role: "host" | "helper") {
     if (!user) return keep(members.map((x) => (x.id === m.id ? { ...x, role } : x)));
     setMembers((l) => l.map((x) => (x.id === m.id ? { ...x, role } : x)));
-    const { error } = (await getSupabase()?.from("team_members").update({ role }).eq("id", m.id)) ?? {};
+    const { error } = isFirebaseConfigured ? await fbApi("/api/team", { action: "setRole", id: m.id, role }).then(() => ({ error: null }), (e: Error) => ({ error: e })) : ((await getSupabase()?.from("team_members").update({ role }).eq("id", m.id)) ?? { error: null });
     if (error) toast.error("Couldn’t change the role", { description: error.message });
   }
   async function remove(m: Member) {
     if (!confirm(`Remove ${m.profiles?.full_name || m.invite_name || "this person"} from your team?`)) return;
     if (!user) return keep(members.filter((x) => x.id !== m.id));
     setMembers((l) => l.filter((x) => x.id !== m.id));
-    const { error } = (await getSupabase()?.from("team_members").delete().eq("id", m.id)) ?? {};
+    const { error } = isFirebaseConfigured ? await fbApi("/api/team", { action: "remove", id: m.id }).then(() => ({ error: null }), (e: Error) => ({ error: e })) : ((await getSupabase()?.from("team_members").delete().eq("id", m.id)) ?? { error: null });
     if (error) toast.error("Couldn’t remove them", { description: error.message });
   }
   async function leave(ownerId: string, name: string | null) {
     if (!confirm(`Leave ${name ?? "this"} team?`)) return;
-    const { error } = (await getSupabase()?.from("team_members").delete().eq("owner_id", ownerId).eq("member_id", user!.id)) ?? {};
+    const { error } = isFirebaseConfigured ? await fbApi("/api/team", { action: "leave", ownerId }).then(() => ({ error: null }), (e: Error) => ({ error: e })) : ((await getSupabase()?.from("team_members").delete().eq("owner_id", ownerId).eq("member_id", user!.id)) ?? { error: null });
     if (error) return void toast.error("Couldn’t leave", { description: error.message });
     if (ws.team?.owner_id === ownerId) switchWorkspace(null);
     await loadTeams(true);

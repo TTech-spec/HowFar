@@ -2,6 +2,9 @@
 /** Each person's own call view: layout, colours and join defaults. Only changes their screen. */
 import * as React from "react";
 import { getSupabase } from "@/lib/supabase/client";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { currentFbUser, fbDb } from "@/lib/firebase/client";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 
 export type CallLayoutMode = "auto" | "gallery" | "speaker" | "focus";
 export type CallTheme = "glass" | "night" | "cream" | "ocean" | "forest";
@@ -70,6 +73,13 @@ export function useCallPrefs() {
       } catch {}
     }
     setState((p) => clean({ ...p, ...stored }));
+    if (isFirebaseConfigured)
+      return void currentFbUser().then(async (u) => {
+        if (!u) return;
+        setUserId(u.uid);
+        const saved = (await getDoc(doc(fbDb()!, "profiles", u.uid)).catch(() => null))?.data()?.call_prefs as Partial<CallPrefs> | undefined;
+        if (saved && Object.keys(saved).length) setState((p) => clean({ ...p, ...saved }));
+      });
     const supabase = getSupabase();
     supabase?.auth.getUser().then(async ({ data }) => {
       if (!data.user) return;
@@ -96,6 +106,10 @@ export function useCallPrefs() {
         localStorage.setItem(KEY, JSON.stringify(p));
       } catch {}
       if (!userId) return { synced: false };
+      if (isFirebaseConfigured) {
+        await setDoc(doc(fbDb()!, "profiles", userId), { call_prefs: p }, { merge: true });
+        return { synced: true };
+      }
       const { error } = (await getSupabase()?.from("profiles").update({ call_prefs: p }).eq("id", userId)) ?? { error: null };
       if (error) throw new Error(/call_prefs/.test(error.message) ? "Run supabase/migrations/0011_call_prefs.sql in Supabase first." : error.message);
       return { synced: true };

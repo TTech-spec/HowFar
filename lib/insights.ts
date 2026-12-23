@@ -5,6 +5,8 @@
  */
 import * as React from "react";
 import { getSupabase } from "@/lib/supabase/client";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { fbApi } from "@/lib/firebase/api";
 import type { BookingRow } from "@/lib/data";
 import type { MeetingRow } from "@/lib/meetings";
 
@@ -29,6 +31,7 @@ export function useHostAttendance(rooms: string[]) {
   const [rows, setRows] = React.useState<AttendRow[]>([]);
   const sig = rooms.join(",");
   React.useEffect(() => {
+    if (isFirebaseConfigured) return void (rooms.length ? fbApi<{ rows: AttendRow[] }>(`/api/host?get=attendance&rooms=${encodeURIComponent(rooms.slice(0, 200).join(","))}`).then((j) => setRows(j.rows)).catch(() => setRows([])) : setRows([]));
     const supabase = getSupabase();
     if (!supabase || !rooms.length) return setRows([]);
     supabase
@@ -47,6 +50,7 @@ export function useScorecards(enabled: boolean) {
   const [rows, setRows] = React.useState<Scorecard[]>([]);
   const [tick, setTick] = React.useState(0);
   React.useEffect(() => {
+    if (isFirebaseConfigured) return void (enabled && fbApi<{ rows: Scorecard[] }>("/api/host?get=scorecards").then((j) => setRows(j.rows)).catch(() => {}));
     const supabase = getSupabase();
     if (!enabled || !supabase) return;
     supabase
@@ -60,6 +64,7 @@ export function useScorecards(enabled: boolean) {
 }
 
 export async function saveScorecard(hostId: string, s: Omit<Scorecard, "id" | "created_at">) {
+  if (isFirebaseConfigured) return void (await fbApi("/api/host", { action: "scorecard", ...s }));
   const supabase = getSupabase();
   if (!supabase) throw new Error("Not connected");
   const { error } = await supabase.from("scorecards").upsert({ host_id: hostId, ...s }, { onConflict: "booking_id" });

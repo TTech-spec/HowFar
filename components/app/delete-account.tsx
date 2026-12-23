@@ -4,6 +4,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase/client";
+import { fbApi } from "@/lib/firebase/api";
+import { fbSignOut } from "@/lib/firebase/client";
 import { useSession } from "@/lib/data";
 
 /** Settings → Delete my account. Typing DELETE is required; it can't be undone. */
@@ -17,9 +19,8 @@ export function DeleteAccount() {
   async function del() {
     setBusy(true);
     try {
-      const res = await fetch("/api/account/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: typed.trim() }) });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j?.error?.message ?? "Something went wrong. Try again.");
+      await fbApi("/api/account/delete", { confirm: typed.trim() });
+      await fbSignOut().catch(() => {});
       await getSupabase()?.auth.signOut().catch(() => {});
       try {
         localStorage.clear();

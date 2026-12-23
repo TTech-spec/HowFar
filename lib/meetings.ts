@@ -4,6 +4,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { useSession, reportDbError } from "@/lib/data";
 import { useWorkspace } from "@/lib/team";
 import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { fbApi } from "@/lib/firebase/api";
 import { fbDb } from "@/lib/firebase/client";
 import { collection, doc, getDocs, query, setDoc, where } from "firebase/firestore";
 
@@ -68,6 +69,7 @@ export async function startInstantMeeting(hostId: string, title: string, schedul
 export const meetingUrl = (room: string) => (typeof window !== "undefined" ? `${window.location.origin}/room/${room}` : `/room/${room}`);
 
 export async function loadAttendance(room: string) {
+  if (isFirebaseConfigured) return fbApi<{ rows: AttendanceRow[] }>(`/api/host?get=attendance&rooms=${encodeURIComponent(room)}`).then((j) => j.rows).catch(() => []);
   const supabase = getSupabase();
   if (!supabase) return [];
   const { data } = await supabase.from("attendance").select("id, identity, display_name, joined_at, seconds_present, status, marked_manually").eq("room", room).order("joined_at");
@@ -75,6 +77,7 @@ export async function loadAttendance(room: string) {
 }
 
 export async function saveAttendanceStatus(id: string, status: AttendanceRow["status"]) {
+  if (isFirebaseConfigured) return void (await fbApi("/api/host", { action: "attendanceStatus", id, status }));
   const supabase = getSupabase();
   if (!supabase) return;
   const { error } = await supabase.from("attendance").update({ status, marked_manually: true }).eq("id", id);

@@ -2,6 +2,8 @@
 import * as React from "react";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase/client";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { fbApi } from "@/lib/firebase/api";
 
 /**
  * Teams: someone can work in another person's workspace (a church, a business) as Host or Helper.
@@ -17,7 +19,9 @@ let teamsPromise: Promise<Team[]> | null = null;
 export function loadTeams(force = false): Promise<Team[]> {
   if (force || !teamsPromise) {
     const supabase = getSupabase();
-    teamsPromise = supabase
+    teamsPromise = isFirebaseConfigured
+      ? fbApi<{ rows: Team[] }>("/api/team?list=teams").then((j) => j.rows).catch(() => [])
+      : supabase
       ? Promise.resolve(supabase.rpc("my_teams")).then(({ data, error }) => (error ? [] : ((data as Team[]) ?? [])))
       : Promise.resolve([]);
   }

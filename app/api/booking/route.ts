@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { adminDb, isFirebaseAdminConfigured } from "@/lib/firebase/admin";
-import { fbCaller } from "@/lib/server/fb-notify";
+import { fbHost } from "@/lib/server/fb-host";
 import { clientIp, rateLimit } from "@/lib/server/security";
 
 export const dynamic = "force-dynamic";
@@ -44,8 +44,9 @@ export async function GET(request: Request) {
       noStore
     );
   }
-  const me = await fbCaller(request);
-  if (!me) return fail("Log in first.", 401);
+  const h = await fbHost(request);
+  if (!h) return fail("Log in first.", 401);
+  const me = { uid: h.owner };
   const mine = q.get("mine");
   if (mine === "events") return NextResponse.json({ rows: (await db.collection("event_types").where("owner_id", "==", me.uid).get()).docs.map((x) => x.data()).sort(byCreated) }, noStore);
   if (mine === "bookings") return NextResponse.json({ rows: (await db.collection("bookings").where("host_id", "==", me.uid).get()).docs.map((x) => x.data()).sort((a, b) => String(a.start_at).localeCompare(String(b.start_at))) }, noStore);
@@ -138,8 +139,11 @@ export async function POST(request: Request) {
   }
 
   /* ----- The signed-in host ----- */
-  const me = await fbCaller(request);
-  if (!me) return fail("Log in first.", 401);
+  const h = await fbHost(request);
+  if (!h) return fail("Log in first.", 401);
+  // Your profile is always your own; everything else belongs to the workspace you are in.
+  const me = { uid: b.action === "saveProfile" ? h.me.uid : h.owner };
+  if (h.role === "helper" && b.action !== "saveProfile" && b.action !== "whatsappSent") return fail("Helpers can see bookings but not change them.", 403);
   if (b.action === "createEvent") {
     const v = b.values;
     const mine = await db.collection("event_types").where("owner_id", "==", me.uid).get();

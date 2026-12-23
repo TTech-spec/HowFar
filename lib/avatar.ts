@@ -1,5 +1,7 @@
 "use client";
 import { getSupabase } from "@/lib/supabase/client";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { fbApi } from "@/lib/firebase/api";
 
 /** Square-crops and shrinks a photo to 512px JPEG so uploads are small on mobile data. */
 export async function shrinkPhoto(file: File): Promise<Blob> {
@@ -16,6 +18,13 @@ export async function shrinkPhoto(file: File): Promise<Blob> {
 /** Uploads a profile photo for the signed-in user and saves it on their profile. Returns the public URL. */
 export async function uploadAvatar(file: File): Promise<string> {
   if (!file.type.startsWith("image/")) throw new Error("Pick a JPG or PNG picture.");
+  if (isFirebaseConfigured) {
+    const { url } = await fbApi<{ url: string }>("/api/avatar", await shrinkPhoto(file));
+    const { resetSession } = await import("@/lib/data");
+    resetSession();
+    window.dispatchEvent(new CustomEvent("hf-avatar", { detail: url }));
+    return url;
+  }
   const supabase = getSupabase();
   const { data } = (await supabase?.auth.getUser()) ?? { data: { user: null } };
   if (!supabase || !data.user) throw new Error("Sign in again to add a photo.");

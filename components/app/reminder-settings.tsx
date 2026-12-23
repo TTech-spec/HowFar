@@ -2,6 +2,10 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase/client";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { fbDb } from "@/lib/firebase/client";
+import { doc, setDoc } from "firebase/firestore";
+import { resetSession } from "@/lib/data";
 import { useSession } from "@/lib/data";
 import { SectionLabel } from "@/components/app/zora";
 import { SwitchRow, localSetting } from "@/components/app/setting-row";
@@ -29,6 +33,7 @@ export function ReminderSettings() {
   async function save(next: Prefs) {
     setPrefs(next);
     if (!user) return writeLocal(next);
+    if (isFirebaseConfigured) return void setDoc(doc(fbDb()!, "profiles", user.id), { reminder_prefs: next }, { merge: true }).then(() => resetSession(), (e: Error) => toast.error("Couldn’t save reminders", { description: e.message }));
     const { error } = (await getSupabase()?.from("profiles").update({ reminder_prefs: next }).eq("id", user.id)) ?? {};
     if (error) toast.error("Couldn’t save reminders", { description: /reminder_prefs/.test(error.message) ? "Run migration 0013 in Supabase first." : error.message });
   }
