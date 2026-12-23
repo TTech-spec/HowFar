@@ -76,5 +76,11 @@ service cloud.firestore {
     // Server only: phone alert devices and app keys.
     match /push_subscriptions/{id} { allow read, write: if false; }
     match /app_config/{id} { allow read, write: if false; }
+
+    // Bookings, booking types, working hours and the waiting room: only the server touches these.
+    match /event_types/{id} { allow read, write: if false; }
+    match /bookings/{id} { allow read, write: if false; }
+    match /availability/{uid} { allow read, write: if false; }
+    match /join_requests/{id} { allow read, write: if false; }
   }
 }

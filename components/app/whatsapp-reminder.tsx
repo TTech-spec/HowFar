@@ -3,7 +3,8 @@ import * as React from "react";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase/client";
-import { useSession, type BookingRow } from "@/lib/data";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { fbBooking, useSession, type BookingRow } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 /** wa.me wants the number in international form without "+"; Nigerian 080… numbers become 23480… */
@@ -37,6 +38,7 @@ export function WhatsAppReminder({ booking, compact }: { booking: BookingRow; co
       onClick={async () => {
         const now = new Date().toISOString();
         setSentAt(now);
+        if (isFirebaseConfigured) return void fbBooking({ action: "whatsappSent", id: booking.id }).catch(() => {});
         const { error } = (await getSupabase()?.from("bookings").update({ whatsapp_sent_at: now }).eq("id", booking.id)) ?? {};
         if (error && !/whatsapp_sent_at/.test(error.message)) toast.error("Couldn’t mark it as sent", { description: error.message });
       }}

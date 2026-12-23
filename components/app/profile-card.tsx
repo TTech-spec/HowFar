@@ -2,7 +2,8 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase/client";
-import { useSession } from "@/lib/data";
+import { fbBooking, resetSession, useSession } from "@/lib/data";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,13 +52,24 @@ export function ProfileCard() {
 
   async function save() {
     const supabase = getSupabase();
-    if (!supabase || !user) return;
+    if ((!supabase && !isFirebaseConfigured) || !user) return;
     const username = v.username.trim().toLowerCase();
     if (!/^[a-z0-9-]{3,30}$/.test(username)) return void toast.error("Username: 3–30 letters, numbers or dashes");
     let website = v.website.trim();
     if (website && !/^https?:\/\//i.test(website)) website = "https://" + website;
     if (website && !/^https:\/\/[^\s.]+\.[^\s]+$/i.test(website)) return void toast.error("That website doesn’t look right", { description: "Use something like mysite.com" });
     setSaving(true);
+    if (isFirebaseConfigured) {
+      try {
+        await fbBooking({ action: "saveProfile", full_name: v.full_name.trim() || "Me", username, timezone: v.timezone, headline: v.headline.trim() || null, bio: v.bio.trim() || null, languages: v.languages.trim() || null, website: website || null });
+        resetSession();
+        toast.success("Profile saved");
+      } catch (e) {
+        toast.error((e as Error).message);
+      }
+      return void setSaving(false);
+    }
+    if (!supabase) return;
     const { error } = await supabase.from("profiles").update({ full_name: v.full_name.trim(), username, timezone: v.timezone }).eq("id", user.id);
     if (error) {
       setSaving(false);

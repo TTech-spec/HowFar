@@ -106,6 +106,16 @@ export function reportDbError(what: string, error: { message: string; code?: str
   toast.error(`Couldn’t load ${what}`, { description: hint, duration: 12000 });
 }
 
+/** Bookings on Firebase go through the server (/api/booking), signed with the person's sign-in when there is one. */
+export async function fbBooking<T>(body: Record<string, unknown> | null, qs = ""): Promise<T> {
+  const { fbAuth } = await import("@/lib/firebase/client");
+  const token = await fbAuth()?.currentUser?.getIdToken().catch(() => null);
+  const res = await fetch(`/api/booking${qs}`, { method: body ? "POST" : "GET", headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const j = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!res.ok) throw new Error(j.error === "not_configured" ? "Bookings need the Firebase server key in Vercel." : j.error || "Something went wrong. Try again.");
+  return j;
+}
+
 type Sess = { user: User | null; profile: Profile | null };
 let fbSess: Sess | null = null;
 let fbSessAsked: Promise<Sess> | null = null;
@@ -182,6 +192,13 @@ export function useEventTypes() {
 
   React.useEffect(() => {
     if (sessionLoading) return;
+    if (isFirebaseConfigured && user) {
+      void fbBooking<{ rows: DbEventType[] }>(null, "?mine=events")
+        .then((j) => setRows(j.rows.map(fromDbEvent)))
+        .catch((e) => reportDbError("event types", e as Error))
+        .finally(() => setLoading(false));
+      return;
+    }
     const supabase = getSupabase();
     if (!supabase || !user) {
       setRows([]);
@@ -203,6 +220,7 @@ export function useEventTypes() {
   const setActive = React.useCallback(
     async (id: string, active: boolean) => {
       setRows((r) => r.map((e) => (e.id === id ? { ...e, active } : e)));
+      if (live && isFirebaseConfigured) return void (await fbBooking({ action: "setActive", id, active }));
       const supabase = getSupabase();
       if (live && supabase) {
         const { error } = await supabase.from("event_types").update({ is_active: active }).eq("id", id);
@@ -232,6 +250,10 @@ export async function createEventType(values: {
   questions: unknown[];
   settings: Record<string, unknown>;
 }): Promise<{ live: boolean; id?: string }> {
+  if (isFirebaseConfigured) {
+    if (!(await currentFbUser())) return { live: false };
+    return { live: true, id: (await fbBooking<{ id: string }>({ action: "createEvent", values })).id };
+  }
   const supabase = getSupabase();
   const user = supabase ? (await supabase.auth.getUser()).data.user : null;
   if (!supabase || !user) return { live: false };
@@ -268,6 +290,14 @@ export function useBookings() {
 
   React.useEffect(() => {
     if (sessionLoading) return;
+    if (isFirebaseConfigured && user) {
+      type F = { id: string; invitee_name: string; invitee_email: string; event_title?: string; start_at: string; status: BookingStatus; amount_minor: number; payment_method: string | null; invitee_phone?: string | null; whatsapp_sent_at?: string | null; answers?: Record<string, string | boolean> | null };
+      void fbBooking<{ rows: F[] }>(null, "?mine=bookings")
+        .then((j) => setRows(j.rows.map((b) => ({ id: b.id, name: b.invitee_name, email: b.invitee_email, event: b.event_title ?? "Booking", start: b.start_at, status: b.status, amount: Number(b.amount_minor), method: b.payment_method ?? undefined, phone: b.invitee_phone ?? null, whatsappSentAt: b.whatsapp_sent_at ?? null, answers: b.answers ?? null }))))
+        .catch((e) => reportDbError("bookings", e as Error))
+        .finally(() => setLoading(false));
+      return;
+    }
     const supabase = getSupabase();
     if (!supabase || !user) {
       setRows([]);
@@ -305,6 +335,15 @@ export function useBookings() {
     async (id: string, status: BookingStatus) => {
       const before = rows;
       setRows((r) => r.map((b) => (b.id === id ? { ...b, status } : b)));
+      if (live && isFirebaseConfigured) {
+        try {
+          await fbBooking({ action: "setStatus", id, status });
+        } catch (e) {
+          setRows(before);
+          throw e;
+        }
+        return;
+      }
       const supabase = getSupabase();
       if (live && supabase) {
         const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
@@ -340,6 +379,15 @@ export function useAvailability() {
   const live = !!user;
   React.useEffect(() => {
     if (sessionLoading || !user) return;
+    if (isFirebaseConfigured)
+      return void fbBooking<{ row: { weekly: WeeklyHours; timezone: string; days_off?: string[] } | null }>(null, "?mine=availability")
+        .then(({ row }) => {
+          if (!row) return;
+          setWeekly(row.weekly);
+          setTimezone(row.timezone);
+          setDaysOff(row.days_off ?? []);
+        })
+        .catch(() => {});
     getSupabase()
       ?.from("availability")
       .select("*")
@@ -354,6 +402,11 @@ export function useAvailability() {
       });
   }, [sessionLoading, user, owner]);
   const save = React.useCallback(async () => {
+    if (isFirebaseConfigured) {
+      if (!live) return { live: false };
+      await fbBooking({ action: "saveAvailability", weekly, timezone, daysOff });
+      return { live: true };
+    }
     const supabase = getSupabase();
     if (!live || !supabase || !user) return { live: false };
     const { error } = await supabase.from("availability").upsert({ owner_id: owner ?? user.id, weekly, timezone, days_off: daysOff, updated_at: new Date().toISOString() });
@@ -368,6 +421,12 @@ export function useAvailability() {
 export type PublicHost = { id: string | null; name: string; avatar?: string | null; headline?: string | null; bio?: string | null; languages?: string | null; website?: string | null; username: string; timezone: string; events: EventTypeRow[]; weekly: WeeklyHours; daysOff: string[]; live: boolean };
 
 export async function loadPublicHost(username: string): Promise<PublicHost | null> {
+  if (isFirebaseConfigured) {
+    const j = await fbBooking<{ host: Profile | null; events?: DbEventType[]; availability?: { weekly: WeeklyHours; timezone: string; days_off: string[] } | null }>(null, `?host=${encodeURIComponent(username.toLowerCase())}`).catch(() => null);
+    const p = j?.host;
+    if (!p) return null;
+    return { id: p.id, name: p.full_name ?? p.username ?? username, avatar: p.avatar_url ?? null, headline: p.headline ?? null, bio: p.bio ?? null, languages: p.languages ?? null, website: p.website ?? null, username: p.username ?? username, timezone: j?.availability?.timezone ?? p.timezone ?? "Africa/Lagos", events: (j?.events ?? []).map(fromDbEvent), weekly: j?.availability?.weekly ?? defaultWeekly, daysOff: j?.availability?.days_off ?? [], live: true };
+  }
   const supabase = getSupabase();
   if (supabase) {
     const { data } = await supabase.rpc("public_profile", { name: username });
@@ -405,13 +464,14 @@ export async function loadPublicHost(username: string): Promise<PublicHost | nul
 
 export async function loadBusy(hostId: string | null, from: Date, to: Date): Promise<{ start: number; end: number }[]> {
   const supabase = getSupabase();
-  if (!supabase || !hostId) return [];
+  if ((!supabase && !isFirebaseConfigured) || !hostId) return [];
   // Server route adds the host's own calendar (Google/Outlook/iPhone) busy times.
   try {
     const res = await fetch(`/api/busy?host=${hostId}&from=${from.toISOString()}&to=${to.toISOString()}`);
     const j = (await res.json()) as { busy?: { start: number; end: number }[]; calendar?: string };
     if (res.ok && j.busy && j.calendar !== "not_configured") return j.busy;
   } catch {}
+  if (!supabase) return [];
   const { data } = await supabase.rpc("busy_slots", { host: hostId, from_ts: from.toISOString(), to_ts: to.toISOString() });
   return ((data as { start_at: string; end_at: string }[]) ?? []).map((b) => ({ start: Date.parse(b.start_at), end: Date.parse(b.end_at) }));
 }
@@ -460,6 +520,10 @@ function tzOffsetMinutes(tz: string, at: Date) {
 }
 
 export async function createBooking(input: { eventTypeId: string; start: Date; name: string; email: string; phone?: string; answers?: Record<string, string | boolean>; method?: string; live: boolean }) {
+  if (isFirebaseConfigured && input.live) {
+    const { id } = await fbBooking<{ id: string }>({ action: "book", eventTypeId: input.eventTypeId, start: input.start.toISOString(), name: input.name, email: input.email, phone: input.phone, answers: input.answers, method: input.method });
+    return { id, live: true };
+  }
   const supabase = getSupabase();
   if (!input.live || !supabase) throw new Error("Booking isn’t available right now.");
   const { data, error } = await supabase.rpc("create_booking", {
@@ -477,6 +541,7 @@ export async function createBooking(input: { eventTypeId: string; start: Date; n
 
 /** Invitee cancels their own booking (needs the email they booked with). */
 export async function cancelBooking(id: string, email: string) {
+  if (isFirebaseConfigured) return void (await fbBooking({ action: "cancel", id, email }));
   const supabase = getSupabase();
   if (!supabase) throw new Error("Not connected");
   const { error } = await supabase.rpc("cancel_booking", { p_id: id, p_email: email });
