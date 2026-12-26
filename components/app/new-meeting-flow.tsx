@@ -542,7 +542,7 @@ export function SoftNewMeeting() {
           {screen}
         </motion.div>
       </AnimatePresence>
-      <div className="sticky bottom-0 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">{footer}</div>
+      <div className="callbar-stick sticky bottom-0 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">{footer}</div>
 
       <Sheet open={repeatOpen} onClose={() => setRepeatOpen(false)} title="Repeat">
         <div className="mt-2">

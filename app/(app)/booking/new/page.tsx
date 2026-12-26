@@ -85,7 +85,7 @@ export default function NewBookingType() {
       )}
       {step === 1 && <DetailsScreen s={s} set={set} />}
       {step === 2 && <AvailabilityScreen s={s} set={set} />}
-      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-[430px] gap-2 bg-[#f6f4fb]/95 px-4 pt-3 pb-6 backdrop-blur">
+      <div className="fab-lift fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-[430px] gap-2 bg-[#f6f4fb]/95 px-4 pt-3 pb-6 backdrop-blur">
         {step > 0 && <button onClick={() => setStep(step - 1)} className="h-[52px] flex-1 rounded-full border border-[#dcd9e6] bg-white text-[15px]">Back</button>}
         <button disabled={!name.trim() || busy} onClick={() => (step < 2 ? setStep(step + 1) : create())} className="h-[52px] flex-[2] rounded-full bg-[#5b5cf0] text-[15px] font-semibold text-white disabled:opacity-40">
           {step < 2 ? "Continue" : busy ? "Creating…" : "Create type"}

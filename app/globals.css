@@ -490,5 +490,14 @@ body[data-flow] nav[data-tabs] { display: none; }
 @media (prefers-reduced-motion: reduce) { .route-in { animation: none; } }
 
 /* Flow 15 step 13: with the call minimised, the add button moves up so the bar never covers it. */
+.callbar { bottom: max(env(safe-area-inset-bottom), 0.75rem); }
+@media (max-width: 1023px) {
+  body:not([data-flow]):has(nav[data-tabs]) .callbar { bottom: calc(max(env(safe-area-inset-bottom), 1.5rem) + 72px); }
+}
 body[data-callbar] .fab-lift { transform: translateY(-72px); transition: transform 200ms ease; }
+/* Buttons pinned to the bottom of a screen move above the bar too. */
+@media (max-width: 1023px) {
+  body[data-callbar] .callbar-stick { bottom: calc(max(env(safe-area-inset-bottom), 0.75rem) + 68px); }
+  body[data-callbar] .callbar-stick-tabs { bottom: calc(max(env(safe-area-inset-bottom), 1.5rem) + 146px); }
+}
 body[data-callbar] main { padding-bottom: calc(var(--callbar-pad, 0px) + 13rem); }

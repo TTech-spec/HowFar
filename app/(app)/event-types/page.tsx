@@ -70,7 +70,7 @@ export default function BookingLinksPage() {
       </Link>
 
       {main && handle && (
-        <div className="sticky bottom-0 mt-auto bg-background pt-6 pb-2 lg:static lg:max-w-sm">
+        <div className="callbar-stick sticky bottom-0 mt-auto bg-background pt-6 pb-2 lg:static lg:max-w-sm">
           <Button size="xl" className="w-full" onClick={() => (navigator.share ? navigator.share({ title: main.title, url: `${window.location.origin}/book/${handle}/${main.slug}` }).catch(() => {}) : copy(`/book/${handle}/${main.slug}`))}>
             Share {main.title}
           </Button>

@@ -36,7 +36,7 @@ export function FlowScreen({ onBack, backTo, close, closeRight, step, steps, rig
       <motion.div key={step ?? "x"} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} className="flex-1 pt-7">
         {children}
       </motion.div>
-      {footer && <div className="sticky bottom-0 -mx-1 flex flex-col gap-2 px-1 pt-3 pb-2">{footer}</div>}
+      {footer && <div className="callbar-stick sticky bottom-0 -mx-1 flex flex-col gap-2 px-1 pt-3 pb-2">{footer}</div>}
     </div>
     </div>
   );

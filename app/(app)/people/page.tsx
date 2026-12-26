@@ -173,7 +173,7 @@ export default function PeoplePage() {
             </GlassCard>
           )}
           {selecting && chosen.length > 0 && (
-            <div className="sticky bottom-[calc(max(env(safe-area-inset-bottom),1rem)+84px)] z-20">
+            <div className="callbar-stick-tabs sticky bottom-[calc(max(env(safe-area-inset-bottom),1rem)+84px)] z-20">
               <button onClick={() => setGroupSheet(true)} className="h-[50px] w-full rounded-full bg-brand text-[15px] font-semibold text-white shadow-[var(--shadow-fab)]">Add to a group</button>
             </div>
           )}

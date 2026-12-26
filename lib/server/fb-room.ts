@@ -3,7 +3,7 @@ import { adminDb } from "@/lib/firebase/admin";
 import { fbCaller } from "@/lib/server/fb-notify";
 
 export type RoomRole = "host" | "cohost" | null;
-type MeetingDoc = { title?: string; host_id?: string | null; scheduled_for?: string | null; cohosts?: string[] };
+type MeetingDoc = { title?: string; host_id?: string | null; scheduled_for?: string | null; started_at?: string | null; ended_at?: string | null; cohosts?: string[] };
 
 /** Who the caller is in this room on Firebase: the meeting's host, one of its co-hosts, or neither. */
 export async function fbRoomRole(request: Request, room: string) {

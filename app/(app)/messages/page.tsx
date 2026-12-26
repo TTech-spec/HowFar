@@ -218,7 +218,7 @@ export default function MessagesPage() {
             ))}
           </div>
 
-          <div className="sticky bottom-0 mt-auto bg-background pt-6 pb-2 lg:static lg:max-w-sm">
+          <div className="callbar-stick sticky bottom-0 mt-auto bg-background pt-6 pb-2 lg:static lg:max-w-sm">
             <Button type="submit" size="xl" className="w-full" disabled={form.formState.isSubmitting}>
               {form.formState.isSubmitting ? "Sending…" : "Send now"}
             </Button>

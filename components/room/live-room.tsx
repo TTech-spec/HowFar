@@ -11,7 +11,7 @@ import { FriendlyFace } from "@/components/ui/friendly-face";
 import { WaitingRequests } from "@/components/room/waiting-room";
 import { shareLink } from "@/lib/share";
 import { endCall, minimiseCall, restoreCall } from "@/lib/call-store";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { AddPeopleSheet } from "@/components/room/add-people";
 import * as React from "react";
 import Link from "next/link";
@@ -118,7 +118,7 @@ export function LiveRoom({ token, serverUrl, roomName, title, mic, cam, saver, i
       }}
       className={minimised ? "contents" : "fixed inset-0 z-[60] flex h-dvh flex-col overflow-hidden bg-stage text-white transition-colors duration-500"}
       style={themeVars(callPrefs.prefs)}
-      data-call-theme={callPrefs.prefs.theme}
+      data-call-theme={minimised ? undefined : callPrefs.prefs.theme}
     >
       <RoomAudioRenderer />
       {/* Some phones (mostly iPhone) block video/sound until the person taps once. */}
@@ -1497,33 +1497,26 @@ function PeopleList({ room, participants, hands }: { room: string; participants:
 function MiniCallBar({ roomName, title: fallback }: { roomName: string; title: string }) {
   const router = useRouter();
   const title = useZora().meetings.find((m) => m.room === roomName)?.title ?? fallback;
-  const pathname = usePathname();
   const participants = useParticipants();
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const [since] = React.useState(() => Date.now());
   const [now, setNow] = React.useState(() => Date.now());
-  const [tabs, setTabs] = React.useState(false);
   React.useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
-  // Sits above the tab bar where there is one, at the bottom of a pushed screen otherwise. The add button moves up.
+  // globals.css (.callbar) keeps this above the tab bar where there is one. The add button moves up.
   React.useEffect(() => {
-    const t = setTimeout(() => {
-      const nav = document.querySelector("nav[data-tabs]") as HTMLElement | null;
-      setTabs(!!nav && nav.offsetParent !== null);
-    }, 50);
     document.body.dataset.callbar = "1";
     return () => {
-      clearTimeout(t);
       delete document.body.dataset.callbar;
     };
-  }, [pathname]);
+  }, []);
   const speaker = participants.find((p) => p.isSpeaking && !p.isLocal);
   const secs = Math.floor((now - since) / 1000);
   const time = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
   return (
-    <div className={cn("fixed inset-x-3 z-50 mx-auto flex max-w-[560px] items-center gap-3 rounded-[22px] bg-[#18162e] py-2.5 pr-2.5 pl-4 text-white shadow-[0_14px_30px_rgba(24,22,46,0.28)]", tabs ? "bottom-[calc(max(env(safe-area-inset-bottom),0.75rem)+80px)]" : "bottom-[max(env(safe-area-inset-bottom),0.75rem)]")}>
+    <div className="callbar fixed inset-x-3 z-50 mx-auto flex max-w-[560px] items-center gap-3 rounded-[22px] bg-[#18162e] py-2.5 pr-2.5 pl-4 text-white shadow-[0_14px_30px_rgba(24,22,46,0.28)]">
       <button type="button" onClick={() => (restoreCall(), router.push(`/room/${roomName}`))} className="min-w-0 flex-1 text-left">
         <span className="block truncate text-[15px] font-semibold">{title}</span>
         <span className="block truncate text-[13px] text-white/65">{time}{speaker ? ` · ${speaker.name || speaker.identity} speaking` : ` · ${participants.length} here`}</span>

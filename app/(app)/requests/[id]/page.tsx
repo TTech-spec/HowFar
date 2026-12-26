@@ -186,7 +186,7 @@ export default function RequestPage() {
       )}
       <p className="mt-3 px-1 text-[13px] text-ink-muted">Your time · {tz()}</p>
       {r.status === "pending" && (
-        <div className="sticky bottom-[calc(max(env(safe-area-inset-bottom),1.5rem)+74px)] z-20 mt-6">
+        <div className="callbar-stick-tabs sticky bottom-[calc(max(env(safe-area-inset-bottom),1.5rem)+74px)] z-20 mt-6">
           <Button size="lg" className="w-full" disabled={!pick || busy} onClick={accept}>{pick ? `Accept ${new Date(pick).toLocaleDateString(undefined, { weekday: "short" })} ${fmtTime(pick)}` : "Pick a time"}</Button>
         </div>
       )}

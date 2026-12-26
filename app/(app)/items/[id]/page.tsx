@@ -132,7 +132,7 @@ export default function ItemPage() {
         <textarea value={notes} onChange={(e) => (setNotes(e.target.value), save(`zora:item-notes:${id}`, e.target.value))} rows={4} placeholder="Add notes" aria-label="Notes" className="w-full resize-none bg-transparent text-[15px] leading-[21px] outline-none placeholder:text-ink-faint" />
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 px-6 pt-3 pb-[max(env(safe-area-inset-bottom),1.25rem)]">
+      <div className="fab-lift fixed inset-x-0 bottom-0 z-20 px-6 pt-3 pb-[max(env(safe-area-inset-bottom),1.25rem)]">
         <button type="button" onClick={() => toggleItem(item).catch((e) => toast.error((e as Error).message))} className="mx-auto block h-[50px] w-full max-w-[472px] rounded-full bg-brand text-[15px] font-semibold text-white shadow-[var(--shadow-fab)]">
           {item.done_at ? "Reopen" : "Mark done"}
         </button>

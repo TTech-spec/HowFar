@@ -261,7 +261,7 @@ export function ScheduleMeeting() {
         )}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 px-6 pb-[max(env(safe-area-inset-bottom),1.25rem)] pt-3">
+      <div className="fab-lift fixed inset-x-0 bottom-0 z-20 px-6 pb-[max(env(safe-area-inset-bottom),1.25rem)] pt-3">
         <button type="button" disabled={sending} onClick={send} className={cn("mx-auto block h-[50px] w-full max-w-[472px] rounded-full text-[15px] font-semibold transition-colors", day ? "bg-brand text-white shadow-[var(--shadow-fab)]" : "glass text-ink-faint")}>
           {sending ? "Saving…" : picked.length ? "Send invites" : "Create meeting"}
         </button>

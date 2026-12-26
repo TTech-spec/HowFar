@@ -193,7 +193,7 @@ export function FindATime() {
         <textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={3} placeholder="Type what it’s about" aria-label="Description" className="min-h-[66px] w-full resize-none bg-transparent text-[15px] leading-[21px] outline-none placeholder:text-ink-faint" />
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 px-6 pt-3 pb-[max(env(safe-area-inset-bottom),1.25rem)]">
+      <div className="fab-lift fixed inset-x-0 bottom-0 z-20 px-6 pt-3 pb-[max(env(safe-area-inset-bottom),1.25rem)]">
         <button type="button" disabled={sending} onClick={send} className={cn("mx-auto block h-[50px] w-full max-w-[472px] rounded-full text-[15px] font-semibold", slots.length ? "bg-brand text-white shadow-[var(--shadow-fab)]" : "glass text-ink-faint")}>
           {sending ? "Sending…" : "Send times"}
         </button>

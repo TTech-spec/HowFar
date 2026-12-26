@@ -826,12 +826,12 @@ export function UpcomingMeetingView(p: {
 
       {/* Actions: they sit above the tab bar */}
       {!m.cancelled_at && (pending ? (
-        <div className="sticky bottom-[calc(max(env(safe-area-inset-bottom),1.5rem)+74px)] z-20 mt-8 flex gap-2.5">
+        <div className="callbar-stick-tabs sticky bottom-[calc(max(env(safe-area-inset-bottom),1.5rem)+74px)] z-20 mt-8 flex gap-2.5">
           <Button size="lg" variant="secondary" className="flex-1" onClick={() => (series ? setCant(true) : p.onDecline())}>Can’t make it</Button>
           <Button size="lg" className="flex-1" onClick={p.onAccept}>Accept</Button>
         </div>
       ) : !live && start !== null && (
-        <div className="sticky bottom-[calc(max(env(safe-area-inset-bottom),1.5rem)+74px)] z-20 mt-8">
+        <div className="callbar-stick-tabs sticky bottom-[calc(max(env(safe-area-inset-bottom),1.5rem)+74px)] z-20 mt-8">
           <Button asChild size="lg" className="w-full"><Link href={`/room/${m.room}`}>{start - now > 5 * 60000 ? "Join early" : "Join"}</Link></Button>
         </div>
       ))}

@@ -37,10 +37,10 @@ export async function GET(request: Request) {
       .map(({ id, name, created_at }) => ({ id, name, created_at }));
     return NextResponse.json({ requests }, noStore);
   }
-  const m = (await db.collection("meetings").doc(room).get()).data() as { title?: string; host_id?: string; scheduled_for?: string | null; chat?: boolean } | undefined;
+  const { meeting: m, role } = await fbRoomRole(request, room);
   if (!m) return NextResponse.json({ info: null }, noStore);
   const host = m.host_id ? ((await db.collection("profiles").doc(m.host_id).get()).data() as { full_name?: string } | undefined) : undefined;
-  return NextResponse.json({ info: { title: m.title ?? "Meeting", host_name: host?.full_name ?? null, starts_at: m.scheduled_for ?? null } }, noStore);
+  return NextResponse.json({ info: { title: m.title ?? "Meeting", host_name: host?.full_name ?? null, starts_at: m.scheduled_for ?? null, role, live: !!m.started_at && !m.ended_at } }, noStore);
 }
 
 const post = z.union([

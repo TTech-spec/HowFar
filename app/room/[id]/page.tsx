@@ -77,6 +77,8 @@ type Floater = { id: number; emoji: string; x: number };
 
 /* ---------------------------------- Lobby --------------------------------- */
 
+type RoomInfo = { title: string; host_name: string | null; starts_at: string | null; role?: "host" | "cohost" | null; live?: boolean };
+
 function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (opts: { mic: boolean; cam: boolean; saver: boolean; name: string }) => void; joining?: boolean }) {
   const [mic, setMic] = React.useState(true);
   const [cam, setCam] = React.useState(true);
@@ -123,13 +125,13 @@ function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (o
   React.useEffect(() => {
     if (profile?.full_name) setName((n) => n || profile.full_name!);
   }, [profile]);
-  const [info, setInfo] = React.useState<{ title: string; host_name: string | null; starts_at: string | null } | null>(null);
+  const [info, setInfo] = React.useState<RoomInfo | null | undefined>(undefined);
   React.useEffect(() => {
     if (isFirebaseConfigured)
       return void fetch(`/api/room?room=${encodeURIComponent(roomId)}`)
         .then((r) => r.json())
-        .then((j: { info?: { title: string; host_name: string | null; starts_at: string | null } | null }) => setInfo(j.info ?? null))
-        .catch(() => {});
+        .then((j: { info?: RoomInfo | null }) => setInfo(j.info ?? null))
+        .catch(() => setInfo(null));
     getSupabase()
       ?.rpc("room_info", { p_room: roomId })
       .then(({ data }) => setInfo(((data as { title: string; host_name: string | null; starts_at: string | null }[] | null) ?? [])[0] ?? null));
@@ -165,7 +167,7 @@ function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (o
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="flex flex-1 flex-col pt-6">
           <p className="text-[15px] text-ink-muted">
             {info?.starts_at ? new Date(info.starts_at).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }) : "Now"}
-            {info?.host_name ? ` · ${info.host_name}, host` : ""}
+            {info?.role === "host" ? " · You’re the host" : info?.host_name ? ` · ${info.host_name}, host` : ""}
           </p>
           <h1 className="mt-1 text-[26px] leading-[30px] font-bold tracking-[-0.6px]">{info?.title ?? "Zora meeting"}</h1>
           <label htmlFor="display-name" className="mt-6 text-[15px] text-ink-muted">Your name</label>
@@ -175,7 +177,7 @@ function Lobby({ roomId, onJoin, joining = false }: { roomId: string; onJoin: (o
                 stopPreview();
                 onJoin({ mic, cam, saver, name: name.trim() });
               }}>
-              {joining ? "Joining…" : first ? `Ask ${first} to let you in` : "Ask to join"}
+              {joining ? "Joining…" : info === undefined ? "Join meeting" : info?.role === "host" && !info.live ? "Start meeting now" : info?.role ? "Join meeting now" : first ? `Ask ${first} to let you in` : "Ask to join"}
             </Button>
             <button onClick={() => shareLink()} className="flex h-11 w-full items-center justify-center gap-2 text-[15px] font-semibold text-accent-text">
               <Share2 className="size-4" /> Share meeting link
