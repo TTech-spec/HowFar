@@ -223,27 +223,32 @@ function MobileTabBar() {
   );
 }
 
-// Soft glass "New meeting button": floating over the Meetings screen. Extended at rest, icon only while scrolling.
+// Soft glass "New meeting button": floating over the Meetings screen. Arrives with its label, then shrinks to a round + so it stays out of the way.
 function NewMeetingFab() {
   const pathname = usePathname();
   const [compact, setCompact] = React.useState(false);
   React.useEffect(() => {
-    const on = () => setCompact(window.scrollY > 80);
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
+    if (pathname !== "/dashboard") return;
+    setCompact(false);
+    const shrink = () => setCompact(true);
+    const t = setTimeout(shrink, 1600);
+    window.addEventListener("scroll", shrink, { passive: true, once: true });
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("scroll", shrink);
+    };
   }, [pathname]);
   if (pathname !== "/dashboard") return null;
   return (
     <div className="fab-lift pointer-events-none fixed inset-x-0 bottom-[calc(max(env(safe-area-inset-bottom),1.5rem)+74px)] z-40 px-6 lg:hidden">
       <div className="mx-auto flex max-w-md justify-end">
         <NewActionSheet>
-          <motion.button layout aria-label="New meeting" whileTap={{ scale: 0.94 }} transition={{ type: "spring", stiffness: 420, damping: 30 }} className="pointer-events-auto flex h-14 items-center gap-2.5 rounded-full bg-brand px-5 text-[17px] font-semibold text-white shadow-[var(--shadow-fab)] ring-2 ring-white/40">
-            <Plus className="size-6" strokeWidth={2} />
+          <motion.button aria-label="New meeting" whileTap={{ scale: 0.94 }} transition={{ type: "spring", stiffness: 420, damping: 30 }} className="pointer-events-auto flex h-14 items-center rounded-full bg-brand px-4 text-[17px] font-semibold text-white shadow-[var(--shadow-fab)] ring-2 ring-white/40">
+            <Plus className="size-6 shrink-0" strokeWidth={2} />
             <AnimatePresence initial={false}>
               {!compact && (
-                <motion.span key="label" initial={{ width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={{ width: 0, opacity: 0 }} className="overflow-hidden whitespace-nowrap">
-                  New meeting
+                <motion.span key="label" initial={{ width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden whitespace-nowrap">
+                  <span className="block pr-1.5 pl-2.5">New meeting</span>
                 </motion.span>
               )}
             </AnimatePresence>

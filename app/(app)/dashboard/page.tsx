@@ -219,7 +219,7 @@ export default function MeetingsHome() {
         </GlassCard>
       </section>
     ) : (
-    <div className="flex flex-col items-center pt-[8vh] text-center">
+    <div className="flex flex-col items-center pt-[2vh] text-center">
       <motion.span initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 160, damping: 16 }} className="bg-attention block size-[120px] rounded-full shadow-[0_24px_60px_rgba(242,112,158,0.45)]" style={{ backgroundImage: "radial-gradient(circle at 32% 28%, #ffb38f, #f2709e 62%, #e06aa8)" }} />
       <h2 className="mt-9 text-[22px] leading-[27px] font-bold">Your calendar is clear</h2>
       <p className="mt-2.5 max-w-[250px] text-base leading-[22px] text-ink-muted">When you set up a meeting or someone books you, it shows up here.</p>
